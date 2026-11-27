@@ -11,6 +11,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - FIXED LINKS AND OTHER PROBLEMS
+- Un enlace que abre una página en vez del archivo se rechaza con el motivo a la vista, sin dejar la tienda esperando; el espacio del disco interno se comprueba antes de descargar, el doble espacio al instalar se avisa antes de empezar y el diálogo de captura nombra el host a resolver.
 
 ## Archivo
 

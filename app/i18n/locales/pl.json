@@ -686,5 +686,9 @@
     "notice.tg.desc": "Oficjalne wsparcie: pytania, pobieranie, poprawki i nowości ze sklepu.",
     "notice.tg.link": "→ Telegram: t.me/padrinostores",
     "notice.closing": "Czytam oba kanały, więc jeśli coś nie działa albo masz pomysł, napisz tam. Do zobaczenia w środku!",
-    "notice.continue": "KONTYNUUJ"
+    "notice.continue": "KONTYNUUJ",
+    "errors.linkIsPage": "Ten link otwiera stronę internetową, nie plik",
+    "downloads.streamDeclined": "Ten host nie może strumieniować tego pliku: pobieranie tutaj.",
+    "download.fileLinkHostDetail": "Rozwiąż sprawdzenie na {host}, a następnie wpisz tutaj link pliku.",
+    "stream.copyNote": "Niektóre źródła nie obsługują strumieniowania: paczka najpierw pobiera się tutaj, konsola kopiuje ją do instalacji, a przestrzeń jest potrzebna dwa razy do jej usunięcia."
 }

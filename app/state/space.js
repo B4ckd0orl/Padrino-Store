@@ -5,9 +5,12 @@ import { formatBytes } from './size.js';
 
   var MARGIN2 = 16 * 1024 ** 2;
   var extracts = (job2) => Boolean(job2.release?.parts) || job2.artifact?.nextAction === "extraction-required";
+  // A PKG installed from the internal drive stays where it is until the install ends: there the
+  // download and what the console writes share the same drive (issue #1, the double space).
+  var installs = (job2) => job2.root === "/data" && ["pkg", "fpkg"].includes(String(job2.release?.format || "").toLowerCase());
   function stillNeeded(job2) {
     if (job2.state === "installing") return 0;
-    const factor = extracts(job2) && job2.state !== "extracting" ? 2 : 1;
+    const factor = (extracts(job2) || installs(job2)) && job2.state !== "extracting" ? 2 : 1;
     return Math.max(0, (job2.total ?? job2.release?.sizeBytes ?? 0) * factor - job2.written);
   }
   var SHOWN = 3;

@@ -620,6 +620,30 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     // How big the package is, from the range the host answered with: next to the internal drive's free
     // space, it is the one line that says whether the console had room to take the link at all.
     var packageSize = (headers) => Number(String(headers?.["content-range"] || "").split("/")[1]) || 0;
+    // A direct link that opens a web page where the file should be: refused with the reason said
+    // plainly. Left to the engine it is worded as a browser check, and the queue then waits on a
+    // capture that never finds a file link, with the store covered by its dialog (issue #1).
+    var PAGE_NOT_FILE = "This link opens a web page, not the file. Choose another source.";
+    var isHTML = (response, text) => /text\/html/i.test(String(response?.headers?.["content-type"] || "")) ||
+      /^\s*<!(?:doctype|html)/i.test(String(text || ""));
+    // The first bytes of a direct link, before anything is queued. The probe streaming would make,
+    // made here for every direct package, so a page fails now even when the player chose to download
+    // it here (streamed() returns before its probe) or the console's queue would not take it.
+    async function preflightPage(job2, signal) {
+      let url = webURL(job2.release.url).url;
+      for (let hop = 0; hop < 5; hop++) {
+        // 4 MiB, the engine's own ceiling: the page hiding the file is bigger than the 64 KB a PKG
+        // head needs, and a body cut short fails as "response exceeds maxBytes" before it can be read.
+        const response = await http.request(url, { headers: { Range: `bytes=0-${PKG_PROBE_BYTES - 1}` }, maxBytes: 4 * 1024 * 1024, signal });
+        const location = response.headers.location;
+        if (response.status >= 300 && response.status < 400 && /^https?:\/\//i.test(location || "")) {
+          url = location;
+          continue;
+        }
+        if (isHTML(response, await response.text())) throw new Error(PAGE_NOT_FILE);
+        return;
+      }
+    }
     async function pkgLink(job2, signal) {
       let url = job2.options.url;
       for (let hop = 0; hop < 5; hop++) {
@@ -632,6 +656,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // A host that ignores the range sends the whole file: the console's downloader needs ranges too.
         if (response.status !== 206) {
           console.log(`[download-queue] ${job2.id}: not streamed, the host answered ${response.status} instead of a range`);
+          if (isHTML(response, await response.text())) throw new Error(PAGE_NOT_FILE);
           return null;
         }
         const head = await response.text();
@@ -640,6 +665,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // Said out loud: a silent decline leaves "downloading it here instead" with no reason next to it.
         if (!ps4 && !ps5) {
           console.log(`[download-queue] ${job2.id}: not streamed, its first bytes are not a PKG`);
+          if (isHTML(response, head)) throw new Error(PAGE_NOT_FILE);
           return null;
         }
         if (contentId === void 0) {
@@ -794,10 +820,19 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       try {
         link = await pkgLink(job2, signal);
       } catch (error2) {
+        // A page where the file should be fails the job with its reason instead of falling through
+        // to a transfer the engine would word as a browser check (issue #1).
+        if (error2.message === PAGE_NOT_FILE) throw error2;
         if (!signal.aborted) console.log(`[download-queue] ${job2.id}: not streamed, its first bytes were not read: ${error2.message}`);
         return false;
       }
-      if (!link) return false;
+      if (!link) {
+        // Said to the player: the decline was only in app.log, and "downloading it here instead"
+        // had no reason next to it.
+        job2.message = t("downloads.streamDeclined");
+        change();
+        return false;
+      }
       job2.streamTried = true;
       job2.streaming = true;
       job2.state = "installing";
@@ -898,7 +933,18 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             if (!job2.release.url && !job2.release.browserUrl) throw new Error("This release has no download URL.");
             // A pasted link may come from a service of the user's own (a qBittorrent's WebUI), whose
             // file is behind its password: the release carries the headers for it (link-download.js).
-            const resolved = job2.directURL || sourceKind(job2.release) !== "direct" ? await sources.resolve(job2.release, { signal, directURL: job2.directURL }) : { url: webURL(job2.release.url).url, headers: job2.release.headers };
+            let resolved;
+            if (job2.directURL || sourceKind(job2.release) !== "direct") {
+              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL });
+            } else {
+              // A direct package is probed before it is queued: a page where the file should be fails
+              // now, said plainly, instead of the engine wording it as a browser check and the queue
+              // waiting on a capture that never finds a file link (issue #1).
+              if (job2.release.url && canInstall() && STREAMABLE.includes(String(job2.release.format || "binary").toLowerCase()) &&
+                  !Object.keys(job2.release.headers || {}).length)
+                await preflightPage(job2, signal);
+              resolved = { url: webURL(job2.release.url).url, headers: job2.release.headers };
+            }
             job2.options = {
               ...resolved,
               rejectHtml: true,
@@ -2221,6 +2267,19 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           const need = stillNeeded({ release, artifact: artifact2, total: release.sizeBytes, written: held });
           const shortfall = spaceShortfall(root2, need, fs.diskUsage(root2).free, pending2);
           if (shortfall) throw new Error(shortfall);
+        }
+        // The console installs to /data, whatever drive the download goes to: a PKG that will be
+        // installed needs the room there too, said before the download starts instead of failing at
+        // the install with gigabytes already written (issue #1, the double space). Downloaded to
+        // /data itself the file and what it installs are both there, so it counts twice.
+        if (release.sizeBytes && canInstall() && ["pkg", "fpkg"].includes(String(release.format || "").toLowerCase())) {
+          let internal = "";
+          try {
+            internal = spaceShortfall("/data", release.sizeBytes * (root2 === "/data" ? 2 : 1), fs.diskUsage("/data").free, holding("/data"));
+          } catch {
+            internal = "";
+          }
+          if (internal) throw new Error(internal);
         }
         jobs.push({
           id,

@@ -15,7 +15,7 @@ const SIGNED_LINK = 'https://asia-upload.04b3d96d52475741e6b10f97f0a84a16.r2.clo
   '&X-Amz-Date=20261025T000000Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=' + 'a'.repeat(64);
 
 // The console's answer to a link: 'accepted' reports bytes, 'refused' fails, 'silent' says nothing.
-function harness({head = PS4_HEAD, status = 206, console: answer = 'accepted', platform = 'ps5', format = 'binary', redirect = false, size = 100e9, url = 'https://cdn.example/file.pkg', proxy = true, lan = '192.168.1.20', saved = null, delivered = () => 0, helper = null, streamMode, endless = false} = {}) {
+function harness({head = PS4_HEAD, status = 206, console: answer = 'accepted', platform = 'ps5', format = 'binary', redirect = false, size = 100e9, url = 'https://cdn.example/file.pkg', proxy = true, lan = '192.168.1.20', saved = null, delivered = () => 0, helper = null, streamMode, endless = false, page = false, free = 1024 ** 4, freeByPath = null, root = '/data', sizeBytes = null} = {}) {
   const files = new Map();
   const dirs = new Set(['/data']);
   const requests = [], installs = [], enqueued = [], proxied = [], removed = [];
@@ -27,7 +27,7 @@ function harness({head = PS4_HEAD, status = 206, console: answer = 'accepted', p
     exists: path => dirs.has(path) || files.has(path),
     stat: path => dirs.has(path) ? {isDirectory: true, device: 'dev', inode: 'root', modified: 0} :
       files.has(path) ? {isFile: true, size: 4096, modified: 0} : null,
-    diskUsage: () => ({free: 1024 ** 4}),
+    diskUsage: path => ({free: freeByPath && path in freeByPath ? freeByPath[path] : free}),
     mkdir: path => { dirs.add(path); },
     writeFile: (path, data) => { files.set(path, data); },
     readFile: path => files.get(path) ?? '',
@@ -39,6 +39,9 @@ function harness({head = PS4_HEAD, status = 206, console: answer = 'accepted', p
   const http = {
     async request(url, options) {
       requests.push({url, options});
+      // The check page a host answers where the file should be (issue #1): its whole body, not a file.
+      if (page)
+        return {status: 200, ok: true, headers: {'content-type': 'text/html; charset=utf-8'}, text: async () => '<!doctype html><html><body>Checking your browser</body></html>'};
       if (redirect && url === 'https://host.example/f/abc')
         return {status: 302, ok: false, headers: {location: 'https://cdn.example/file.pkg'}, text: async () => ''};
       return {status, ok: status < 300, headers: status === 206 ? {'content-range': `bytes 0-4095/${size}`, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="game.pkg"'} : {}, text: async () => head};
@@ -112,8 +115,9 @@ function harness({head = PS4_HEAD, status = 206, console: answer = 'accepted', p
     helper,
   });
   const release = {id: 'source-1', filename: format === 'binary' ? 'game.binary' : 'game.' + format,
-    url: redirect ? 'https://host.example/f/abc' : url, format, provider: 'vikingfile'};
-  const id = saved ? saved.jobs[0].id : queue.enqueue({id: 'CUSA04013', title: 'Titanfall 2'}, release, '/data', {streamMode});
+    url: redirect ? 'https://host.example/f/abc' : url, format, provider: 'vikingfile',
+    ...sizeBytes != null ? {sizeBytes} : {}};
+  const id = saved ? saved.jobs[0].id : queue.enqueue({id: 'CUSA04013', title: 'Titanfall 2'}, release, root, {streamMode});
   return {queue, id, requests, installs, enqueued, proxied, removed, files};
 }
 
@@ -457,4 +461,50 @@ test('a paused download that is deleted leaves the queue and the drive', async (
   await fixture.queue.cancel(fixture.id);
   assert.equal(fixture.queue.snapshot().find(item => item.id === fixture.id), undefined);
   assert.ok(![...fixture.files.keys()].some(path => path.endsWith('.part')), [...fixture.files.keys()].join(', '));
+});
+
+// The host answers its check page where the file should be (issue #1): the job fails with that said,
+// instead of the engine wording it as a browser check and the store waiting on a capture that never
+// finds a file link.
+test('a link that answers with a web page fails with its reason, and never waits on a browser', async () => {
+  const fixture = harness({page: true, format: 'pkg'});
+  const job = await settled(fixture, ['failed']);
+  assert.match(job.error, /opens a web page, not the file/);
+  assert.equal(fixture.installs.length, 0, 'the console is never offered a page');
+  assert.equal(fixture.enqueued.length, 0, 'nothing is downloaded from a page either');
+  // The page hides its whole body, so the probe has to be allowed the engine's full 4 MiB: a PKG's
+  // first 4 KB would cut it short before the page could be recognized.
+  assert.equal(fixture.requests[0].options.maxBytes, 4 * 1024 * 1024);
+});
+
+// The host cannot serve the bytes the console takes: the app says so on the job while it downloads
+// here, not only in app.log, so the row explains itself (issue #1).
+test('a link the console cannot stream says so on the job', async () => {
+  const fixture = harness({status: 200, format: 'pkg', console: 'refused'});
+  let declined = false;
+  fixture.queue.subscribe(jobs => {
+    if (jobs.some(item => item.id === fixture.id && item.message === 'downloads.streamDeclined')) declined = true;
+  });
+  const job = await settled(fixture);
+  assert.equal(declined, true, 'the decline was shown while the file downloaded here');
+  assert.equal(job.state, 'installer-required', job.error);
+});
+
+// The console installs to /data wherever the file was downloaded, and downloaded to /data itself the
+// file and what it installs are both there: the room has to be there before the download starts
+// (issue #1, the double space).
+test('a package that will not fit the internal drive twice is refused before it starts', () => {
+  assert.throws(() => harness({free: 150e9, format: 'pkg', sizeBytes: 100e9}), /Not enough space on \/data/);
+});
+
+test('the room asked for once is enough for a source that does not install, or a drive with room', async () => {
+  const single = harness({free: 150e9, format: 'rar', sizeBytes: 100e9});
+  await settled(single, ['file-downloaded', 'failed', 'extraction-required', 'extracted', 'downloaded']);
+  const fits = harness({free: 250e9, format: 'pkg', sizeBytes: 100e9});
+  const job = await settled(fits);
+  assert.equal(job.state, 'installed', job.error);
+});
+
+test('a package downloaded to another drive still needs the room on the internal one', () => {
+  assert.throws(() => harness({root: '/mnt/usb', freeByPath: {'/data': 10e9, '/mnt/usb': 1e13}, format: 'pkg', sizeBytes: 100e9}), /Not enough space on \/data/);
 });

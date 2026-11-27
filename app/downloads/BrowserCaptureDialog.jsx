@@ -6,6 +6,7 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { URLDialog } from './URLDialog.jsx';
 import { useT } from '../i18n/index.js';
 import { downloadQueue } from '../state/downloads.js';
+import { webURL } from '../state/download-sources.js';
 import { formatBytes } from '../state/size.js';
 import { Button2 } from '../ui/Button.jsx';
 import { ShimmerText } from '../ui/ShimmerText.jsx';
@@ -18,15 +19,23 @@ import { FocusScope, Text, View, motion } from '@ps5-react/core';
   function BrowserCaptureDialog({ job: job2 }) {
     const t2 = useT();
     const close = () => downloadQueue().cancelBrowserCapture(job2.id);
-    if (job2.captureState === "failed") return /* @__PURE__ */ (0, jsx)(
-      URLDialog,
-      {
-        title: t2("download.fileLink"),
-        detail: job2.captureError || t2("download.fileLinkDetail"),
-        submit: (url) => downloadQueue().continueWithURL(job2.id, url),
-        onClose: close
-      }
-    );
+    if (job2.captureState === "failed") {
+      // The host named with the way out: the capture found nothing, and the player has to solve the
+      // page's check in the browser and type the file link (issue #1).
+      let host = "";
+      try {
+        host = webURL(job2.browserUrl).host;
+      } catch {}
+      return /* @__PURE__ */ (0, jsx)(
+        URLDialog,
+        {
+          title: t2("download.fileLink"),
+          detail: [host && t2("download.fileLinkHostDetail", { host }), job2.captureError || t2("download.fileLinkDetail")].filter(Boolean).join(" "),
+          submit: (url) => downloadQueue().continueWithURL(job2.id, url),
+          onClose: close
+        }
+      );
+    }
     // A captured file that names no game: the player says whether it is the one they chose.
     if (job2.captureState === "confirm" && job2.captureFile) return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: () => {
       downloadQueue().confirmCapturedFile(job2.id, false);

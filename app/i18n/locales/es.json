@@ -597,5 +597,9 @@
   "notice.tg.desc": "Soporte oficial: dudas, descargas, arreglos y novedades de la store.",
   "notice.tg.link": "→ Telegram: t.me/padrinostores",
   "notice.closing": "Leo ambos canales, así que si algo no funciona o tienes una idea, escríbeme por ahí. ¡Nos vemos dentro!",
-  "notice.continue": "CONTINUAR"
+  "notice.continue": "CONTINUAR",
+  "errors.linkIsPage": "Este enlace abre una página web, no el archivo",
+  "downloads.streamDeclined": "Este host no puede transmitir el archivo: se descarga aquí.",
+  "download.fileLinkHostDetail": "Resuelve la verificación en {host} y escribe aquí el enlace del archivo.",
+  "stream.copyNote": "Algunas fuentes no permiten streaming: el paquete se descarga aquí primero, la consola lo copia para instalar y el espacio se necesita dos veces hasta que se borra."
 }

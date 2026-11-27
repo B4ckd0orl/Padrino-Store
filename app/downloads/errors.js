@@ -39,6 +39,9 @@ import { t } from '../i18n/core.js';
     // fails with the same words; that one is downloaded again.
     [/^(?:Incomplete RAR archive or missing volume|Missing first RAR volume)\.$/, "missingParts", "otherSource", "set"],
     [/missing volume|damaged RAR|cannot read the RAR/i, "damaged", "restartFromZero"],
+    // A direct link that answered with a page (a host's check where the file should be): named
+    // before "browser verification", which it would otherwise read as (issue #1).
+    [/opens a web page, not the file/i, "linkIsPage", "otherSource"],
     [/browser verification/i, "needsBrowser", "openSource"],
     [/interrupted/i, "interrupted", "resume"],
     [/space/i, "noSpace", "freeThenRetry"],

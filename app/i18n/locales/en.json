@@ -686,5 +686,9 @@
   "notice.tg.desc": "Official support: questions, downloads, fixes and store news.",
   "notice.tg.link": "→ Telegram: t.me/padrinostores",
   "notice.closing": "I read both channels, so if something breaks or you have an idea, message me there. See you inside!",
-  "notice.continue": "CONTINUE"
+  "notice.continue": "CONTINUE",
+  "errors.linkIsPage": "This link opens a web page, not the file",
+  "downloads.streamDeclined": "The host cannot stream this file: downloading it here instead.",
+  "download.fileLinkHostDetail": "Solve the check on {host}, then type the link of the file itself here.",
+  "stream.copyNote": "Some sources cannot stream: the package downloads here first, the console copies it to install, and the space is needed twice until it is deleted."
 }
