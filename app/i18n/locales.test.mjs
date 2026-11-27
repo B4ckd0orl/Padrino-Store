@@ -8,12 +8,24 @@ const {compile} = await import('./icu.js');
 const read = (code) => JSON.parse(readFileSync(new URL(`./locales/${code}.json`, import.meta.url), 'utf8'));
 const en = read('en');
 const pl = read('pl');
+const es = read('es');
 
 // Polish arrived for issue #121: a language is only added when the file carries every string, and
 // Polish counts in one, few and many, which the interface's plurals have to follow.
 
 test('Polish carries every English string', () => {
   assert.deepEqual(Object.keys(en).filter((key) => !(key in pl)), []);
+});
+
+// Spanish shipped the compression dialog and the game facts in English: nothing asserted it.
+test('Spanish carries every English string', () => {
+  assert.deepEqual(Object.keys(en).filter((key) => !(key in es)), []);
+});
+
+test('every Spanish string is a valid message', () => {
+  for (const [key, text] of Object.entries(es)) {
+    assert.doesNotThrow(() => compile(text), key);
+  }
 });
 
 test('every Polish string is a valid message', () => {

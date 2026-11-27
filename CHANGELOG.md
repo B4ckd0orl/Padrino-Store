@@ -13,6 +13,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - FIXED LINKS AND OTHER PROBLEMS
 - Un enlace que abre una página en vez del archivo se rechaza con el motivo a la vista, sin dejar la tienda esperando; el espacio del disco interno se comprueba antes de descargar, el doble espacio al instalar se avisa antes de empezar y el diálogo de captura nombra el host a resolver.
 - Limpieza interna: desaparecen del código, los comentarios y los documentos las referencias a otras tiendas; la app se comporta igual que antes.
+- El diálogo de compresión, los datos de la ficha del juego, los ajustes y los atajos ya están en español: 89 textos que se veían en inglés.
 
 ## Archivo
 
