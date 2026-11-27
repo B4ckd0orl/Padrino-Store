@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/GameFacts.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: the fact labels stay in English; Title ID and the minimum firmware are added.
 

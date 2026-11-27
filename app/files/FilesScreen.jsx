@@ -1,4 +1,3 @@
-// ../pub-game-store/native/files/FilesScreen.jsx
 // MODIFIED: horizontal tabs under header, StorageBar in header, flat 72px rows.
 
 import '../assets/Inter-Regular.ttf';

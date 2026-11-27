@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/art.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { logoStyle } from '../ui/GameLogo.jsx';

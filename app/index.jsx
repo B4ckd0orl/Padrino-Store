@@ -1,4 +1,3 @@
-// ../pub-game-store/native/index.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx, jsxs } from 'react/jsx-runtime';
@@ -193,4 +192,4 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   // What the lists hold after the nightly update, if one was kept: a build whose catalog did not
   // arrive intact otherwise looks like a working one with games missing.
   console.log(`[padrino] catalog: ${games.length} games, ${twins.length} editions`);
-  AppRegistry.registerComponent("overdrive", () => () => /* @__PURE__ */ (0, jsx)(Boot, {}));
+  AppRegistry.registerComponent("padrino-store", () => () => /* @__PURE__ */ (0, jsx)(Boot, {}));

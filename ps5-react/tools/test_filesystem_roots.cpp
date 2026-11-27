@@ -181,8 +181,8 @@ int main() {
 
   reset(false);
   initialize_filesystem_access();
-  expect_path("/download0/padrino-store/downloads.json.tmp", "/data/ps5-react/PPSA99058/padrino-store/downloads.json.tmp");
-  expect_path("/temp0/test", "/data/ps5-react/PPSA99058/tmp/test");
+  expect_path("/download0/padrino-store/downloads.json.tmp", "/data/ps5-react/PPSA99059/padrino-store/downloads.json.tmp");
+  expect_path("/temp0/test", "/data/ps5-react/PPSA99059/tmp/test");
   assert(console_filesystem_accessible());
   assert(fixture::files.empty() && fixture::handles.empty());
 
@@ -209,77 +209,77 @@ int main() {
   fixture::inodes = {{"/app0", 1}, {"/download0", 2}, {"/temp0", 3}};
   fixture::elevate = [] {
     fixture::directories = {{"/data", true}, {"/mnt", false}, {"/mnt/sandbox", false},
-                            {"/mnt/sandbox/PPSA99058_000", false}, {"/mnt/sandbox/PPSA99058_000/app0", false},
-                            {"/mnt/sandbox/PPSA99058_000/download0", false},
-                            {"/mnt/sandbox/PPSA99058_001", false}, {"/mnt/sandbox/PPSA99058_001/app0", false},
-                            {"/mnt/sandbox/PPSA99058_001/download0", true}, {"/mnt/sandbox/PPSA99058_001/temp0", true},
+                            {"/mnt/sandbox/PPSA99059_000", false}, {"/mnt/sandbox/PPSA99059_000/app0", false},
+                            {"/mnt/sandbox/PPSA99059_000/download0", false},
+                            {"/mnt/sandbox/PPSA99059_001", false}, {"/mnt/sandbox/PPSA99059_001/app0", false},
+                            {"/mnt/sandbox/PPSA99059_001/download0", true}, {"/mnt/sandbox/PPSA99059_001/temp0", true},
                             {"/mnt/sandbox/NPXS40028_000", false}};
-    fixture::inodes = {{"/mnt/sandbox/PPSA99058_001/app0", 1}, {"/mnt/sandbox/PPSA99058_001/download0", 2},
-                       {"/mnt/sandbox/PPSA99058_001/temp0", 3}};
+    fixture::inodes = {{"/mnt/sandbox/PPSA99059_001/app0", 1}, {"/mnt/sandbox/PPSA99059_001/download0", 2},
+                       {"/mnt/sandbox/PPSA99059_001/temp0", 3}};
   };
   initialize_filesystem_access();
-  expect_path("/app0/i18n/locales/en.json", "/mnt/sandbox/PPSA99058_001/app0/i18n/locales/en.json");
-  expect_path("/download0/padrino-store/downloads.json", "/mnt/sandbox/PPSA99058_001/download0/padrino-store/downloads.json");
-  expect_path("/temp0/x", "/mnt/sandbox/PPSA99058_001/temp0/x");
+  expect_path("/app0/i18n/locales/en.json", "/mnt/sandbox/PPSA99059_001/app0/i18n/locales/en.json");
+  expect_path("/download0/padrino-store/downloads.json", "/mnt/sandbox/PPSA99059_001/download0/padrino-store/downloads.json");
+  expect_path("/temp0/x", "/mnt/sandbox/PPSA99059_001/temp0/x");
 
   // Without an identity to match, the app root is the newest candidate holding the eboot.
   reset(true);
   fixture::directories.erase("/app0");
   fixture::elevate = [] {
-    for (const char* name : {"/mnt", "/mnt/sandbox", "/mnt/sandbox/pfsmnt", "/mnt/sandbox/pfsmnt/PPSA99058-app0",
-                             "/mnt/sandbox/PPSA99058_000", "/mnt/sandbox/PPSA99058_000/app0",
-                             "/mnt/sandbox/PPSA99058_002", "/mnt/sandbox/PPSA99058_002/app0"})
+    for (const char* name : {"/mnt", "/mnt/sandbox", "/mnt/sandbox/pfsmnt", "/mnt/sandbox/pfsmnt/PPSA99059-app0",
+                             "/mnt/sandbox/PPSA99059_000", "/mnt/sandbox/PPSA99059_000/app0",
+                             "/mnt/sandbox/PPSA99059_002", "/mnt/sandbox/PPSA99059_002/app0"})
       fixture::directories[name] = false;
-    fixture::files["/mnt/sandbox/pfsmnt/PPSA99058-app0/eboot.bin"] = 'E';
-    fixture::files["/mnt/sandbox/PPSA99058_002/app0/eboot.bin"] = 'E';
-    fixture::mtimes = {{"/mnt/sandbox/pfsmnt/PPSA99058-app0/eboot.bin", 100},
-                       {"/mnt/sandbox/PPSA99058_002/app0/eboot.bin", 200}};
+    fixture::files["/mnt/sandbox/pfsmnt/PPSA99059-app0/eboot.bin"] = 'E';
+    fixture::files["/mnt/sandbox/PPSA99059_002/app0/eboot.bin"] = 'E';
+    fixture::mtimes = {{"/mnt/sandbox/pfsmnt/PPSA99059-app0/eboot.bin", 100},
+                       {"/mnt/sandbox/PPSA99059_002/app0/eboot.bin", 200}};
   };
   initialize_filesystem_access();
-  expect_path("/app0/eboot.bin", "/mnt/sandbox/PPSA99058_002/app0/eboot.bin");
+  expect_path("/app0/eboot.bin", "/mnt/sandbox/PPSA99059_002/app0/eboot.bin");
 
   // The descriptor held across elevation names the app folder wherever it is mounted.
   reset(true);
   fixture::inodes = {{"/app0", 1}};
-  fixture::held = {{"/app0", "/mnt/shadowmnt/PadrinoStore-PPSA99058_1a2b3c4d"}};
+  fixture::held = {{"/app0", "/mnt/shadowmnt/PadrinoStore-PPSA99059_1a2b3c4d"}};
   fixture::elevate = [] {
     fixture::directories = {{"/data", true}, {"/mnt", false}, {"/mnt/sandbox", false},
-                            {"/mnt/sandbox/PPSA99058_000", false}, {"/mnt/sandbox/PPSA99058_000/app0", false},
-                            {"/mnt/shadowmnt", false}, {"/mnt/shadowmnt/PadrinoStore-PPSA99058_1a2b3c4d", false}};
-    fixture::inodes = {{"/mnt/shadowmnt/PadrinoStore-PPSA99058_1a2b3c4d", 1}};
+                            {"/mnt/sandbox/PPSA99059_000", false}, {"/mnt/sandbox/PPSA99059_000/app0", false},
+                            {"/mnt/shadowmnt", false}, {"/mnt/shadowmnt/PadrinoStore-PPSA99059_1a2b3c4d", false}};
+    fixture::inodes = {{"/mnt/shadowmnt/PadrinoStore-PPSA99059_1a2b3c4d", 1}};
   };
   initialize_filesystem_access();
-  expect_path("/app0/i18n/locales/en.json", "/mnt/shadowmnt/PadrinoStore-PPSA99058_1a2b3c4d/i18n/locales/en.json");
+  expect_path("/app0/i18n/locales/en.json", "/mnt/shadowmnt/PadrinoStore-PPSA99059_1a2b3c4d/i18n/locales/en.json");
   assert(fixture::handles.empty());
 
   // A ShadowMount install without a match: _000 holds no eboot, its /system_ex/app folder does.
   reset(true);
   fixture::elevate = [] {
     fixture::directories = {{"/data", true}, {"/mnt", false}, {"/mnt/sandbox", false},
-                            {"/mnt/sandbox/PPSA99058_000", false}, {"/mnt/sandbox/PPSA99058_000/app0", false},
-                            {"/system_ex", false}, {"/system_ex/app", false}, {"/system_ex/app/PPSA99058", false}};
-    fixture::files["/system_ex/app/PPSA99058/eboot.bin"] = 'E';
+                            {"/mnt/sandbox/PPSA99059_000", false}, {"/mnt/sandbox/PPSA99059_000/app0", false},
+                            {"/system_ex", false}, {"/system_ex/app", false}, {"/system_ex/app/PPSA99059", false}};
+    fixture::files["/system_ex/app/PPSA99059/eboot.bin"] = 'E';
   };
   initialize_filesystem_access();
-  expect_path("/app0/eboot.bin", "/system_ex/app/PPSA99058/eboot.bin");
+  expect_path("/app0/eboot.bin", "/system_ex/app/PPSA99059/eboot.bin");
 
   // Without a resolvable descriptor, /system_ex/app/<TITLE> matching /app0's identity is the app root.
   reset(true);
   fixture::inodes = {{"/app0", 1}};
   fixture::elevate = [] {
     fixture::directories = {{"/data", true}, {"/mnt", false}, {"/mnt/sandbox", false},
-                            {"/mnt/sandbox/PPSA99058_000", false}, {"/mnt/sandbox/PPSA99058_000/app0", false},
-                            {"/system_ex", false}, {"/system_ex/app", false}, {"/system_ex/app/PPSA99058", false}};
-    fixture::inodes = {{"/system_ex/app/PPSA99058", 1}};
+                            {"/mnt/sandbox/PPSA99059_000", false}, {"/mnt/sandbox/PPSA99059_000/app0", false},
+                            {"/system_ex", false}, {"/system_ex/app", false}, {"/system_ex/app/PPSA99059", false}};
+    fixture::inodes = {{"/system_ex/app/PPSA99059", 1}};
   };
   initialize_filesystem_access();
-  expect_path("/app0/x", "/system_ex/app/PPSA99058/x");
+  expect_path("/app0/x", "/system_ex/app/PPSA99059/x");
 
   // Nothing to verify keeps the old guess.
   reset(true);
   fixture::directories.erase("/app0");
   initialize_filesystem_access();
-  expect_path("/app0/x", "/mnt/sandbox/PPSA99058_000/app0/x");
+  expect_path("/app0/x", "/mnt/sandbox/PPSA99059_000/app0/x");
   std::puts("PASS: writable roots, read-only fallback, exclusive probes, failed proof and failed elevation, "
             "verified sandbox roots");
 }

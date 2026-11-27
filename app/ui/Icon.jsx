@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/Icon.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: settings and languages icons.
 

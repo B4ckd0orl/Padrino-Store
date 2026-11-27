@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/DownloadButton.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -10,7 +9,7 @@ import { Choice, TextAction } from './Choice.jsx';
 import { DISABLED, DownloadLabel, statusLine } from './DownloadLabel.jsx';
 import { MoreOptions, ProblemNote } from './DownloadProblem.jsx';
 import { canDownload, spaceAdvice, spaceNeeded } from './releases.js';
-import { formatLabel, isOverdriveCdn, preferredRelease } from './sources.js';
+import { formatLabel, isStoreCdn, preferredRelease } from './sources.js';
 import { useDownload } from './useDownload.js';
 import { useFreeSpace } from './useFreeSpace.js';
 import { useShadowMount } from './useShadowMount.js';
@@ -262,7 +261,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
           focusKey: sourceFocus,
           nextFocusDown: after(sourceFocus),
           onPress: sourceChoice ? () => chooseSource(sourceFocus) : null,
-          magic: isOverdriveCdn(release.provider) ? {
+          magic: isStoreCdn(release.provider) ? {
             name: release.provider,
             detail: [t2("sources.cdnFastest"), release.sizeBytes && formatBytes(release.sizeBytes)].filter(Boolean).join(" \xB7 ")
           } : null,

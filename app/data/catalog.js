@@ -1,4 +1,3 @@
-// ../pub-game-store/native/data/catalog.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 

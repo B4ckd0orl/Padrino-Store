@@ -1,7 +1,7 @@
 // The Homebrew section: native PS5 apps and games from the community catalog behind prosperostore.net
 // (github.com/darkxex/ps5-homebrew-catalog). The game catalog ships inside the app; this one is read
 // at run time from the catalog's store API (docs/api.md there), so a new app or release shows without
-// a new Overdrive. The list, index.json, is kept on disk for the next launch; an app's own file, with
+// rebuilding the app. The list, index.json, is kept on disk for the next launch; an app's own file, with
 // its download and SHA-256, is read when its page opens. Every file comes from its developer's GitHub
 // release, and the queue checks its bytes against that SHA-256 before anything is installed.
 // The catalog also signs its manifest (Ed25519), but Http hands JavaScript text and the signature is

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/OptionsSheet.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';

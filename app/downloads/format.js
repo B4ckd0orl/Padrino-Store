@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/format.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { formatNumber2, t } from '../i18n/core.js';

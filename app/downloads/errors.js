@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/errors.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { t } from '../i18n/core.js';

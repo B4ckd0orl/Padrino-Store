@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/download-queue.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: an Archive.org refusal fails over or fails as a dead link instead of asking for the browser.
 // MODIFIED: an archive the catalog's password doesn't open is tried with the known release passwords.
@@ -167,7 +166,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     helper = null,
     wait = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms))
   }) {
-    // An older build kept the queue under dataDir/overdrive; its file is still read once and moved.
+    // An older build kept the queue under a different data directory; its file is still read once and moved.
     const legacy = `${dataDir}/overdrive/downloads.json`;
     const directory = stateDir2 === `${dataDir}/padrino-store` || durable(fs, stateDir2) ? stateDir2 : `${dataDir}/padrino-store`;
     const file = `${directory}/downloads.json`;

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/files/StorageBar.jsx
 // MODIFIED: full-width hero storage meter for the header.
 
 import '../assets/Inter-Regular.ttf';

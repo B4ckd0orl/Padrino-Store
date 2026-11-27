@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/viking-capture.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { sourceKind, webURL } from './download-sources.js';

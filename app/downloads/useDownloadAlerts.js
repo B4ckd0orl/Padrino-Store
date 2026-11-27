@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/useDownloadAlerts.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useRef } from 'react';

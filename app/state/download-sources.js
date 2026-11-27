@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/download-sources.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 

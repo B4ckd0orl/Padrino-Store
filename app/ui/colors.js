@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/colors.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: Padrino Store palette — the OpenCode default theme (dark), whose accent is durazno
   // #fab283 on a #0a0a0a canvas. accentFg is the ink that sits ON the accent.

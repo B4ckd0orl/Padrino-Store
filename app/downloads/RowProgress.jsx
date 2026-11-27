@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/RowProgress.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: thicker track, status dot, tighter console spacing.
 

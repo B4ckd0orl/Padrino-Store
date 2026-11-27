@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/DownloadRow.jsx
 // MODIFIED: flat console row — neutral border, no lift/shine/gold bar, subtle focus.
 
 import '../assets/Inter-Regular.ttf';
@@ -9,7 +8,7 @@ import { StatsStrip } from './StatsStrip.jsx';
 import { STALE_PARTIAL, cause, explainError } from './errors.js';
 import { WAITING, clearAction, shownState, stateLabel } from './labels.js';
 import { shapeOf } from './useQueue.js';
-import { formatLabel, inferFormat, isOverdriveCdn } from '../game/sources.js';
+import { formatLabel, inferFormat, isStoreCdn } from '../game/sources.js';
 import { useT } from '../i18n/index.js';
 import { getGame } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
@@ -121,7 +120,7 @@ import { Text, View } from '@ps5-react/core';
     // The files' own title id differs from the game chosen: said before anything else but an error.
     const mismatch = job2.titleMismatch ? t2("downloads.titleMismatch", { found: job2.titleMismatch, expected: job2.titleId }) : "";
     const note = problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || job2.streamed ? job2.message || "" : "");
-    const cdn = isOverdriveCdn(release.provider);
+    const cdn = isStoreCdn(release.provider);
     const busy = BUSY.includes(state);
     return /* @__PURE__ */ (0, jsxs)(
       View,

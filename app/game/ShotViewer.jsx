@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/ShotViewer.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';

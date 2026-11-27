@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/PlatformBadge.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx } from 'react/jsx-runtime';

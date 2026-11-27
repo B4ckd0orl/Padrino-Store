@@ -1,4 +1,3 @@
-// ../pub-game-store/native/search/Suggestions.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/space.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { formatBytes } from './size.js';

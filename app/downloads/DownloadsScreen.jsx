@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/DownloadsScreen.jsx
 // MODIFIED: KPI strip on top, segmented filter bar (no pills), full-width list.
 
 import '../assets/Inter-Regular.ttf';

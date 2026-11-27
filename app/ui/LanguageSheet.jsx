@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/LanguageSheet.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: the sheet is the app's settings: a download speed limit, navigation vibration, then the languages.
 // MODIFIED: Data section with backup export/import (C3).

@@ -1,11 +1,10 @@
-// ../pub-game-store/native/game/SourcePicker.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
 import { VersionFace } from './VersionSheet.jsx';
-import { describeSource, isOverdriveCdn, preferredRelease, sourceSections } from './sources.js';
+import { describeSource, isStoreCdn, preferredRelease, sourceSections } from './sources.js';
 import { useT } from '../i18n/index.js';
 import { CdnAura, CdnSpark } from '../ui/CdnAura.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -71,7 +70,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
             size,
             status,
             zstd,
-            cdn: isOverdriveCdn(release.provider),
+            cdn: isStoreCdn(release.provider),
             // The recommended mark never sat on a browser row — the player opens a page for it —
             // except an exFAT image, which is the format this list puts first (sources.js).
             recommended: index === recommended && (group !== "browser" || exfat),

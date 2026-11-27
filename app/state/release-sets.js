@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/release-sets.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { archivePassword } from './archive-password.js';

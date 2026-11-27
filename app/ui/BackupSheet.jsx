@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/BackupSheet.jsx
 // MODIFIED: flat rows — no lift/shine, neutral border, console-native.
 
 import '../assets/Inter-Regular.ttf';

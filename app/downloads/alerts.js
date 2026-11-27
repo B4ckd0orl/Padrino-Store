@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/alerts.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { explainError } from './errors.js';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/StartupNotice.jsx
 // The full-screen notice that stands between launch and the store: Padrino's message to the
 // community, on the flat canvas the old welcome gate used. The Gate in index.jsx mounts it
 // instead of the app, so nothing behind it can take focus; CONTINUAR is the only way in.

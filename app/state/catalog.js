@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/catalog.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { features, games, twins } from '../data/catalog.js';

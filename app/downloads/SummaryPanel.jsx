@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/SummaryPanel.jsx
 // MODIFIED: horizontal KPI strip replacing the right panel — speed, activity, drives inline.
 
 import '../assets/Inter-Regular.ttf';

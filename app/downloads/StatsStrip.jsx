@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/StatsStrip.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: console strip — separated stat tiles under the active row.
 

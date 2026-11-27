@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/index.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { createContext, createElement, useContext, useEffect, useState } from 'react';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/format.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { localeData } from './locales.js';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/version.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 

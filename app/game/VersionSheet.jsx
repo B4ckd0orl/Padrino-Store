@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/VersionSheet.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';

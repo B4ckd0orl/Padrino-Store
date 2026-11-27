@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/locales.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: Italian, traditional Chinese, European Portuguese, Dutch, Polish.
 

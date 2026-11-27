@@ -1,4 +1,3 @@
-// ../pub-game-store/native/files/FileRow.jsx
 // MODIFIED: flat 72px row — no card border, subtle focus bg, hairline separator.
 
 import '../assets/Inter-Regular.ttf';

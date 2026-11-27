@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/sources.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { t } from '../i18n/core.js';
@@ -121,7 +120,7 @@ import { formatBytes } from '../state/size.js';
     return null;
   }
   var SPEED = { "archive.org": "sources.speed.archive", mediafire: "sources.speed.mediafire", "padrino cdn": "sources.cdnFastest" };
-  var isOverdriveCdn = (provider) => /^(?:overdrive|padrino)\s*cdn$/i.test(provider ?? "");
+  var isStoreCdn = (provider) => /^(?:overdrive|padrino)\s*cdn$/i.test(provider ?? "");
   function describeSource(release) {
     const parts = release.parts?.length;
     const format = inferFormat(release);
@@ -156,7 +155,7 @@ import { formatBytes } from '../state/size.js';
   // and it answers a busy address with HTTP 429. Then the hosts still being tried (AkiraBox, a vault's
   // other mirrors).
   var CONFIRMED = /^(?:vik[i1]ngfile|datanodes|filekeeper(?:\.net)?)$/i;
-  var hostRank = ({ provider }) => isOverdriveCdn(provider) ? 0 : provider.toLowerCase() === "archive.org" ? 1 : CONFIRMED.test(provider) ? 2 : provider.toLowerCase() === "mediafire" ? 3 : 4;
+  var hostRank = ({ provider }) => isStoreCdn(provider) ? 0 : provider.toLowerCase() === "archive.org" ? 1 : CONFIRMED.test(provider) ? 2 : provider.toLowerCase() === "mediafire" ? 3 : 4;
   var ranked = (release, index) => ({ release, index, rank: [
     isDlc(release) ? 1 : 0,
     release.unavailableReason ? 1 : 0,
@@ -196,4 +195,4 @@ import { formatBytes } from '../state/size.js';
     return sections.filter((section) => section.items.length);
   }
 
-export { describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isOverdriveCdn, preferredRelease, requiredFirmware, sourceSections };
+export { describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, requiredFirmware, sourceSections };

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/useQueue.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useState } from 'react';

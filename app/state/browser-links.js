@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/browser-links.js
 
 import { webURL } from './download-sources.js';
 
