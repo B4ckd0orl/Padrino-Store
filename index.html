@@ -52,6 +52,7 @@
   </header>
 
   <main class="max-w-7xl mx-auto p-4">
+    <div id="errorBanner" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-950/70 border border-red-800 text-red-200"></div>
     <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
     <div id="loadMoreWrap" class="hidden text-center mt-6">
       <button id="loadMoreBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium px-6 py-2 rounded-lg transition">
@@ -74,9 +75,6 @@
     </div>
   </div>
 
-  <!-- Loads global `var games = [...]` directly from the repo -->
-  <script src="./app/data/catalog.js"></script>
-
   <script>
     let allGames = [];
     let filteredGames = [];
@@ -84,6 +82,7 @@
     let selectedIds = new Set();
 
     const grid = document.getElementById('grid');
+    const errorBanner = document.getElementById('errorBanner');
     const searchInput = document.getElementById('searchInput');
     const platformFilter = document.getElementById('platformFilter');
     const genreFilter = document.getElementById('genreFilter');
@@ -114,19 +113,62 @@
       return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      allGames = Array.isArray(window.games) ? window.games : [];
+    function extractGamesArray(text) {
+      const match = text.match(/var\s+games\s*=\s*\[/);
+      if (!match) throw new Error("Could not find 'var games = [' in app/data/catalog.js");
+      const start = match.index + match[0].length - 1;
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
 
-      const genres = new Set();
-      allGames.forEach(g => (g.genres || []).forEach(genre => genres.add(genre)));
-      [...genres].sort().forEach(genre => {
-        const opt = document.createElement('option');
-        opt.value = genre;
-        opt.textContent = genre;
-        genreFilter.appendChild(opt);
-      });
+      for (let i = start; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+          if (escaped) {
+            escaped = false;
+          } else if (ch === '\\') {
+            escaped = true;
+          } else if (ch === '"') {
+            inString = false;
+          }
+        } else {
+          if (ch === '"') {
+            inString = true;
+          } else if (ch === '[') {
+            depth++;
+          } else if (ch === ']') {
+            depth--;
+            if (depth === 0) {
+              return JSON.parse(text.slice(start, i + 1));
+            }
+          }
+        }
+      }
+      throw new Error("Could not find closing bracket for games array.");
+    }
 
-      applyFilters();
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('./app/data/catalog.js');
+        if (!res.ok) throw new Error(`HTTP ${res.status} fetching ./app/data/catalog.js`);
+        const text = await res.text();
+        allGames = extractGamesArray(text);
+
+        const genres = new Set();
+        allGames.forEach(g => (g.genres || []).forEach(genre => genres.add(genre)));
+        [...genres].sort().forEach(genre => {
+          const opt = document.createElement('option');
+          opt.value = genre;
+          opt.textContent = genre;
+          genreFilter.appendChild(opt);
+        });
+
+        applyFilters();
+      } catch (err) {
+        countBadge.textContent = 'Error';
+        errorBanner.textContent = `Failed to load catalog: ${err.message}`;
+        errorBanner.classList.remove('hidden');
+      }
     });
 
     function applyFilters() {
