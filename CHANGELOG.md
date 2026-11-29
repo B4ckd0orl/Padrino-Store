@@ -11,7 +11,6 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - NUEVA FICHA: Phantom Blade Zero, en "próximamente": datos, capturas y carátula, todavía sin enlace de descarga.
-- FIXED LINKS AND OTHER PROBLEMS
 - Un enlace que abre una página en vez del archivo se rechaza con el motivo a la vista, sin dejar la tienda esperando; el espacio del disco interno se comprueba antes de descargar, el doble espacio al instalar se avisa antes de empezar y el diálogo de captura nombra el host a resolver.
 - Abrir la ficha de un juego que la consola ya instaló cerraba la tienda: el botón de descarga no tenía texto para ese estado; ahora se pinta y ningún estado desconocido rompe la ficha.
 - La captura vuelve a aceptar el enlace de FileKeeper y Datanodes: su página y su archivo compartían la misma ruta, y la espera se acababa sin enlace.
