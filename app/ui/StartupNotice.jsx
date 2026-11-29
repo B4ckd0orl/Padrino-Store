@@ -14,9 +14,9 @@ import { FocusScope, Image, Text, View } from '@ps5-react/core';
 
   // One paragraph per node, every one uniform: the engine takes that path whole (255 bytes),
   // while a nested span would split it into 63-byte pieces. The longest notice string is 107.
-  var P = { fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 34, color: "#eeeeee", textAlign: "center", width: 1400 };
-  var TITLE = { fontFamily: "JetBrainsMono-Regular", fontSize: 30, lineHeight: 44, color: "#fab283", textAlign: "center", writingDirection: "ltr" };
-  var LINK = { fontFamily: "JetBrainsMono-Regular", fontSize: 24, lineHeight: 34, color: "#fab283", textAlign: "center", writingDirection: "ltr" };
+  var P = { fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 34, color: "#f5f1ea", textAlign: "center", width: 1400 };
+  var TITLE = { fontFamily: "JetBrainsMono-Regular", fontSize: 30, lineHeight: 44, color: "#e09f3e", textAlign: "center", writingDirection: "ltr" };
+  var LINK = { fontFamily: "JetBrainsMono-Regular", fontSize: 24, lineHeight: 34, color: "#e09f3e", textAlign: "center", writingDirection: "ltr" };
   // The QR image carries its own title, network and wallet address, so the notice only quotes
   // the link and lets the picture hold the rest. Its box matches the art's aspect ratio.
   var QR = { width: 400, height: 374 };
