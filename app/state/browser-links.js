@@ -37,7 +37,12 @@ import { webURL } from './download-sources.js';
     if (bare === "link-vault.org" || host.endsWith(".link-vault.org") || bare === "mediafire.com") return true;
     if (bare === "akirabox.com" || bare === "akirabox.to") return !path.startsWith("/download/");
     if (bare === "vikingfile.com" || bare === "vik1ngfile.site") return path.startsWith("/f/");
-    if (["datanodes.to", "datanodes.co", "filekeeper.net", "datavaults.co"].includes(bare)) return /^\/[a-z0-9]{12}(?:[/?]|$)/.test(path);
+    if (["datanodes.to", "datanodes.co", "filekeeper.net", "datavaults.co"].includes(bare)) {
+      // Their page is the bare 12-character route; the same route with a file under it is the file
+      // itself (FileKeeper and Datanodes serve it there), so only the bare route is the page —
+      // otherwise the capture refused every one of their file links (issue #6).
+      return /^\/[a-z0-9]{12}\/?(?:[?#]|$)/.test(path);
+    }
     return false;
   }
   // The hosts the catalog's sources come from, each with its own domains. A link on one of them is
