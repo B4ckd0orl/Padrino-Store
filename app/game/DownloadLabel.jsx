@@ -3,6 +3,7 @@
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { hasStateLabel, stateLabel } from '../downloads/labels.js';
+import { CONTENT, DISABLED, contentFor } from './status-content.js';
 import { t } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
@@ -11,36 +12,6 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View } from '@ps5-react/core';
 
-  var DISABLED = ["coming-soon", "unavailable", "no-space", "removing"];
-  var CONTENT = {
-    idle: { icon: "download", text: "download.button.idle" },
-    unavailable: { icon: "download", text: "download.button.unavailable" },
-    // A game the store has no file for yet: said plainly, never offered as a button.
-    "coming-soon": { icon: "info", text: "download.button.comingSoon" },
-    "awaiting-browser": { icon: "external", text: "download.button.awaiting-browser" },
-    "no-space": { icon: "download", text: "download.button.no-space" },
-    queued: { icon: "pause", text: "download.button.queued" },
-    resolving: { icon: "pause", text: "download.button.pause" },
-    connecting: { icon: "pause", text: "download.button.pause" },
-    downloading: { icon: "pause", text: "download.button.pause" },
-    verifying: { icon: "pause", text: "download.button.verifying" },
-    pausing: { icon: "pause", text: "download.button.pausing" },
-    extracting: { icon: "pause", text: "download.button.extracting" },
-    // The engine writes the last files to disk: nothing left to count, so no percentage either.
-    finishing: { icon: "pause", text: "download.button.finishing" },
-    extracted: { icon: "circleCheck", text: "download.button.extracted" },
-    paused: { icon: "play", text: "download.button.paused" },
-    failed: { icon: "download", text: "download.button.failed" },
-    // A failure whose saved progress no longer matches the file: only starting over recovers it.
-    stale: { icon: "download", text: "download.button.stale" },
-    "file-downloaded": { icon: "circleCheck", text: "download.button.file-downloaded" },
-    downloaded: { icon: "circleCheck", text: "download.button.downloaded" },
-    "installer-required": { icon: "download", text: "download.button.installer-required" },
-    installing: { icon: "download", text: "download.button.installing" },
-    installed: { icon: "circleCheck", text: "download.button.installed" },
-    "extraction-required": { icon: "circleCheck", text: "download.button.extraction-required" },
-    removing: { icon: "delete", text: "download.button.removing" }
-  };
   var INK = { dark: { color: "#1a1408" }, light: { color: "#f5f1ea" }, disabled: { color: "#a39c92" } };
   function statusLine(status, progress, sizeGb) {
     if (status === "unavailable") return [t("download.status.unavailable"), null];
@@ -55,7 +26,7 @@ import { Text, View } from '@ps5-react/core';
   }
   function DownloadLabel({ status, amount, dark }) {
     const t2 = useT();
-    const { icon, text } = CONTENT[status];
+    const { icon, text } = contentFor(status);
     const inProgress = BUSY.includes(status) || status === "paused";
     const disabled = DISABLED.includes(status);
     const ink2 = dark ? INK.dark : disabled ? INK.disabled : INK.light;

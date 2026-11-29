@@ -72,6 +72,7 @@
     "download.button.queued": "Pause queued download",
     "download.button.removing": "Deleting files",
     "download.button.stale": "Restart download",
+    "download.button.streamed": "Sent to the PS5",
     "download.button.unavailable": "No download source",
     "download.button.verifying": "Verifying",
     "download.enterLink": "Enter file link",
