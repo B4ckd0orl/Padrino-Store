@@ -60,7 +60,9 @@ import { Image, Text, View, motion } from '@ps5-react/core';
         ] }) : null,
         game.year ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92", lineHeight: 30 }, children: t2("game.released", { year: String(game.year) }) }) : null,
         // The community ZSTD catalog's mark on the game's own page, as on its card.
-        game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: "ZSTD" }) }) : null
+        game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: "ZSTD" }) }) : null,
+        // A game the store has no file for yet, said on the page itself.
+        game.comingSoon ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: t2("game.comingSoon") }) }) : null
       ] })
     ] });
   }

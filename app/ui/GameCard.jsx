@@ -4,7 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { prefetchWhenSettled } from '../game/art.js';
-import { focusEnd, focusStart, latin, useLocale } from '../i18n/index.js';
+import { focusEnd, focusStart, latin, useLocale, useT } from '../i18n/index.js';
 import { genreLabel, onCdn } from '../state/catalog.js';
 import { formatSize } from '../state/size.js';
 import { useStoreActions, useStoreState, useWishlist } from '../state/store.jsx';
@@ -86,6 +86,7 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
   }
   function Body({ game, width, caption, detailed, deferArt }) {
     const { rtl } = useLocale();
+    const t2 = useT();
     const focused = useIsFocused();
     const box = boxOf(width, detailed);
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
@@ -102,6 +103,8 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
             // The community ZSTD catalog's mark, opposite the wishlist's: a game whose rows carry
             // source "zstd-catalog" (state/catalog.js sets the flag).
             game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: "ZSTD" }) }) : null,
+            // A game the store has no file for yet: marked on the card so the press explains itself.
+            game.comingSoon ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: game.zstd ? 44 : 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: t2("game.comingSoon") }) }) : null,
             onCdn(game) ? /* @__PURE__ */ (0, jsx)(CdnMark, {}) : null,
             /* @__PURE__ */ (0, jsx)(CardFocus, { focused, width, height: box.height, platforms: game.platforms })
           ]

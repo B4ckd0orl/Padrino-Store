@@ -142,7 +142,8 @@ import { FileSystem, Image } from '@ps5-react/core';
       return false;
     }
   };
-  var hidden = (game) => !playable(game) && !playableWorks.has(game.work) && !liveRelease(game);
+  // Un juego por venir (comingSoon) se enseña en las listas aunque todavía no tenga fuente viva.
+  var hidden = (game) => !game.comingSoon && !playable(game) && !playableWorks.has(game.work) && !liveRelease(game);
   for (const list of [games, twins])
     for (let index = list.length - 1; index >= 0; index--)
       if (hidden(list[index])) list.splice(index, 1);

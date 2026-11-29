@@ -11,10 +11,12 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View } from '@ps5-react/core';
 
-  var DISABLED = ["unavailable", "no-space", "removing"];
+  var DISABLED = ["coming-soon", "unavailable", "no-space", "removing"];
   var CONTENT = {
     idle: { icon: "download", text: "download.button.idle" },
     unavailable: { icon: "download", text: "download.button.unavailable" },
+    // A game the store has no file for yet: said plainly, never offered as a button.
+    "coming-soon": { icon: "info", text: "download.button.comingSoon" },
     "awaiting-browser": { icon: "external", text: "download.button.awaiting-browser" },
     "no-space": { icon: "download", text: "download.button.no-space" },
     queued: { icon: "pause", text: "download.button.queued" },
@@ -42,6 +44,7 @@ import { Text, View } from '@ps5-react/core';
   var INK = { dark: { color: "#1a1408" }, light: { color: "#f5f1ea" }, disabled: { color: "#a39c92" } };
   function statusLine(status, progress, sizeGb) {
     if (status === "unavailable") return [t("download.status.unavailable"), null];
+    if (status === "coming-soon") return [t("download.status.comingSoon"), null];
     if (status === "awaiting-browser") return [t("download.status.awaitingLink"), null];
     if (status === "finishing") return [stateLabel(status), t("downloads.writingToDisk")];
     if (status === "no-space") return [t("download.status.noSpace"), sizeGb && t("download.status.needs", { size: formatSize(sizeGb) })];

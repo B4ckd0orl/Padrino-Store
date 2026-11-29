@@ -205,7 +205,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const chain = [
       mainFocus,
       choosing && release && sourceChoice && sourceFocus,
-      !job2 && roots.length > 1 && storageFocus,
+      !job2 && release && roots.length > 1 && storageFocus,
       browser && browserFocus,
       job2 && queueFocus,
       options.length > 0 && moreFocus
@@ -268,7 +268,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
           text: [t2("download.source", { source: release.provider }), formatLabel(release.format), release.sizeBytes && formatBytes(release.sizeBytes)].filter(Boolean).join(" \xB7 ")
         }
       ) : null,
-      !job2 ? /* @__PURE__ */ (0, jsx)(
+      !job2 && release ? /* @__PURE__ */ (0, jsx)(
         Choice,
         {
           focusKey: storageFocus,
