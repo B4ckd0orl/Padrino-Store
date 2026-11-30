@@ -19,7 +19,7 @@ import { mountedImages, shadowRequest, within2 } from './shadowmount.js';
 import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { formatBytes } from './size.js';
-import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
+import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -2077,7 +2077,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             pump();
             return;
           }
-          session.task = browserCapture.capture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
+          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
         }
         await armedCapture(session.task);
         if (!current()) return;
@@ -2095,7 +2095,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          session.task = browserCapture.capture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
+          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
         }
         const result = await session.task.done;
         if (!current()) return;

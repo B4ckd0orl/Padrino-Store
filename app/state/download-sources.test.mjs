@@ -88,3 +88,23 @@ test('Rootz behind a DDoS-Guard challenge (403) falls back to the browser check'
   const http = mockHttp([{ match: /^https:\/\/www\.rootz\.so\/api\/files\/proxy-download\//, status: 403 }]);
   await assert.rejects(createSourceResolver({ http }).resolve(release, {}), (error) => error instanceof BrowserRequired);
 });
+
+test('the Vikingfile mirror host opens the browser check instead of reading the captcha as the file', async () => {
+  const page = {
+    url: 'https://vik1ngf1le.online/f/JbQIQC9EMm#GrandTheft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg',
+    browserUrl: 'https://vik1ngf1le.online/f/JbQIQC9EMm#GrandTheft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg',
+    requiresBrowser: true,
+  };
+  assert.equal(sourceKind(page), 'vikingfile');
+  // The page answers 200 with a captcha and no download-link href: the engine must ask for the
+  // browser, never hand the HTML to the downloader as if it were the package (issue notGameFile).
+  const asked = [];
+  const http = {
+    async request(url) {
+      asked.push(url);
+      return { status: 200, ok: true, url, headers: { 'content-type': 'text/html' }, text: async () => '<html><div id="download-link"></div></html>' };
+    },
+  };
+  await assert.rejects(createSourceResolver({ http }).resolve(page, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(asked[0], page.url.split('#')[0], 'the fragment stays out of the request');
+});

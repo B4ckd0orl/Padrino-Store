@@ -13,7 +13,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
   var hosts2 = {
     mediafire: ["mediafire.com"],
     buzzheavier: ["buzzheavier.com"],
-    vikingfile: ["vikingfile.com", "vik1ngfile.site"],
+    vikingfile: ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"],
     datanodes: ["datanodes.to"],
     filekeeper: ["filekeeper.net"],
     rootz: ["rootz.so"]
@@ -171,7 +171,9 @@ import { turnBegin, turnEnd } from './net-turn.js';
         if (kind === "browser" || kind === "datanodes" || kind === "buzzheavier") throw new BrowserRequired(url);
         if (kind === "filekeeper") return fileKeeper(url, signal);
         if (kind === "rootz") return rootz(url, signal);
-        const response = await request(url, { signal });
+        // The catalog's link may carry a #fragment naming the file: it is cosmetic, never sent to
+        // the server that serves the page.
+        const response = await request(url.split("#")[0], { signal });
         const base = response.url || url;
         if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);
         const html = await response.text();
