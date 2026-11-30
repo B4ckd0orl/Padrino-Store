@@ -10,7 +10,8 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 ## Próxima release
 
-- Los juegos sin ninguna fuente viva recuperan enlaces: 225 toman fuentes nuevas (los enlaces directos se comprueban uno a uno antes de guardarlos) y 16 enlaces caídos se reparan desde archive.org; quedan 8 juegos sin nada (antes 223) y solo 1 sin ninguna fuente (antes 9).
+- Los juegos sin ninguna fuente viva recuperan enlaces: 225 toman fuentes nuevas (los enlaces directos se comprueban uno a uno antes de guardarlos) y 27 enlaces caídos se reparan desde archive.org; quedan 8 juegos sin nada (antes 223) y solo 1 sin ninguna fuente (antes 9).
+- La tienda deja de cargar ficheros de juegos que ya no existen: desaparecen 588 ficheros de descarga que ningún juego del catálogo ni de sus ediciones gemelas servía.
 - NUEVA FICHA: Phantom Blade Zero, en "próximamente": datos, capturas y carátula, todavía sin enlace de descarga.
 - Un enlace que abre una página en vez del archivo se rechaza con el motivo a la vista, sin dejar la tienda esperando; el espacio del disco interno se comprueba antes de descargar, el doble espacio al instalar se avisa antes de empezar y el diálogo de captura nombra el host a resolver.
 - Abrir la ficha de un juego que la consola ya instaló cerraba la tienda: el botón de descarga no tenía texto para ese estado; ahora se pinta y ningún estado desconocido rompe la ficha.
