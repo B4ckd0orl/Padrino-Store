@@ -10,8 +10,10 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 ## Próxima release
 
-- UPDATE EMERGENCIA
-- Solucionado error descarga GTA VI
+- GTA VI: nuevo enlace de descarga Sharer.sh.
+- GTA VI: enlace de descarga VikingFile, corregido.
+- Corregido el error 404 de ShadowMount: ahora explica qué comprobar en vez del texto técnico y borrar un juego que ShadowMount ya no reconoce ya no falla.
+- Corregida la captura del enlace de GTA VI en el navegador (No matching link found).
 
 ## Archivo
 

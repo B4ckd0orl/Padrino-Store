@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FileRow } from './FileRow.jsx';
 import { StorageBar } from './StorageBar.jsx';
 import { KINDS, isPackage, totals } from './scan.js';
+import { explainError } from '../downloads/errors.js';
 import { useFiles, finishedJobs } from './useFiles.js';
 import { useT } from '../i18n/index.js';
 import { driveName, storageRoots } from '../state/downloads.js';
@@ -65,6 +66,15 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 660, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#a39c92", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("files.emptyDetail") })
     ] });
   }
+  // ShadowMount's answer, said as the downloads screen says it (downloads/errors.js): its HTTP 404
+  // is only a status and tells the player nothing, so it reads as what to check instead; the rest of
+  // its wording already carries the advice and stays as written. Anything else keeps the screen's
+  // own words (issue #12: the raw line was shown here as it came).
+  function shadowNotice(error2, fallback) {
+    if (!/ShadowMount/.test(error2.message)) return fallback;
+    const { title, action } = explainError(error2.message);
+    return action ? `${title}. ${action}` : title;
+  }
   function FilesScreen({ onBack }) {
     const t2 = useT();
     const [roots] = (0, useState)(storageRoots);
@@ -118,7 +128,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
             setNotice(t2("files.moveDone", { drive: driveName(nextRoot) }));
             rescan();
           },
-          (error2) => setNotice(/ShadowMount/.test(error2.message) ? error2.message : t2("files.moveFailed"))
+          (error2) => setNotice(shadowNotice(error2, t2("files.moveFailed")))
         );
         return true;
       }
@@ -134,7 +144,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       remove(file).then(() => {
         focusLater(next ? fileKey(next.path) : `files-kind:${kind}`);
         setNotice(t2("files.deleted", { name: file.game?.title ?? file.name }));
-      }, (error2) => setNotice(/ShadowMount/.test(error2.message) ? error2.message : t2("files.deleteFailed")));
+      }, (error2) => setNotice(shadowNotice(error2, t2("files.deleteFailed"))));
       return true;
     };
     const back2 = () => {

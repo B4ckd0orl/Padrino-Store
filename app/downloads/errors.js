@@ -43,6 +43,11 @@ import { t } from '../i18n/core.js';
     [/opens a web page, not the file/i, "linkIsPage", "otherSource"],
     [/browser verification/i, "needsBrowser", "openSource"],
     [/interrupted/i, "interrupted", "resume"],
+    // sharer.sh's own states, said as the queue words any host's: a file it no longer has, one its
+    // download password no longer opens, and its pauses, which are a wait and not a dead link.
+    [/Sharer has no file for this link|Sharer could not prepare this file/i, "linkGone", "otherSource"],
+    [/Sharer needs this file's download password/i, "sharerLocked", "otherSource"],
+    [/Sharer (?:is still preparing|'s downloads are paused)/i, "serverBusy", "retryLater"],
     [/space/i, "noSpace", "freeThenRetry"],
     [/storage (disconnected|changed|identity)|reconnect|original storage root/i, "driveDisconnected", "reconnect"],
     [/HTTP (404|410|403|401)\b/, "linkGone", "otherSource"],
@@ -52,8 +57,19 @@ import { t } from '../i18n/core.js';
   ];
   // Shown as it is written: the queue's own wording (a captured link's, a busy host's countdown).
   var PLAIN = /ShadowMount|from another source holds this name|Asking again in/;
+  // ShadowMount's own wording is shown as it is too, because it carries what to do next — except
+  // where it only names a status. Its HTTP 404 is "there is nothing here" (a game it never
+  // registered, a scan root that is gone), which tells the player nothing: said as what to check
+  // instead (issue #12). Checked before PLAIN, which would show the raw line.
+  var SHADOW_CASES = [
+    [/^ShadowMount HTTP (?:404|410)\b/, "shadowMount404", "shadowMountCheck"],
+    [/^ShadowMount HTTP (?:429|5\d\d)\b/, "serverBusy", "retryLater"],
+    [/^This ShadowMount version has no rescan API/, "shadowMountNoRescan", "shadowMountScan"]
+  ];
   function explainError(error2, set = false) {
     const message = cause(error2);
+    const shadow = SHADOW_CASES.find(([pattern]) => pattern.test(message));
+    if (shadow) return { title: t(`errors.${shadow[1]}`), action: t(`errors.action.${shadow[2]}`) };
     if (PLAIN.test(message)) return { title: message, action: "" };
     const part = INCOMPLETE_PART.exec(message);
     if (part) return { title: t("errors.partIncomplete", { part: part[1] }), action: t("errors.action.retryPart") };

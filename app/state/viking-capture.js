@@ -36,6 +36,10 @@ import { sourceKind, webURL } from './download-sources.js';
       unit: size[2].toUpperCase()
     } : null };
   }
+  // Two spellings of one file name are the same file: the page writes it, the link serves it and
+  // the server's own header names it with their own case and their own runs of spaces, never a
+  // different file. Compared as they read, not as they are written.
+  var sameName = (a, b) => String(a ?? "").trim().replace(/\s+/g, " ").toLowerCase() === String(b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
   function matchingVikingURL(url, filename) {
     try {
       webURL(url);
@@ -44,7 +48,7 @@ import { sourceKind, webURL } from './download-sources.js';
       const name = path.slice(11);
       // A form encoding writes a space as a literal "+" (the capture accepts it the same way); an
       // encoded plus, %2B, stays a plus either way.
-      return decodeURIComponent(name) === filename || decodeURIComponent(name.replace(/\+/g, "%20")) === filename;
+      return sameName(decodeURIComponent(name), filename) || sameName(decodeURIComponent(name.replace(/\+/g, "%20")), filename);
     } catch {
       return false;
     }
@@ -96,7 +100,7 @@ import { sourceKind, webURL } from './download-sources.js';
       const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
       const plain2 = /filename=(?:"([^"]+)"|([^;]+))/i.exec(disposition);
       const filename = encoded ? decodeURIComponent(encoded) : plain2?.[1] || plain2?.[2]?.trim();
-      if (filename && filename !== metadata.filename) throw new Error("Captured response names a different file.");
+      if (filename && !sameName(filename, metadata.filename)) throw new Error("Captured response names a different file.");
     }
     const etag = response.headers?.etag;
     const lastModified = response.headers?.["last-modified"];

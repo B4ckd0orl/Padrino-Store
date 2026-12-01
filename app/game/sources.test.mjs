@@ -54,3 +54,31 @@ test('browser rows keep their parts order behind an exFAT image', () => {
   assert.deepEqual(browser.items.map((item) => item.index), [2, 1, 0],
     'the image first, then the fewest parts, then the place each row had');
 });
+
+// GTA VI's two sources: sharer.sh's grant is resolved in the app, so its row never needs the
+// console's browser; VikingFile's file is taken out of the browser, so its row still does.
+const sharer = {
+  id: 'r-gtavi-sharer',
+  provider: 'Sharer',
+  url: 'https://sharer.sh/S57TbVp',
+  label: 'Sharer.sh (v01.002)',
+  version: '01.002',
+  sizeBytes: 222278521051,
+  requiresBrowser: false,
+};
+const viking = {
+  id: 'r-gtavi-vikingfile',
+  provider: 'VikingFile',
+  url: 'https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg',
+  label: 'VikingFile (v01.002)',
+  version: '01.002',
+  sizeBytes: 205850000000,
+  requiresBrowser: true,
+};
+
+test('sharer.sh is the recommended source of a game VikingFile also carries', () => {
+  assert.equal(describeSource(sharer).group, 'page', 'the app reaches its file itself');
+  assert.equal(describeSource(viking).group, 'browser', 'that one waits for the capture');
+  assert.equal(preferredRelease([viking, sharer]), 1, 'sharer wins from second place, whatever order they are listed in');
+  assert.equal(preferredRelease([sharer, viking]), 0, 'and stays first when it is already there');
+});

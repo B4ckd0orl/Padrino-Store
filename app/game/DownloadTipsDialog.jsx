@@ -7,7 +7,7 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useState } from 'react';
 import { describeSource, formatAction, inferFormat, isDlc, requiredFirmware } from './sources.js';
 import { useT } from '../i18n/index.js';
-import { sourceKind } from '../state/download-sources.js';
+import { RESOLVED_KINDS, sourceKind } from '../state/download-sources.js';
 import { isPs5Package } from '../state/firmware.js';
 import { useNavActions } from '../state/nav.jsx';
 import { isPatchOnly } from '../state/release-sets.js';
@@ -48,7 +48,9 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
   }
   function TypeBadge({ kind }) {
     const t2 = useT();
-    const direct = kind === "direct" || kind === "manifest";
+    // A source the resolver reaches the file of on its own (FileKeeper, Rootz, Sharer) never opens
+    // the browser, so it is a direct download however the catalog words its page.
+    const direct = kind === "direct" || kind === "manifest" || RESOLVED_KINDS.has(kind);
     const key = direct ? "tips.badge.direct" : "tips.badge.browser";
     const ink = direct ? colors.ok : colors.info;
     const wash = direct ? "#a7f3d018" : "#a5f3fc14";

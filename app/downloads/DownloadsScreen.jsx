@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DownloadRow, linksOf, primaryKey } from './DownloadRow.jsx';
 import { SummaryPanel } from './SummaryPanel.jsx';
 import { PasswordDialog } from './PasswordDialog.jsx';
-import { cause } from './errors.js';
+import { cause, explainError } from './errors.js';
 import { useJobs } from './useQueue.js';
 import { formatNumber2, t } from '../i18n/core.js';
 import { SPAN_MAX, fitBytes } from '../i18n/fit.js';
@@ -54,6 +54,15 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: current ? "#1a1408" : focused ? "#f5f1ea" : "#a39c92", lineHeight: 26 }, children: label }),
       count > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: current ? "#1a1408b3" : "#6e675e", lineHeight: 26 }, children: formatNumber2(count) }) : null
     ] });
+  }
+  // An action's own failure, said as the rows say it (downloads/errors.js): ShadowMount's HTTP
+  // status is only a status and reads as what to check instead; its other wording already carries
+  // the advice and stays as written, and so does every other error (issue #12: the raw line was
+  // shown here as it came).
+  function shadowFailure(message) {
+    if (!/ShadowMount/.test(message)) return message;
+    const { title, action } = explainError(message);
+    return action ? `${title}. ${action}` : title;
   }
   function Empty({ error: error2, onBrowse }) {
     const t2 = useT();
@@ -170,7 +179,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
             ] }),
             jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: "#f5f1ea", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: failure })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: "#f5f1ea", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: shadowFailure(failure) })
         ] }),
         /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
         /* @__PURE__ */ (0, jsx)(SummaryPanel, { error: error2, onFocus: () => {

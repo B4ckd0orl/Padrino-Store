@@ -153,8 +153,8 @@ import { formatBytes } from '../state/size.js';
   // After the direct hosts, the browser hosts confirmed on the console (Vikingfile, DataNodes, FileKeeper),
   // then MediaFire: its files are often removed (most of the PS4 ones taken from DLPSGAME in October 2026)
   // and it answers a busy address with HTTP 429. Then the hosts still being tried (AkiraBox, a vault's
-  // other mirrors).
-  var CONFIRMED = /^(?:vik[i1]ngfile|datanodes|filekeeper(?:\.net)?)$/i;
+  // other mirrors). Sharer.sh resolves its grant in the app, so it is recommended beside them.
+  var CONFIRMED = /^(?:vik[i1]ngfile|datanodes|filekeeper(?:\.net)?|sharer)$/i;
   var hostRank = ({ provider }) => isStoreCdn(provider) ? 0 : provider.toLowerCase() === "archive.org" ? 1 : CONFIRMED.test(provider) ? 2 : provider.toLowerCase() === "mediafire" ? 3 : 4;
   var ranked = (release, index) => ({ release, index, rank: [
     isDlc(release) ? 1 : 0,

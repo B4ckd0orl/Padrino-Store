@@ -1900,8 +1900,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             } catch (error2) {
               log2(`uninstall failed: ${error2.message}`);
               const unknown = /HTTP 404/.test(error2.message);
-              if (game?.installed || game === void 0 && !unknown) throw new Error(`ShadowMount did not uninstall it, so its files were kept: ${error2.message}`);
-              if (!unknown) uninstall = error2;
+              // A 404 is ShadowMount saying it has no such game: nothing is left to uninstall, so
+              // the files below go (the mounted check after this still keeps them if an image of
+              // them is mounted) — a game its own record lost must not block deleting it.
+              if (unknown) released = true;
+              else {
+                if (game?.installed || game === void 0) throw new Error(`ShadowMount did not uninstall it, so its files were kept: ${error2.message}`);
+                uninstall = error2;
+              }
             }
           }
           const titles = new Set(mounted.map((image) => game && within2(game.path, [image.path], job2.root) ? game.title_id : mountedTitle(image)));
@@ -2058,6 +2064,20 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl));
         const deadline = Date.now() + (linkPage ? LINK_CAPTURE_SECONDS : 180) * 1e3;
         let metadata = null;
+        // The payload's anchor mode takes the file link that carries the game's title id: a suffix
+        // of the file's own name never matches it, because the link in browser memory is percent-
+        // encoded (or cut at its first space) while the payload compares the two as they are
+        // written, with no decode between them (issue #15). The name itself is still checked
+        // exactly below, against the page's own, so a link for another file of the same game is
+        // passed over and the scan goes on instead of stopping on it.
+        const anchor = captureAnchor(job2.titleId);
+        const fileSuffix = () => {
+          // The title id only identifies the file when the page's own name carries it; a file named
+          // otherwise is taken by its name, encoded the way an address in memory spells it.
+          const named = anchor && String(metadata.filename || "").toUpperCase().includes(anchor);
+          return `/${named ? anchor : encodeURIComponent(metadata.filename)}`;
+        };
+        const rejected = [];
         if (linkPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
           // public metadata then names the file exactly, as a direct Vikingfile source's does.
@@ -2077,7 +2097,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             pump();
             return;
           }
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
+          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: 180 });
         }
         await armedCapture(session.task);
         if (!current()) return;
@@ -2095,14 +2115,29 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
+          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, resume: true });
         }
-        const result = await session.task.done;
-        if (!current()) return;
-        job2.captureState = "validating";
-        change();
-        console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
-        const validated = await validateVikingCapture(http, result.url, metadata, session.cancel.signal);
+        // A link the validation refuses (another file of the same game, an expired one) does not end
+        // the session: it is handed back to the payload as already seen, which scans on past it, as
+        // the link-page capture does (Orbit Store 1.3.5 keeps six).
+        let validated = null;
+        while (!validated) {
+          const result = await session.task.done;
+          if (!current()) return;
+          job2.captureState = "validating";
+          change();
+          console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
+          try {
+            validated = await validateVikingCapture(http, result.url, metadata, session.cancel.signal);
+          } catch (error2) {
+            if (rejected.length >= 6) throw error2;
+            console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
+            rejected.push(result.url);
+            const seconds = Math.floor((deadline - Date.now()) / 1e3);
+            if (seconds < 5) throw error2;
+            session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, rejected, resume: true });
+          }
+        }
         if (!current()) return;
         if (metadata.filename) job2.fileName = metadata.filename;
         source2.sizeBytes = validated.expectedBytes;
@@ -2529,7 +2564,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.message = t("downloads.installRequested");
           job2.error = "";
         } catch (error2) {
-          job2.error = error2.message;
+          // ShadowMount's own 404 is only a status ("no such file or directory"): asked of version
+          // and scan it means this build has no such route, which is what "no rescan API" says, and
+          // it is said as that instead of the raw line (issue #12).
+          job2.error = /HTTP (?:404|410)\b/.test(error2.message) ? "This ShadowMount version has no rescan API. Use its automatic scan." : error2.message;
         }
         change();
       },
