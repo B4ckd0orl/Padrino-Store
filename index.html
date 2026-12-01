@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Padrino-Store Catalog Viewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+  <header class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur border-b border-slate-800 p-4">
+    <div class="max-w-7xl mx-auto flex flex-col gap-3">
+      <div class="flex flex-wrap gap-3 items-center justify-between">
+        <div class="flex items-center gap-3">
+          <h1 class="text-xl font-bold tracking-tight text-blue-400">Padrino-Store Viewer</h1>
+          <span id="countBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full">Loading...</span>
+        </div>
+
+        <button
+          id="exportBtn"
+          class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-40"
+          disabled
+        >
+          Export Selected (0)
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 items-center">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search title, ID (PPSA / CUSA), developer, or genre..."
+          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm flex-1 min-w-[220px] focus:outline-none focus:border-blue-500"
+        />
+        <select id="platformFilter" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="ALL">All Platforms</option>
+          <option value="ps5">PS5</option>
+          <option value="ps4">PS4</option>
+        </select>
+        <select id="genreFilter" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="ALL">All Genres</option>
+        </select>
+        <select id="sortSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="added">Sort: Recently Added</option>
+          <option value="year">Sort: Release Year</option>
+          <option value="metacritic">Sort: Metacritic</option>
+          <option value="size">Sort: Size (Largest)</option>
+          <option value="title">Sort: Title (A-Z)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto p-4">
+    <div id="errorBanner" class="hidden mb-4 p-3 rounded-lg text-sm bg-red-950/70 border border-red-800 text-red-200"></div>
+    <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+    <div id="loadMoreWrap" class="hidden text-center mt-6">
+      <button id="loadMoreBtn" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium px-6 py-2 rounded-lg transition">
+        Load More
+      </button>
+    </div>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b border-slate-800">
+        <div class="min-w-0">
+          <div id="modalMeta" class="text-xs font-mono text-blue-400"></div>
+          <h2 id="modalTitle" class="text-lg font-bold text-slate-100 truncate"></h2>
+        </div>
+        <button id="closeModal" class="text-slate-400 hover:text-white text-2xl px-2 leading-none">&times;</button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    let allGames = [];
+    let filteredGames = [];
+    let visibleCount = 120;
+    let selectedIds = new Set();
+
+    const grid = document.getElementById('grid');
+    const errorBanner = document.getElementById('errorBanner');
+    const searchInput = document.getElementById('searchInput');
+    const platformFilter = document.getElementById('platformFilter');
+    const genreFilter = document.getElementById('genreFilter');
+    const sortSelect = document.getElementById('sortSelect');
+    const countBadge = document.getElementById('countBadge');
+    const exportBtn = document.getElementById('exportBtn');
+    const loadMoreWrap = document.getElementById('loadMoreWrap');
+    const loadMoreBtn = document.getElementById('loadMoreBtn');
+    const modal = document.getElementById('modal');
+    const modalMeta = document.getElementById('modalMeta');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+
+    document.getElementById('closeModal').addEventListener('click', () => modal.classList.add('hidden'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || typeof bytes !== 'number') return '';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0;
+      let val = bytes;
+      while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
+      return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function extractGamesArray(text) {
+      const match = text.match(/var\s+games\s*=\s*\[/);
+      if (!match) throw new Error("Could not find 'var games = [' in app/data/catalog.js");
+      const start = match.index + match[0].length - 1;
+      let depth = 0;
+      let inString = false;
+      let escaped = false;
+
+      for (let i = start; i < text.length; i++) {
+        const ch = text[i];
+        if (inString) {
+          if (escaped) {
+            escaped = false;
+          } else if (ch === '\\') {
+            escaped = true;
+          } else if (ch === '"') {
+            inString = false;
+          }
+        } else {
+          if (ch === '"') {
+            inString = true;
+          } else if (ch === '[') {
+            depth++;
+          } else if (ch === ']') {
+            depth--;
+            if (depth === 0) {
+              return JSON.parse(text.slice(start, i + 1));
+            }
+          }
+        }
+      }
+      throw new Error("Could not find closing bracket for games array.");
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('./app/data/catalog.js');
+        if (!res.ok) throw new Error(`HTTP ${res.status} fetching ./app/data/catalog.js`);
+        const text = await res.text();
+        allGames = extractGamesArray(text);
+
+        const genres = new Set();
+        allGames.forEach(g => (g.genres || []).forEach(genre => genres.add(genre)));
+        [...genres].sort().forEach(genre => {
+          const opt = document.createElement('option');
+          opt.value = genre;
+          opt.textContent = genre;
+          genreFilter.appendChild(opt);
+        });
+
+        applyFilters();
+      } catch (err) {
+        countBadge.textContent = 'Error';
+        errorBanner.textContent = `Failed to load catalog: ${err.message}`;
+        errorBanner.classList.remove('hidden');
+      }
+    });
+
+    function applyFilters() {
+      const q = searchInput.value.toLowerCase().trim();
+      const plat = platformFilter.value;
+      const genre = genreFilter.value;
+      const sort = sortSelect.value;
+
+      filteredGames = allGames.filter(g => {
+        if (plat !== 'ALL' && (g.platform || '').toLowerCase() !== plat) return false;
+        if (genre !== 'ALL' && !(g.genres || []).includes(genre)) return false;
+        if (!q) return true;
+        return (
+          (g.title || '').toLowerCase().includes(q) ||
+          (g.id || '').toLowerCase().includes(q) ||
+          (g.developer || '').toLowerCase().includes(q) ||
+          (g.publisher || '').toLowerCase().includes(q) ||
+          (g.genres || []).some(x => x.toLowerCase().includes(q))
+        );
+      });
+
+      filteredGames.sort((a, b) => {
+        if (sort === 'title') return (a.title || '').localeCompare(b.title || '');
+        if (sort === 'year') return (b.year || 0) - (a.year || 0);
+        if (sort === 'metacritic') return (b.metacritic || -1) - (a.metacritic || -1);
+        if (sort === 'size') return (b.sizeGb || 0) - (a.sizeGb || 0);
+        return String(b.added || '').localeCompare(String(a.added || ''));
+      });
+
+      visibleCount = 120;
+      render();
+    }
+
+    function render() {
+      countBadge.textContent = `${filteredGames.length} titles`;
+      const slice = filteredGames.slice(0, visibleCount);
+
+      grid.innerHTML = slice.map(g => {
+        const isSelected = selectedIds.has(g.id);
+        const safeId = escapeHtml(g.id);
+        const safeTitle = escapeHtml(g.title || g.id);
+        const cover = escapeHtml(g.art?.cover || '');
+        const fallback = escapeHtml(g.art?.coverFallbacks?.[0] || '');
+        const plat = (g.platform || '').toUpperCase();
+        const platColor = plat === 'PS5' ? 'bg-blue-600/90' : 'bg-indigo-600/90';
+        const sizeStr = g.sizeGb ? `${g.sizeGb} GB` : '';
+
+        return `
+          <div class="rounded-xl overflow-hidden bg-slate-900 border transition flex flex-col justify-between ${isSelected ? 'border-blue-500 ring-2 ring-blue-500/40' : 'border-slate-800 hover:border-slate-600'}">
+            <div onclick="openModal('${safeId}')" class="cursor-pointer">
+              <div class="aspect-[3/4] bg-slate-800 relative overflow-hidden">
+                ${cover
+                  ? `<img src="${cover}" data-fallback="${fallback}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="if(this.dataset.fallback && this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display='none';}" />`
+                  : `<div class="w-full h-full flex items-center justify-center text-xs text-slate-500">No Cover</div>`
+                }
+                <span class="absolute top-2 left-2 text-[10px] font-bold px-1.5 py-0.5 rounded text-white ${platColor}">${plat || 'PS'}</span>
+                ${g.metacritic ? `<span class="absolute top-2 right-2 text-[10px] font-bold bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded">${g.metacritic}</span>` : ''}
+                ${sizeStr ? `<span class="absolute bottom-2 right-2 text-[10px] bg-black/80 px-1.5 py-0.5 rounded text-emerald-300">${sizeStr}</span>` : ''}
+              </div>
+              <div class="p-2.5">
+                <h2 class="text-xs font-semibold line-clamp-2 text-slate-100 leading-snug" title="${safeTitle}">${safeTitle}</h2>
+                <div class="text-[11px] text-slate-400 mt-1 flex justify-between">
+                  <span class="font-mono">${safeId}</span>
+                  <span>${g.year || ''}</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-2.5 pb-2.5 pt-1.5 border-t border-slate-800/60 flex justify-between items-center text-[11px]">
+              <span class="text-slate-500 truncate pr-2">${escapeHtml((g.genres || []).slice(0, 2).join(', '))}</span>
+              <button onclick="toggleSelect('${safeId}')" class="px-2 py-0.5 rounded shrink-0 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-300'}">
+                ${isSelected ? 'Selected' : 'Select'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (visibleCount < filteredGames.length) {
+        loadMoreWrap.classList.remove('hidden');
+        loadMoreBtn.textContent = `Load More (${filteredGames.length - visibleCount} remaining)`;
+      } else {
+        loadMoreWrap.classList.add('hidden');
+      }
+    }
+
+    loadMoreBtn.addEventListener('click', () => {
+      visibleCount += 120;
+      render();
+    });
+
+    window.openModal = async (id) => {
+      const g = allGames.find(x => x.id === id);
+      if (!g) return;
+      modalMeta.textContent = `${g.id} · ${(g.platform || '').toUpperCase()} · ${g.releaseDate || g.year || ''} ${g.sizeGb ? '· ' + g.sizeGb + ' GB' : ''}`;
+      modalTitle.textContent = g.title || g.id;
+      modalBody.innerHTML = '<div class="text-slate-400 py-8 text-center">Loading details & releases...</div>';
+      modal.classList.remove('hidden');
+
+      try {
+        const safeId = encodeURIComponent(id);
+        const [pageRes, relRes] = await Promise.all([
+          fetch(`./app/data/pages/${safeId}.json`).catch(() => null),
+          fetch(`./app/data/releases/${safeId}.json`).catch(() => null)
+        ]);
+
+        const page = pageRes && pageRes.ok ? await pageRes.json() : {};
+        const releases = relRes && relRes.ok ? await relRes.json() : [];
+
+        const shots = (page.shots || []).slice(0, 3);
+        const shotsHtml = shots.length
+          ? `<div class="grid grid-cols-3 gap-2">${shots.map(s => `<img src="${escapeHtml(s.thumb || s.url)}" class="rounded-lg w-full aspect-video object-cover bg-slate-800" />`).join('')}</div>`
+          : '';
+
+        const infoHtml = `
+          <div class="flex flex-wrap gap-2 text-xs text-slate-300">
+            ${g.developer ? `<span class="bg-slate-800 px-2 py-1 rounded">Dev: ${escapeHtml(g.developer)}</span>` : ''}
+            ${g.publisher ? `<span class="bg-slate-800 px-2 py-1 rounded">Pub: ${escapeHtml(g.publisher)}</span>` : ''}
+            ${(g.genres || []).map(x => `<span class="bg-slate-800/70 text-blue-300 px-2 py-1 rounded">${escapeHtml(x)}</span>`).join('')}
+          </div>
+        `;
+
+        const summaryHtml = page.summary ? `<p class="text-slate-200 font-medium">${escapeHtml(page.summary)}</p>` : '';
+
+        const releasesHtml = (releases || []).map(r => {
+          const dead = Boolean(r.unavailableReason);
+          const sz = formatBytes(r.sizeBytes);
+          return `
+            <div class="p-2.5 rounded-lg border ${dead ? 'bg-slate-900/40 border-slate-800 opacity-50' : 'bg-slate-800/60 border-slate-700'} flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-medium text-xs text-slate-100 truncate">${escapeHtml(r.label || r.filename)}</div>
+                <div class="text-[11px] text-slate-400">
+                  ${escapeHtml(r.provider || '')}
+                  ${r.version ? ' · ' + escapeHtml(r.version) : ''}
+                  ${sz ? ' · ' + sz : ''}
+                  ${r.archivePassword ? ' · Pass: <code class="text-amber-300">' + escapeHtml(r.archivePassword) + '</code>' : ''}
+                </div>
+              </div>
+              ${r.url ? `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" class="text-xs px-2.5 py-1 rounded ${dead ? 'bg-slate-700 text-slate-300' : 'bg-blue-600 hover:bg-blue-500 text-white'} whitespace-nowrap">${dead ? 'Unavailable' : 'Open'}</a>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        modalBody.innerHTML = `
+          ${shotsHtml}
+          ${infoHtml}
+          ${summaryHtml}
+          <div class="space-y-1.5">
+            <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Releases (${(releases || []).length})</h3>
+            ${releasesHtml || '<p class="text-slate-500">No releases listed.</p>'}
+          </div>
+        `;
+      } catch (err) {
+        modalBody.innerHTML = `<div class="text-red-400">Failed to load details: ${escapeHtml(err.message)}</div>`;
+      }
+    };
+
+    window.toggleSelect = (id) => {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      exportBtn.disabled = selectedIds.size === 0;
+      exportBtn.textContent = `Export Selected (${selectedIds.size})`;
+      render();
+    };
+
+    exportBtn.addEventListener('click', () => {
+      const selected = allGames.filter(g => selectedIds.has(g.id));
+      const csv = [
+        'Title ID,Title,Platform,Year,Size (GB),Metacritic,Genres',
+        ...selected.map(g => `"${g.id}","${(g.title || '').replace(/"/g, '""')}","${g.platform || ''}","${g.year || ''}","${g.sizeGb || ''}","${g.metacritic || ''}","${(g.genres || []).join('; ')}"`)
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'selected-titles.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+    platformFilter.addEventListener('change', applyFilters);
+    genreFilter.addEventListener('change', applyFilters);
+    sortSelect.addEventListener('change', applyFilters);
+  </script>
+</body>
+</html>
