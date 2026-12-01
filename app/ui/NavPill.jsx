@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/NavPill.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx } from 'react/jsx-runtime';

@@ -64,7 +64,7 @@ import { vikingLinkPage } from './viking-capture.js';
     } catch {
       return false;
     }
-    // A host the resolver reaches the file of on its own (FileKeeper, Rootz) never waits for the
+    // A host the resolver reaches the file of on its own (FileKeeper, Rootz, Sharer) never waits for the
     // browser, so it is not paused with the ones that do.
     if (RESOLVED_KINDS.has(kind)) return false;
     if (kind === "vikingfile" || vikingLinkPage(release) || /archive\.org$/i.test(release.provider || "") || testing(release)) return false;

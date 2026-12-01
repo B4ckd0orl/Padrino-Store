@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/haptics.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: navigation haptics are a setting, off unless the player turns them on.
 

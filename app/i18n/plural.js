@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/plural.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: Italian, European Portuguese and Polish plural rules.
 

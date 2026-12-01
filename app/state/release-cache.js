@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/release-cache.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { isDlcPack, isPatchOnly, releaseSets } from './release-sets.js';

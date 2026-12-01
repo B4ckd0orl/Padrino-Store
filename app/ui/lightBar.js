@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/lightBar.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: the cover light is a setting, on unless the player turns it off in Settings — off,
 // the bar goes dark instead of following the covers, and comes back the moment it is turned on.

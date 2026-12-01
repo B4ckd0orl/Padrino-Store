@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/Logo.jsx
 // The store brand is sce_sys/icon0.png (the sticker), baked into the bundle like cdn-card.
 
 import '../assets/Inter-Regular.ttf';

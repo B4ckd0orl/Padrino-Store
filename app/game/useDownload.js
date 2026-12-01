@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/useDownload.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useRef, useState } from 'react';
@@ -67,7 +66,7 @@ import { sameRelease } from '../state/release-sets.js';
         }
       } else if (!["queued", "resolving", "connecting"].includes(job2.state)) started.current = false;
     }, [job2?.state]);
-    const status = job2?.state || (release ? "idle" : "unavailable");
+    const status = job2?.state || (release ? "idle" : game.comingSoon ? "coming-soon" : "unavailable");
     const action = (name) => {
       try {
         setError("");

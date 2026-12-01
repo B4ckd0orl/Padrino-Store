@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/useSections.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useRef, useState } from 'react';

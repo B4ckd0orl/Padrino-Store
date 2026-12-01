@@ -381,7 +381,7 @@ firmware 8.20, with AC-3, E-AC-3 and DTS heard on a TV. A/V sync with a real rec
 
 ## Remote images — 2026-10-06
 
-Overdrive (`PPSA99058`, game-store `65a3e58`) on the same PS5 Slim Digital,
+The game-store build (`65a3e58`) on the same PS5 Slim Digital,
 firmware 13.60, kstuff, console filesystem elevation through the bundled
 helper. A development build of ps5-react `b6047eb` with an uncommitted
 per-frame motion log, screenshot command and heap log loaded every cover,
@@ -402,7 +402,7 @@ detail. Downloads were not exercised.
 
 ### Image loading latency — 2026-10-06
 
-Same console, Overdrive game-store `ee3d2a4`, ps5-react `6bfdbec` (official
+Same console, game-store `ee3d2a4`, ps5-react `6bfdbec` (official
 eboot SHA-256 `9f6486d9ddf6037762dfd3a579038b40622efb95afa795634d2fa57e0f943569`).
 Per-image timings came from a temporary log in a development build; the 76
 images a cold launch mounts before its first screenshot:

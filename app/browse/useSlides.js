@@ -1,4 +1,3 @@
-// ../pub-game-store/native/browse/useSlides.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useRef, useState } from 'react';

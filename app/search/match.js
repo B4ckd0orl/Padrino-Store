@@ -1,4 +1,3 @@
-// ../pub-game-store/native/search/match.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 // Loaded for its side effects: the catalogue's synonyms and hidden games are applied by this

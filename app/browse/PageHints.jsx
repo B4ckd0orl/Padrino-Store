@@ -1,4 +1,3 @@
-// ../pub-game-store/native/browse/PageHints.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useNavState } from '../state/nav.jsx';

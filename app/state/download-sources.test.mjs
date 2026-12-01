@@ -17,7 +17,14 @@ function mockHttp(routes) {
       asked.push([options.method || 'GET', url, options.followRedirects, options.headers?.Referer]);
       const route = routes.find((entry) => (entry.match instanceof RegExp ? entry.match.test(url) : entry.match === url));
       if (!route) return { status: 404, ok: false, url, headers: {} };
-      return { status: route.status, ok: route.status >= 200 && route.status < 300, url, headers: route.headers || {} };
+      return {
+        status: route.status,
+        ok: route.status >= 200 && route.status < 300,
+        url,
+        headers: route.headers || {},
+        text: async () => route.text ?? '',
+        json: async () => route.json,
+      };
     },
   };
 }
@@ -87,4 +94,125 @@ test('Rootz with no id in its address opens the browser check', async () => {
 test('Rootz behind a DDoS-Guard challenge (403) falls back to the browser check', async () => {
   const http = mockHttp([{ match: /^https:\/\/www\.rootz\.so\/api\/files\/proxy-download\//, status: 403 }]);
   await assert.rejects(createSourceResolver({ http }).resolve(release, {}), (error) => error instanceof BrowserRequired);
+});
+
+test('the Vikingfile mirror host opens the browser check instead of reading the captcha as the file', async () => {
+  const page = {
+    url: 'https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg',
+    browserUrl: 'https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg',
+    requiresBrowser: true,
+  };
+  assert.equal(sourceKind(page), 'vikingfile');
+  // The page answers 200 with a captcha and no download-link href: the engine must ask for the
+  // browser, never hand the HTML to the downloader as if it were the package (issue notGameFile).
+  const asked = [];
+  const http = {
+    async request(url) {
+      asked.push(url);
+      return { status: 200, ok: true, url, headers: { 'content-type': 'text/html' }, text: async () => '<html><div id="download-link"></div></html>' };
+    },
+  };
+  await assert.rejects(createSourceResolver({ http }).resolve(page, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(asked[0], page.url.split('#')[0], 'the fragment stays out of the request');
+});
+
+// sharer.sh hands its file out through a grant: one POST to its own API with the page's origin
+// header answers the file's address at once, or asks to be asked again, or says the file is gone.
+const SHARER = { url: 'https://sharer.sh/S57TbVp', browserUrl: 'https://sharer.sh/S57TbVp', requiresBrowser: false, provider: 'Sharer' };
+const GRANT = 'https://sharer.sh/api/v1/download-grants';
+const FILE = 'https://dl.sharer.sh/d/tok/GTA_VI_Ultimate_PPSA38500_01.002.001_FW4.XX_ALL_DLCs_ALL_Fixes.pkg';
+const BYTES = 222278521051;
+
+function sharerHttp(answer) {
+  const posts = [];
+  const heads = [];
+  return {
+    posts,
+    heads,
+    async request(url, options = {}) {
+      if (url === GRANT) {
+        const body = JSON.parse(options.body);
+        posts.push({ body, headers: options.headers });
+        return { status: 200, ok: true, url, headers: {}, json: async () => answer(body, posts.length) };
+      }
+      heads.push([options.method || 'GET', url]);
+      if (url.startsWith('https://dl.sharer.sh/')) return { status: 200, ok: true, url, headers: { 'content-length': String(BYTES) } };
+      return { status: 404, ok: false, url, headers: {} };
+    },
+  };
+}
+const sharerAnswer = (state, extra = {}) => () => ({ state, ...extra });
+
+test('sharer.sh is a source the app reaches the file of on its own', () => {
+  assert.equal(sourceKind(SHARER), 'sharer');
+  assert.ok(RESOLVED_KINDS.has('sharer'));
+  assert.equal(pausedSource(SHARER), false, 'the resolver reaches its file, so it is never paused');
+  assert.equal(pausedFilter('sharer.sh'), false, 'sharer.sh stays in the host filter');
+});
+
+test('a ready grant hands over the file itself, checked before the download starts', async () => {
+  const http = sharerHttp(sharerAnswer('ready', { url: FILE }));
+  const out = await createSourceResolver({ http }).resolve(SHARER, {});
+  assert.equal(out.url, FILE);
+  assert.equal(out.expectedBytes, BYTES, 'the file’s own length replaces the catalog’s');
+  assert.equal(out.rejectHtml, true);
+  assert.equal(http.posts.length, 1);
+  assert.equal(http.posts[0].headers.origin, 'https://sharer.sh', 'the API answers only its own page’s origin');
+  assert.equal(http.posts[0].headers.Referer, SHARER.url);
+  assert.equal(http.posts[0].body.slug, 'S57TbVp');
+  assert.match(http.posts[0].body.intentId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/, 'a UUID v4 the console can make without crypto.randomUUID');
+  assert.deepEqual(http.heads, [['HEAD', FILE]], 'the file itself is probed, not the page');
+});
+
+test('a file still preparing is asked again with the same intent', async () => {
+  const http = sharerHttp((body, n) => (n === 1 ? { state: 'preparing', hintMs: 1 } : { state: 'ready', url: FILE }));
+  const out = await createSourceResolver({ http }).resolve(SHARER, {});
+  assert.equal(out.url, FILE);
+  assert.equal(http.posts.length, 2, 'the hint it gave is waited out and it is asked again');
+  assert.equal(http.posts[1].body.poll, true, 'the second ask says it is a poll');
+  assert.equal(http.posts[1].body.intentId, http.posts[0].body.intentId, 'the same intent carries on');
+});
+
+test('a grant that expired asks once more with a new intent', async () => {
+  const http = sharerHttp((body, n) => (n === 1 ? { state: 'expired' } : { state: 'ready', url: FILE }));
+  const out = await createSourceResolver({ http }).resolve(SHARER, {});
+  assert.equal(out.url, FILE);
+  assert.notEqual(http.posts[1].body.intentId, http.posts[0].body.intentId, 'an expired grant is renewed once');
+  assert.equal(http.posts.length, 2, 'twice over is the link itself going away');
+});
+
+test('a file sharer never prepares fails as a host to come back to', async () => {
+  const http = sharerHttp(sharerAnswer('preparing', { hintMs: 1 }));
+  await assert.rejects(createSourceResolver({ http }).resolve(SHARER, {}), /still preparing the file\. Try again later/);
+  assert.ok(http.posts.length > 8, 'it is asked its whole set of times first');
+});
+
+test('sharer says plainly when it has no file for the link', async () => {
+  for (const state of ['not_found', 'retired']) {
+    const http = sharerHttp(sharerAnswer(state));
+    await assert.rejects(createSourceResolver({ http }).resolve(SHARER, {}), /Source unavailable: Sharer has no file for this link/);
+  }
+});
+
+test('a password-locked sharer file says so instead of opening the browser', async () => {
+  const http = sharerHttp(sharerAnswer('locked'));
+  await assert.rejects(createSourceResolver({ http }).resolve(SHARER, {}), /download password/);
+});
+
+test('a busy sharer is a wait the queue makes, not a dead link', async () => {
+  const http = { async request() { return { status: 429, ok: false, url: GRANT, headers: {} }; } };
+  await assert.rejects(createSourceResolver({ http }).resolve(SHARER, {}), /Sharer answered HTTP 429\. Try again later\./);
+});
+
+test('a refused sharer answer opens the browser check, a gone one is a dead link', async () => {
+  const refused = { async request() { return { status: 403, ok: false, url: GRANT, headers: {} }; } };
+  await assert.rejects(createSourceResolver({ http: refused }).resolve(SHARER, {}), (error) => error instanceof BrowserRequired);
+  const gone = { async request() { return { status: 404, ok: false, url: GRANT, headers: {} }; } };
+  await assert.rejects(createSourceResolver({ http: gone }).resolve(SHARER, {}), /Source unavailable: HTTP 404\. Choose another source\./);
+});
+
+test('a sharer address with no slug opens the browser check', async () => {
+  const http = sharerHttp(sharerAnswer('ready', { url: FILE }));
+  await assert.rejects(createSourceResolver({ http }).resolve({ url: 'https://sharer.sh/' }, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.posts.length, 0, 'nothing is asked without a file to ask for');
 });
