@@ -55,10 +55,11 @@ test('browser rows keep their parts order behind an exFAT image', () => {
     'the image first, then the fewest parts, then the place each row had');
 });
 
-// GTA VI's two sources: sharer.sh's grant is resolved in the app, so its row never needs the
-// console's browser; VikingFile's file is taken out of the browser, so its row still does.
+// A source whose grant the app resolves on its own (sharer.sh) never needs the console's browser;
+// VikingFile's file is taken out of the browser, so that row still does. The app recommends the
+// first ahead of the second, whatever order the two are listed in.
 const sharer = {
-  id: 'r-gtavi-sharer',
+  id: 'r-sharer',
   provider: 'Sharer',
   url: 'https://sharer.sh/S57TbVp',
   label: 'Sharer.sh (v01.002)',

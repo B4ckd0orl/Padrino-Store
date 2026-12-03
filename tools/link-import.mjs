@@ -37,7 +37,7 @@ if (!FEED) {
   process.exit(1);
 }
 
-const ADDED = "2026-11-20"; // the date a game imported today joins "recently added" with
+const ADDED = "2026-12-01"; // the date a game imported today joins "recently added" with
 const DEAD_COLLECTION = "ps4-fpkg-collection"; // known dead collection: never imported
 
 // --- feed ---
@@ -175,7 +175,7 @@ const mapFormat = (row) => {
   return "binary";
 };
 
-function toSource(row, platform) {
+function toSource(row, platform, targetId) {
   const cls = classify(row.url);
   const format = mapFormat(row);
   const id = sourceId(row.url);
@@ -209,6 +209,12 @@ function toSource(row, platform) {
   out.platform = platform;
   out.record = "link-import";
   out.health = "ok";
+  // The feed's id can be another region's of the same product (its file is named for it, and the
+  // game it joins is under this one). Without the row's own id the capture anchors on a title id
+  // the file never carries and the extraction folder is looked up under the wrong one, so the id
+  // the file really has is kept on the row whenever it is not the game's.
+  const own = String(row.titleId ?? "").trim();
+  if (own && targetId && own.toUpperCase() !== String(targetId).toUpperCase()) out.titleId = own.toUpperCase();
   return out;
 }
 
@@ -377,7 +383,13 @@ const archiveTarget = (url) => {
   } catch { return null; }
 };
 
-async function verify(url) {
+// link-vault.org answers 403 to any automated request (HEAD or ranged GET) while its links open
+// fine in a browser: a 403 from that host counts as alive instead of dropping every vault row.
+const isLinkVault = (url) => {
+  try { return new URL(url).hostname === "link-vault.org"; } catch { return false; }
+};
+
+async function verifyOnce(url) {
   const target = archiveTarget(url);
   if (target) {
     try {
@@ -386,6 +398,7 @@ async function verify(url) {
         signal: AbortSignal.timeout(25000),
       });
       if (response.status === 404) return false;
+      if (response.status === 429 || response.status === 503) return "retry"; // rate limited: ask once more
       if (!response.ok) return null; // unknown: rate limited or transient
       const meta = await response.json();
       if (meta.error || !Array.isArray(meta.files)) return false;
@@ -403,13 +416,28 @@ async function verify(url) {
       signal: AbortSignal.timeout(20000),
     });
     if (response.status === 200 || response.status === 206) return true;
+    if (isLinkVault(url) && response.status === 403) return true;
+    if (response.status === 429 || response.status === 503) return "retry"; // rate limited: ask once more
     if (response.status === 405) { // some hosts reject HEAD: ask for the first bytes instead
       const ranged = await fetch(url, { headers: { Range: "bytes=0-15", "User-Agent": "PadrinoStore-LinkImport/1.0" }, signal: AbortSignal.timeout(20000) });
       await ranged.arrayBuffer();
-      return ranged.status === 200 || ranged.status === 206;
+      if (ranged.status === 200 || ranged.status === 206) return true;
+      if (isLinkVault(url) && ranged.status === 403) return true;
+      if (ranged.status === 429 || ranged.status === 503) return "retry";
+      return false;
     }
     return false;
   } catch { return null; }
+}
+
+// A rate-limited host gets one retry after a short pause before the verdict is settled.
+async function verify(url) {
+  let verdict = await verifyOnce(url);
+  if (verdict === "retry") {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    verdict = await verifyOnce(url);
+  }
+  return verdict === "retry" ? null : verdict;
 }
 
 async function pool(items, worker, size = 6) {
@@ -425,9 +453,10 @@ async function pool(items, worker, size = 6) {
   return results;
 }
 
-// Only urls that answer 200/206 are imported: a dead one is dropped, an unknown one (timeout,
-// rate limit) is skipped too and counted in the report, so a title never enters with a link that
-// cannot open.
+// Only urls that answer 200/206 (or link-vault's 403, which its bot protection gives every
+// automated request) are imported: a dead one is dropped, an unknown one (timeout, rate limit
+// after its retry) is skipped too and counted in the report, so a title never enters with a link
+// that cannot open.
 async function liveOnly(list) {
   const verdicts = await pool(list, (row) => verify(row.url));
   return {
@@ -519,7 +548,7 @@ function appendEntries(catText, block, entriesToAdd) {
 
 function buildGameEntry(item, aliveRows) {
   const meta = metaByTitleId.get(item.id) ?? {};
-  const sources = aliveRows.map((row) => toSource(row, platformOf(item.id)));
+  const sources = aliveRows.map((row) => toSource(row, platformOf(item.id), item.id));
   const title = meta.title ?? item.title;
   const genres = String(meta.genre ?? "").split("/").map((genre) => genre.trim()).filter(Boolean);
   const year = meta.releaseDate ? parseInt(String(meta.releaseDate).slice(0, 4), 10) : NaN;
@@ -551,7 +580,7 @@ function buildGameEntry(item, aliveRows) {
 
 function buildTwinEntry(item, aliveRows, matchEntry) {
   const platform = platformOf(item.id);
-  const sources = aliveRows.map((row) => toSource(row, platform));
+  const sources = aliveRows.map((row) => toSource(row, platform, item.id));
   const meta = metaByTitleId.get(item.id) ?? {};
   const entry = {
     ...matchEntry,
@@ -681,7 +710,7 @@ async function main() {
     const have = new Set((ourRows.get(group.id) ?? []).map((row) => norm(row.url)));
     const game = byId.get(group.id);
     const platform = game?.platform ?? platformOf(group.id);
-    const additions = group.alive.map((row) => toSource(row, platform)).filter((row) => !have.has(norm(row.url)));
+    const additions = group.alive.map((row) => toSource(row, platform, group.id)).filter((row) => !have.has(norm(row.url)));
     if (!additions.length) continue;
     const list = [...(ourRows.get(group.id) ?? []), ...additions];
     ourRows.set(group.id, list);

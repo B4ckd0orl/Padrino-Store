@@ -37,11 +37,13 @@ test('a route too short or too long to be one of their codes is no file', () => 
 
 test('the pages of the other hosts are still never the file', () => {
   assert.equal(matchingLink('https://vikingfile.com/f/JbQIQC9EMm', 'PPSA38500'), false, "Vikingfile's own /f/ page");
+  assert.equal(matchingLink('https://vik1ngf1le.online/f/JbQIQC9EMm', 'PPSA38500'), false, 'its third mirror serves pages too');
   assert.equal(matchingLink('https://mediafire.com/file/abc123/game.pkg', 'CUSA00018'), false, 'Mediafire is a page until it is captured');
   assert.equal(matchingLink('https://akirabox.com/file/abc123/game.pkg', 'CUSA00018'), false);
 });
 
 test('a file on a known host carries this game to be accepted', () => {
   assert.equal(matchingLink('https://filekeeper.net/z5ujep5224w3/Some.Other.Game-CUSA99999.pkg', 'CUSA00018'), true, 'the host serves files');
+  assert.equal(matchingLink('https://vik1ngf1le.online/d/Ab01234567/Some.Other.Game.rar', 'PPSA01285'), true, "Vikingfile's third mirror serves files too");
   assert.equal(matchingLink('https://example.com/z5ujep5224w3/game.pkg', 'CUSA00018'), false, 'an unknown host is no evidence');
 });

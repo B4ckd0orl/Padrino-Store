@@ -30,8 +30,10 @@ typedef struct {
   unsigned near_misses;
   char url[PROBE_MATCH_MAX];
 } BrowserMatch;
-extern const char *const browser_capture_prefixes[2];
-extern const char *const browser_capture_page_prefixes[2];
+/* Vikingfile's three mirrors, each with its own /d/ and /f/ routes. */
+#define BROWSER_CAPTURE_MIRROR_COUNT 3
+extern const char *const browser_capture_prefixes[BROWSER_CAPTURE_MIRROR_COUNT];
+extern const char *const browser_capture_page_prefixes[BROWSER_CAPTURE_MIRROR_COUNT];
 bool browser_capture_page_url(const char *url);
 const char *browser_capture_prefix(const char *url);
 bool browser_capture_url(const char *filename, const char *url);

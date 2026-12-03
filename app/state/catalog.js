@@ -221,6 +221,7 @@ import { FileSystem, Image } from '@ps5-react/core';
   }
   var HOST_NAMES = {
     "padrino cdn": "Padrino CDN",
+    padrinoweb: "PadrinoWeb",
     vikingfile: "VikingFile",
     "archive.org": "Archive.org",
     "1fichier": "1fichier",

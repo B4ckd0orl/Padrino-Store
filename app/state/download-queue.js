@@ -19,7 +19,7 @@ import { mountedImages, shadowRequest, within2 } from './shadowmount.js';
 import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { formatBytes } from './size.js';
-import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
+import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -2044,7 +2044,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       if (!job2.parts || job2.parts.length < 2 || job2.partIndex !== 0) return false;
       const lastPart = job2.release.parts?.at(-1);
       const last = lastPart?.sources?.[job2.parts.at(-1)?.sourceIndex || 0];
-      if (!last || vikingLinkPage(last) || !/vik[i1]ngfile\.(?:com|site)\/f\//.test(last.browserUrl || last.url || "")) return false;
+      if (!last || vikingLinkPage(last) || !vikingFilePage(last.browserUrl || last.url)) return false;
       try {
         const lastMetadata = await describeVikingCapture(http, last, signal);
         const [firstBytes, lastBytes] = [pageBytes(first), pageBytes(lastMetadata)];

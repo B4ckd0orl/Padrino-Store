@@ -43,6 +43,13 @@
   advertisements around it. The scanner reads at about 8 MiB/s with a 1 GiB session budget, so it
   keeps looking through a slow verification.
 
+## Unreleased — Vikingfile's third mirror
+
+- The browser capture recognizes Vikingfile's third mirror, `vik1ngf1le.online`, beside
+  `vikingfile.com` and `vik1ngfile.site`: its `/f/` file page (the one a LinkVault vault opens), its
+  `/d/` file links, and its pages as pages. A vault that opened the third mirror was never matched
+  and the capture expired without a link.
+
 ## Unreleased — download speed limit
 
 - Add `Downloads.setRateLimit(bytesPerSecond)` (native ABI v17, `network.setRateLimit`): every file

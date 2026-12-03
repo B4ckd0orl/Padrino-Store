@@ -1,20 +1,5 @@
 [
   {
-    "id": "r-gtavi-sharer",
-    "format": "pkg",
-    "filename": "GTA_VI_Ultimate_PPSA38500_01.002.001_FW4.XX_ALL_DLCs_ALL_Fixes.pkg",
-    "url": "https://sharer.sh/S57TbVp",
-    "browserUrl": "https://sharer.sh/S57TbVp",
-    "requiresBrowser": false,
-    "sizeBytes": 222278521051,
-    "version": "01.002",
-    "category": "game",
-    "provider": "Sharer",
-    "source": "sharer",
-    "flow": "sharer",
-    "label": "Sharer.sh (v01.002)"
-  },
-  {
     "id": "r-gtavi-vikingfile",
     "format": "pkg",
     "filename": "Grand Theft Auto VI [PPSA38500] [v01.002].pkg",

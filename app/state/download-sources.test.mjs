@@ -216,3 +216,53 @@ test('a sharer address with no slug opens the browser check', async () => {
   await assert.rejects(createSourceResolver({ http }).resolve({ url: 'https://sharer.sh/' }, {}), (error) => error instanceof BrowserRequired);
   assert.equal(http.posts.length, 0, 'nothing is asked without a file to ask for');
 });
+
+// PadrinoWeb's page carries no link of its own: its index (datos/fuentes/<title-id>.json) names
+// the sources of the game, and the first one this app can reach is resolved as the source it is.
+const PADRINOWEB = { url: 'https://b4ckd0orl.github.io/padrinoweb/juego/PPSA38500/', requiresBrowser: false, provider: 'PadrinoWeb' };
+const INDEX = 'https://b4ckd0orl.github.io/padrinoweb/datos/fuentes/PPSA38500.json';
+const VIKING_PAGE = 'https://vik1ngf1le.online/f/JbQIQC9EMm';
+const VIKING_FILE = 'https://cdn.vik1ngf1le.online/Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg';
+
+function padriHttp(sources) {
+  return mockHttp([
+    { match: INDEX, status: 200, json: { id: 'PPSA38500', sources } },
+    { match: VIKING_PAGE, status: 200, headers: { 'content-type': 'text/html' }, text: `<html><a id="download-link" href="${VIKING_FILE}">download</a></html>` },
+    { match: /^https:\/\/cdn\.vik1ngf1le\.online\//, status: 200, headers: { 'content-length': '205850000000' } },
+  ]);
+}
+const askedUrls = (http) => http.asked.map(([, url]) => url);
+
+test('a PadrinoWeb source is its own kind, and reads as one that waits for the browser', () => {
+  assert.equal(sourceKind(PADRINOWEB), 'padrinoweb');
+  assert.equal(RESOLVED_KINDS.has('padrinoweb'), false, 'its index names a host page, so the badge reads as a source that opens the browser');
+  assert.equal(pausedSource(PADRINOWEB), false, 'its kind is none of the paused browser hosts');
+  assert.equal(pausedFilter('b4ckd0orl.github.io'), false, 'PadrinoWeb stays in the host filter');
+});
+
+test('a PadrinoWeb index hands over the source it names, resolved as that source', async () => {
+  const http = padriHttp([{ provider: 'VikingFile', label: 'Descarga directa (v01.002)', url: `${VIKING_PAGE}#Grand%20Theft%20Auto%20VI.pkg`, flow: 'vikingfile', format: 'pkg' }]);
+  const out = await createSourceResolver({ http }).resolve(PADRINOWEB, {});
+  assert.equal(out.url, VIKING_FILE, 'the index’s VikingFile page is taken down to its file');
+  assert.equal(out.rejectHtml, true);
+  assert.deepEqual(askedUrls(http), [INDEX, VIKING_PAGE, VIKING_FILE], 'the index first, then the source it names');
+  assert.equal(turnBusy(), false, 'the network turn is let go');
+});
+
+test('a PadrinoWeb index naming PadrinoWeb itself stops instead of looping', async () => {
+  const http = padriHttp([{ provider: 'PadrinoWeb', url: 'https://b4ckd0orl.github.io/padrinoweb/juego/OTHER/', flow: 'padrinoweb' }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(PADRINOWEB, {}), /names no source this app can reach/);
+  assert.deepEqual(askedUrls(http), [INDEX], 'nothing else is asked');
+});
+
+test('a PadrinoWeb source only the console’s browser could open asks for the browser, as any source does', async () => {
+  const http = padriHttp([{ provider: 'DataNodes', url: 'https://datanodes.to/r9qj6iezvvo5', flow: 'datanodes' }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(PADRINOWEB, {}),
+    (error) => error instanceof BrowserRequired);
+  assert.deepEqual(askedUrls(http), [INDEX], 'the index is read here; the page itself is left to the console’s browser');
+});
+
+test('a PadrinoWeb game whose index has none is a dead source, not a browser check', async () => {
+  const http = mockHttp([]);
+  await assert.rejects(createSourceResolver({ http }).resolve(PADRINOWEB, {}), /Source unavailable: HTTP 404\. Choose another source\./);
+});

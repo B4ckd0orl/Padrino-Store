@@ -121,6 +121,16 @@ import { sourceKind, webURL } from './download-sources.js';
     if (!response.ok) throw new Error(`Vikingfile metadata HTTP ${response.status}. Enter the final file link.`);
     return vikingMetadata(await response.text(), release.sizeBytes);
   }
+  // A Vikingfile file page, /f/<10-character id>, on any of its mirrors: the page a LinkVault vault
+  // opens, whose public metadata then names the file.
+  function vikingFilePage(url) {
+    try {
+      const page2 = webURL(String(url || "").split("#")[0]);
+      return ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"].includes(page2.host) && /^\/f\/[a-z0-9]{10}$/i.test(page2.path);
+    } catch {
+      return false;
+    }
+  }
   function vikingLinkPage(release) {
     const url = release.browserUrl || release.url || "";
     return sourceKind(release) === "browser" && /viki/i.test(`${release.label || ""} ${url.includes("#") ? url.slice(url.indexOf("#")) : ""}`);
@@ -140,4 +150,4 @@ import { sourceKind, webURL } from './download-sources.js';
       throw new Error(`Captured file is not part ${part}. Reopen the page and download that part.`);
   }
 
-export { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage };
+export { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage };

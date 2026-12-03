@@ -25,6 +25,9 @@ int main(void) {
   assert(browser_capture_url("", url));
   assert(browser_capture_url("Game DLC.pkg", "https://vik1ngfile.site/d/Ab01234567/Game%20DLC.pkg"));
   assert(!browser_capture_url("Game DLC.pkg", "https://vik1ngfile.site.evil.test/d/Ab01234567/Game%20DLC.pkg"));
+  assert(browser_capture_url("Game DLC.pkg", "https://vik1ngf1le.online/d/Ab01234567/Game%20DLC.pkg"));
+  assert(!browser_capture_url("Other.pkg", "https://vik1ngf1le.online/d/Ab01234567/Game%20DLC.pkg"));
+  assert(!browser_capture_url("Game DLC.pkg", "https://vik1ngf1le.online.evil.test/d/Ab01234567/Game%20DLC.pkg"));
   assert(!browser_capture_url("", "https://vikingfile.com/d/Ab01234567/"));
   assert(!browser_capture_url("", "https://vikingfile.com/d/Ab01234567/a%2Fb.rar"));
   assert(!browser_capture_url("", "https://vikingfile.com/d/Ab01234567/a%5Cb.rar"));
@@ -87,9 +90,10 @@ int main(void) {
   const char *real_name_routes[] = {
     "https://vikingfile.com/d/Ab01234567/G_02225(v02.024)-[DLPSGAME.COM].rar",
     "https://vikingfile.com/d/Ab01234567/G_02225%28v02.024%29-%5BDLPSGAME.COM%5D.rar",
-    "https://vik1ngfile.site/d/Ab01234567/G_02225%28v02.024%29-%5BDLPSGAME.COM%5D.rar"
+    "https://vik1ngfile.site/d/Ab01234567/G_02225%28v02.024%29-%5BDLPSGAME.COM%5D.rar",
+    "https://vik1ngf1le.online/d/Ab01234567/G_02225%28v02.024%29-%5BDLPSGAME.COM%5D.rar"
   };
-  for (size_t route = 0; route < 3; route++) {
+  for (size_t route = 0; route < sizeof real_name_routes / sizeof *real_name_routes; route++) {
     for (size_t step = 1; step <= 2; step++) {
       memset(memory.bytes, 0, memory.length);
       const char *candidate = real_name_routes[route];
@@ -146,6 +150,7 @@ int main(void) {
     "https://www.mediafire.com/file/bjtizpldwyreiuy/[DLPSGAME.COM]+-+03.005+PPSA01285.part01.rar/file",
     "https://link-vault.org/c/oeSJ8lHw/PPSA01285.rar",
     "https://vikingfile.com/f/jjeEUkyPki/PPSA01285.rar",
+    "https://vik1ngf1le.online/f/jjeEUkyPki/PPSA01285.rar",
     /* Generated routes only on their own servers and shapes. */
     "https://1fichier.com/?dnhw7qsrfbpobye29r8s",
     "https://a-12.1fichier.com/c123456789?x=1",
@@ -163,6 +168,12 @@ int main(void) {
   assert(browser_capture_anchor_url("PPSA01285", "https://www.filekeeper.net/9f3/Atomic_Heart.rar"));
   assert(browser_capture_anchor_url("PPSA01285", "https://datanodes.to/x/PPSA01285.part01.rar?token=1"));
   assert(!browser_capture_anchor_url("PPSA01285", "https://filekeeper.net.evil.test/9f3/Atomic.rar"));
+  /* Vikingfile's third mirror serves files and opens pages like the other two. */
+  assert(browser_capture_anchor_url("PPSA01285", "https://vik1ngf1le.online/d/Ab01234567/Atomic_Heart.rar") == BROWSER_CAPTURE_UNBOUND);
+  assert(browser_capture_anchor_url("PPSA01285", "https://am.vik1ngf1le.online/d/Ab01234567/Atomic_Heart.rar") == BROWSER_CAPTURE_UNBOUND);
+  assert(!browser_capture_anchor_url("PPSA01285", "https://vik1ngf1le.online.evil.test/d/Ab01234567/Atomic_Heart.rar"));
+  /* Its /f/ page carries a file name but is still the page, never the file. */
+  assert(!browser_capture_anchor_url("PPSA01285", "https://vik1ngf1le.online/f/jjeEUkyPki/PPSA01285.rar"));
   assert(!browser_capture_anchor_url("", "https://datanodes.to/x/PPSA01285.ffpkg"));
   /* 1fichier's and Datanodes' gateway routes carry no file name, so neither the id nor an
    * extension is asked of them (upstream store 1.3.5). */
@@ -247,6 +258,7 @@ int main(void) {
   // Page mode: the Vikingfile file page a LinkVault vault opens, and nothing else.
   assert(browser_capture_page_url("https://vikingfile.com/f/jjeEUkyPki"));
   assert(browser_capture_page_url("https://vik1ngfile.site/f/jjeEUkyPki"));
+  assert(browser_capture_page_url("https://vik1ngf1le.online/f/jjeEUkyPki"));
   assert(!browser_capture_page_url("https://vikingfile.com/f/jjeEUkyPk"));
   assert(!browser_capture_page_url("https://vikingfile.com/f/jjeEUkyPki/x"));
   assert(!browser_capture_page_url("https://vikingfile.com/f/jjeEUkyPki?ref=1"));
@@ -261,6 +273,16 @@ int main(void) {
   pages.baseline = false;
   assert(browser_match(&pages, (const unsigned char *)vault, strlen(vault)));
   assert(!strcmp(pages.url, "https://vikingfile.com/f/jjeEUkyPki"));
+  // A vault may open any of the three mirrors: its page is taken on each of them.
+  const char *vault3 = "\"https://vik1ngf1le.online/f/OldOld0000\" <a href=\"https:\\/\\/vik1ngf1le.online\\/f\\/jjeEUkyPki\">";
+  pages.baseline = true;
+  const char *before3 = "\"https://vik1ngf1le.online/f/OldOld0000\"";
+  assert(!browser_match(&pages, (const unsigned char *)before3, strlen(before3)));
+  assert(pages.stale_count == 2);
+  pages.baseline = false;
+  memset(pages.url, 0, sizeof pages.url);
+  assert(browser_match(&pages, (const unsigned char *)vault3, strlen(vault3)));
+  assert(!strcmp(pages.url, "https://vik1ngf1le.online/f/jjeEUkyPki"));
   // A query whose "&" the page escaped as JSON still yields the address the browser will request.
   const char *escaped = "fetch(\"https://cdn9.example.ru/9f3/PPSA01285.exfat?token=8f2a\\u0026expires=99\");";
   memset(match.url, 0, sizeof match.url);

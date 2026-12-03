@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { sourceKind } from './download-sources.js';
-import { describeVikingCapture, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
+import { describeVikingCapture, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
 
 // GTA VI's page moved to a mirror host (vik1ngf1le.online): without it in every allowlist the
 // engine read the captcha page as the file and failed with "notGameFile" before opening a browser.
@@ -130,4 +130,18 @@ test('a response header naming another file is refused', async () => {
     validateVikingCapture(probe({ 'content-disposition': 'attachment; filename="Some.Other.Game.pkg"' }), url, metadata),
     /Captured response names a different file/
   );
+});
+
+// A vault may open any of Vikingfile's mirrors: the capture's page mode recognizes the /f/ page URL
+// in browser memory only when the payload knows the host, so every mirror has to be on both lists.
+test('a Vikingfile file page is recognized on every mirror', () => {
+  assert.equal(vikingFilePage('https://vikingfile.com/f/JbQIQC9EMm'), true);
+  assert.equal(vikingFilePage('https://vik1ngfile.site/f/JbQIQC9EMm'), true);
+  assert.equal(vikingFilePage('https://vik1ngf1le.online/f/JbQIQC9EMm'), true, 'the mirror GTA VI uses');
+  assert.equal(vikingFilePage('https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg'), true, 'the fragment never reaches the page');
+  assert.equal(vikingFilePage('https://vik1ngf1le.online/d/JbQIQC9EMm/Grand%20Theft%20Auto%20VI.pkg'), false, 'a file link is no page');
+  assert.equal(vikingFilePage('https://vik1ngf1le.online/f/short'), false, 'the id is ten characters');
+  assert.equal(vikingFilePage('https://evil.example/f/JbQIQC9EMm'), false, 'another host serves no Vikingfile page');
+  assert.equal(vikingFilePage('https://link-vault.org/c/oeSJ8lHw#VikingFile'), false, 'a vault is not the page it opens');
+  assert.equal(vikingFilePage(''), false, 'no url is no page');
 });

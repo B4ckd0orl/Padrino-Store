@@ -10,10 +10,10 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 ## Próxima release
 
-- GTA VI: nuevo enlace de descarga Sharer.sh.
-- GTA VI: enlace de descarga VikingFile, corregido.
-- Corregido el error 404 de ShadowMount: ahora explica qué comprobar en vez del texto técnico y borrar un juego que ShadowMount ya no reconoce ya no falla.
-- Corregida la captura del enlace de GTA VI en el navegador (No matching link found).
+- Nuevo: 50 juegos y ediciones nuevos con sus enlaces exFAT y FPKG, y 254 enlaces nuevos en 61 juegos que ya estaban en la tienda.
+- Corregido: GTA VI se descarga ahora como el resto de juegos: se abre VikingFile en el navegador de la consola, se captura su enlace y empieza.
+- Corregido: los vaults de VikingFile que abrían su tercer espejo (vik1ngf1le.online) ya no fallan al capturar el enlace; el soporte funciona también en el payload nativo de la consola.
+- Implementado: importación de enlaces más robusta: reintentos automáticos ante errores 429/503 y conservación del ID de título real de cada archivo (4 juegos).
 
 ## Archivo
 
