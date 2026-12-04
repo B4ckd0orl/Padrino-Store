@@ -60,7 +60,7 @@ static bool contains(const char *text, const char *needle) {
   return false;
 }
 // A file token anywhere in the URL: ".ext" of a known kind, then a delimiter or the end.
-static bool browser_capture_file_token(const char *url) {
+bool browser_capture_file_token(const char *url) {
   for (const char *dot = strchr(url, '.'); dot; dot = strchr(dot + 1, '.')) {
     const char *name = dot + 1;
     size_t length = 0;

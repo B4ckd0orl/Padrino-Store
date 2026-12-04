@@ -221,6 +221,33 @@ int main(void) {
   memset(match.url, 0, sizeof match.url);
   assert(browser_match(&match, (const unsigned char *)bound, strlen(bound)));
   match.stale = NULL; match.stale_count = 0;
+  // Vikingfile's JSON writes the file name with its spaces as they are (GTA VI): in anchor mode a
+  // space continues the link while the candidate names no file, kept as %20; a name already encoded
+  // or already named ends the link where it did before.
+  {
+    BrowserMatch gtavi = {.prefix = "https://", .filename = "PPSA38500", .anchor = true};
+    const char *want =
+      "https://vik1ngf1le.online/d/JbQIQC9EMm/Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg";
+    const char *raw =
+      "{\"link\":\"https:\\/\\/vik1ngf1le.online\\/d\\/JbQIQC9EMm\\/Grand Theft Auto VI [PPSA38500] [v01.002].pkg\"}";
+    assert(browser_match(&gtavi, (const unsigned char *)raw, strlen(raw)));
+    assert(!strcmp(gtavi.url, want));
+    memset(gtavi.url, 0, sizeof gtavi.url);
+    const char *escaped =
+      "{\"link\":\"https:\\/\\/vik1ngf1le.online\\/d\\/JbQIQC9EMm\\/Grand\\u0020Theft\\u0020Auto\\u0020VI\\u0020[PPSA38500]\\u0020[v01.002].pkg\"}";
+    assert(browser_match(&gtavi, (const unsigned char *)escaped, strlen(escaped)));
+    assert(!strcmp(gtavi.url, want));
+    memset(gtavi.url, 0, sizeof gtavi.url);
+    const char *encoded =
+      "\"https://vik1ngf1le.online/d/JbQIQC9EMm/Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg\"";
+    assert(browser_match(&gtavi, (const unsigned char *)encoded, strlen(encoded)));
+    assert(!strcmp(gtavi.url, want));
+    // A space after the candidate already names its file ends the link there, prose never follows.
+    memset(gtavi.url, 0, sizeof gtavi.url);
+    const char *prose = "\"https://vik1ngf1le.online/d/JbQIQC9EMm/Atomic_Heart.rar and the rest\"";
+    assert(browser_match(&gtavi, (const unsigned char *)prose, strlen(prose)));
+    assert(!strcmp(gtavi.url, "https://vik1ngf1le.online/d/JbQIQC9EMm/Atomic_Heart.rar"));
+  }
   // FileKeeper's file: Datanodes' gateway with a 598-character token, about 675 bytes in all, read
   // whole across a chunk boundary in ASCII and UTF-16.
   {

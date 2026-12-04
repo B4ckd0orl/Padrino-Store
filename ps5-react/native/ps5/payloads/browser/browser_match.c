@@ -124,6 +124,20 @@ static bool scan_prefix(BrowserMatch *match, const unsigned char *bytes, size_t 
                         continue;
                     }
                 }
+                /* Anchor mode has no expected name to follow, so a space continues the link only
+                 * while the candidate names no file yet: Vikingfile's JSON writes GTA VI's file
+                 * name with its spaces as they are, and %20 keeps the address valid. Once the
+                 * candidate names its file the space ends the link, as it did before: such a
+                 * candidate was taken or refused there anyway, so nothing accepted before is
+                 * refused now. */
+                if (c == ' ' && anchor && j + 3 < sizeof candidate) {
+                    candidate[j] = 0;
+                    if (!browser_capture_file_token(candidate)) {
+                        memcpy(candidate + j, "%20", 3);
+                        j += 2;
+                        continue;
+                    }
+                }
                 if (boundary(c)) {
                     candidate[j] = 0;
                     /* A link that spelled a good part of the name, then broke off from it. */
