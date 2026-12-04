@@ -10,10 +10,10 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 ## Próxima release
 
-- Nuevo: 50 juegos y ediciones nuevos con sus enlaces exFAT y FPKG, y 254 enlaces nuevos en 61 juegos que ya estaban en la tienda.
-- Corregido: GTA VI se descarga ahora como el resto de juegos: se abre VikingFile en el navegador de la consola, se captura su enlace y empieza.
-- Corregido: los vaults de VikingFile que abrían su tercer espejo (vik1ngf1le.online) ya no fallan al capturar el enlace; el soporte funciona también en el payload nativo de la consola.
-- Implementado: importación de enlaces más robusta: reintentos automáticos ante errores 429/503 y conservación del ID de título real de cada archivo (4 juegos).
+- Corregido: GTA VI — el enlace de VikingFile lleva el nombre del archivo con espacios y la captura lo cortaba a mitad, así que la descarga nunca empezaba; ahora se ensambla completo y arranca.
+- Corregido: 524 ediciones de juegos (341 PS4 y 183 PS5, como la PS4 de Minecraft o las gemelas de ASTRO BOT) salían como "Sin fuente de descarga": el fichero de enlaces que la v1.53 les borró por error está restaurado.
+- Implementado: 4 comprobaciones automáticas nuevas para la captura del navegador de la consola: nombre con espacios tal cual, con \u0020, ya codificado con %20 y prosa después del nombre.
+- Comprobado: la tienda se revisó entera contra la v1.50 — 0 juegos retirados, 51 nuevos y el motor de descargas sin cambios de comportamiento.
 
 ## Archivo
 
