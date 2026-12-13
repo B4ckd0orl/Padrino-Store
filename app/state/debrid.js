@@ -207,7 +207,7 @@ import { webURL } from './download-sources.js';
       if (!ok || body?.success !== true) throw this.refusal(status, body);
       return body.data;
     },
-    async unlock(http, key, url, { signal, pause, now, deadline }) {
+    async unlock(http, key, url, { signal, pause, now, deadline, onProgress }) {
       let id;
       try {
         const created = await this.call(http, key, "webdl/createwebdownload", { method: "POST", headers: { "Content-Type": FORM }, body: encode({ link: url }) }, signal);
@@ -225,6 +225,8 @@ import { webURL } from './download-sources.js';
         entry = await this.call(http, key, `webdl/mylist?id=${encodeURIComponent(id)}&bypass_cache=true`, {}, signal);
         if (Array.isArray(entry)) entry = entry.find((item) => String(item?.id) === String(id)) ?? entry[0] ?? null;
         if (entry?.download_present || entry?.download_finished) break;
+        // How far TorBox is with the file, for the download row while the wait lasts.
+        if (entry && onProgress) onProgress({ progress: Math.max(0, Math.min(1, Number(entry.progress) || 0)), eta: Number.isFinite(Number(entry.eta)) && Number(entry.eta) > 0 ? Number(entry.eta) : null, state: entry.download_state || null });
         if (TB_FAILED.test(String(entry?.download_state || ""))) throw new DebridError(`TorBox could not fetch the file (${entry.download_state}).`, { code: "FETCH_FAILED" });
         if (now() >= deadline) throw new DebridError("TorBox is still fetching the file; it will be ready for a later try.", { code: "FETCHING", retryable: true });
         await pause(TB_POLL_MS, signal);
@@ -299,14 +301,17 @@ import { webURL } from './download-sources.js';
   var providerInfo = (id) => PROVIDERS[id] ? { id, name: PROVIDERS[id].name, site: PROVIDERS[id].site, domains: PROVIDERS[id].domains.slice() } : null;
 
   // How long a resolve waits for a service that is still preparing the file before the download takes
-  // the hoster's own link. The queue shows "resolving" the whole time.
+  // the hoster's own link: a minute and a half when the host has a path of its own, and as long as a
+  // big file takes TorBox (`patient`) when the host's own path is the console's browser, since its
+  // check by hand is the worse wait. The row shows the service's progress the whole time.
   var UNLOCK_WAIT_MS = 90e3;
+  var PATIENT_WAIT_MS = 45 * 60e3;
   var HOSTS_TTL_MS = 6 * 3600e3;
   var HOSTS_RETRY_MS = 5 * 60e3;
 
   // `settings` answers {provider, key} on each call (state/debrid-settings.js debridSettings), so a key
   // typed while a download waits in the queue counts for the next resolve.
-  function createDebridResolver({ http, settings, pause = defaultPause, now = Date.now, log = console.log, waitMs = UNLOCK_WAIT_MS }) {
+  function createDebridResolver({ http, settings, pause = defaultPause, now = Date.now, log = console.log, waitMs = UNLOCK_WAIT_MS, patientMs = PATIENT_WAIT_MS }) {
     const live = /* @__PURE__ */ new Map();
     const active = () => {
       const { provider, key } = settings() || {};
@@ -350,8 +355,9 @@ import { webURL } from './download-sources.js';
     }
     // The service's link for a hoster's page ({url, ...}), or null when it is not asked: not set up, or
     // a host it does not carry. A refusal is logged and answered as {refused: {kind, provider, reason}}
-    // for the download row to say why the host's own link is used. Only a cancel is thrown.
-    async function resolve(url, { signal } = {}) {
+    // for the download row to say why the host's own link is used. Only a cancel is thrown. `patient`
+    // waits the long wait; `onProgress` hears how far the service is with the file meanwhile.
+    async function resolve(url, { signal, patient = false, onProgress } = {}) {
       const found = active();
       if (!found) return null;
       const { service, key } = found;
@@ -366,9 +372,9 @@ import { webURL } from './download-sources.js';
       }
       if (!known(await hosts(service), host)) return null;
       cancelled(signal);
-      log(`[debrid] asking ${service.name} for ${host}`);
+      log(`[debrid] asking ${service.name} for ${host}${patient ? " (waiting as long as it takes)" : ""}`);
       try {
-        const result = await service.unlock(http, key, url, { signal, pause, now, deadline: now() + waitMs });
+        const result = await service.unlock(http, key, url, { signal, pause, now, deadline: now() + (patient ? patientMs : waitMs), onProgress });
         log(`[debrid] ${service.name} answered a link for ${host}${result.expectedBytes ? ` (${result.expectedBytes} bytes)` : ""}`);
         return { ...result, provider: service.name };
       } catch (error) {
@@ -393,4 +399,4 @@ import { webURL } from './download-sources.js';
     } };
   }
 
-export { DebridError, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };
+export { DebridError, PATIENT_WAIT_MS, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };

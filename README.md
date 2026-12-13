@@ -174,7 +174,7 @@ tienda lo usa así:
 
 | Servicio | Hosts de la tienda que cubre (diciembre 2026) | Notas |
 | --- | --- | --- |
-| **TorBox** | VikingFile, AkiraBox, Datanodes, Buzzheavier, Archive.org, GoFile, Datavaults, FileCrypt, 1fichier, MediaFire, Rapidgator, MEGA | Baja el archivo a sus servidores primero. Si ya lo tiene, es inmediato; si no, la tienda espera hasta 90 s y después sigue por el host mientras TorBox termina, así el próximo intento ya lo encuentra listo. Límite de 60 enlaces nuevos por hora y plan de pago requerido. |
+| **TorBox** | VikingFile, AkiraBox, Datanodes, Buzzheavier, Archive.org, GoFile, Datavaults, FileCrypt, 1fichier, MediaFire, Rapidgator, MEGA | Baja el archivo a sus servidores primero. Si ya lo tiene, es inmediato; si no, la fila de la descarga muestra el avance de TorBox y la tienda espera lo que haga falta en los hosts que si no van al navegador (VikingFile, AkiraBox, Datanodes, Buzzheavier); en los demás espera 90 s y después sigue por el host mientras TorBox termina, así el próximo intento ya lo encuentra listo. Límite de 60 enlaces nuevos por hora y plan de pago requerido. |
 | **Real-Debrid** | 1fichier, MediaFire, Rapidgator, MEGA | Enlace inmediato. Cuenta premium requerida para casi todos los hosts. |
 | **AllDebrid** | 1fichier, MediaFire, Rapidgator, MEGA | Enlace inmediato; algunos hosts tardan unos segundos y la tienda espera. |
 | **Premiumize** | 1fichier, MediaFire, Rapidgator, MEGA, GoFile | Enlace inmediato. |

@@ -614,5 +614,6 @@
     "downloads.debrid.key": "{provider} hat den Schlüssel abgelehnt: Download vom Host. Prüfe den Schlüssel in den Einstellungen.",
     "downloads.debrid.unsupported": "{provider} kennt diesen Host nicht: Download vom Host.",
     "downloads.debrid.limit": "{provider} lehnt gerade ab ({reason}): Download vom Host.",
-    "downloads.debrid.refused": "{provider} hat diesen Link abgelehnt ({reason}): Download vom Host."
+    "downloads.debrid.refused": "{provider} hat diesen Link abgelehnt ({reason}): Download vom Host.",
+    "downloads.debrid.progress": "{provider} holt diese Datei ({percent}): der Download startet, wenn es fertig ist."
 }

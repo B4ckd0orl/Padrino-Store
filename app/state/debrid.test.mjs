@@ -332,3 +332,33 @@ test('a refusal is sorted for the row: key, unsupported, limit, fetching or refu
   assert.equal(noteKind(new DebridError('x', { code: 'FETCHING', retryable: true })), 'fetching');
   assert.equal(noteKind(new DebridError('x', { code: 'LINK_DOWN' })), 'refused');
 });
+
+test('TorBox: a browser-gated host waits the long wait and reports the fetch progress', async () => {
+  let clock = 0;
+  const now = () => clock;
+  const pause = async (ms) => { clock += ms; };
+  const { http, polls } = torboxHttp({ readyAfter: 50 });
+  const seen = [];
+  const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause, now, log: quiet, waitMs: 10000, patientMs: 600000 });
+  const found = await debrid.resolve('https://vikingfile.com/f/abc', { patient: true, onProgress: (p) => seen.push(p) });
+  assert.equal(found.url, 'https://store-001.torbox.app/dl/Game.pkg?sig=1', 'the long wait outlasts 50 polls of 3 s');
+  assert.equal(polls(), 51);
+  assert.equal(seen.length, 50, 'every poll before the file was present reported progress');
+  assert.deepEqual(seen[0], { progress: 0, eta: null, state: 'downloading' });
+
+  // The same file, impatient: the short wait gives up.
+  const short = torboxHttp({ readyAfter: 50 });
+  clock = 0;
+  const other = createDebridResolver({ http: short.http, settings: settingsOf('torbox', 'TBKEY'), pause, now, log: quiet, waitMs: 10000, patientMs: 600000 });
+  assert.equal((await other.resolve('https://vikingfile.com/f/abc')).refused.kind, 'fetching');
+});
+
+test('the source resolver is patient with the browser-gated hosts only', async () => {
+  const asked = [];
+  const debrid = { wants: () => 'TorBox', resolve: async (url, options) => { asked.push({ url, patient: options.patient }); return { refused: { kind: 'refused', provider: 'TorBox', reason: 'no' } }; } };
+  const sources = createSourceResolver({ http: fakeHttp({}), debrid });
+  await assert.rejects(sources.resolve({ url: 'https://akirabox.com/abc/file', requiresBrowser: true }), (error) => error.name === 'BrowserRequired');
+  await assert.rejects(sources.resolve({ url: 'https://datanodes.to/abc' }), (error) => error.name === 'BrowserRequired');
+  assert.deepEqual(await sources.resolve({ url: 'https://archive.org/download/item/Game.pkg' }), { url: 'https://archive.org/download/item/Game.pkg', rejectHtml: true, debridRefused: { kind: 'refused', provider: 'TorBox', reason: 'no' } });
+  assert.deepEqual(asked.map((item) => item.patient), [true, true, false]);
+});

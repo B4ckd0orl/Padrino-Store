@@ -581,5 +581,6 @@
     "downloads.debrid.key": "{provider} recusou a chave: a transferir do host. Verifica a chave nas definições.",
     "downloads.debrid.unsupported": "{provider} não cobre este host: a transferir do host.",
     "downloads.debrid.limit": "{provider} recusou por agora ({reason}): a transferir do host.",
-    "downloads.debrid.refused": "{provider} recusou este link ({reason}): a transferir do host."
+    "downloads.debrid.refused": "{provider} recusou este link ({reason}): a transferir do host.",
+    "downloads.debrid.progress": "{provider} está a obter este ficheiro ({percent}): a transferência começa quando terminar."
 }

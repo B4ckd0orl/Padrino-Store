@@ -521,6 +521,18 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         restart(relink, `nothing received for ${Math.round((Date.now() - moved) / 1e3)} s (connections ${progress.connections || 0}, retries ${progress.retries || 0}); restart ${job2.stalls} of ${STALL_RESTARTS}`);
       };
     }
+    // How far the debrid service is with a file it fetches first (TorBox), on the row while the ask
+    // lasts: the note changes at most once a second, and never once the ask is over.
+    var PROGRESS_NOTE_MS = 1e3;
+    function debridProgress(job2, provider) {
+      let shown = 0;
+      return ({ progress, eta }) => {
+        if (!["asking", "progress"].includes(job2.debridNote?.kind) || Date.now() - shown < PROGRESS_NOTE_MS) return;
+        shown = Date.now();
+        job2.debridNote = { kind: "progress", provider, progress, eta };
+        emit2();
+      };
+    }
     // `any`: a link that came from the player's debrid service is asked for again whatever the host,
     // since the service's links expire by the hour and the host's own rules never saw this one.
     function reresolve(job2, { any = false } = {}) {
@@ -943,10 +955,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
               job2.debridNote = { kind: "asking", provider: asking };
               change();
             }
+            const onDebridProgress = asking ? debridProgress(job2, asking) : void 0;
             const plain = !job2.directURL && sourceKind(job2.release) === "direct";
             if (!plain) {
-              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL });
-            } else if (asking && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true })) && !resolved.refused) {
+              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL, onDebridProgress });
+            } else if (asking && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true, onDebridProgress })) && !resolved.refused) {
               // A plain file link on a host the player's debrid service carries (Archive.org, say) comes
               // from the service's own servers instead; when the service does not take it, the link is
               // probed and downloaded as before.
@@ -1559,7 +1572,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
               job2.debridNote = { kind: "asking", provider: asking };
               change();
             }
-            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL });
+            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL, onDebridProgress: asking ? debridProgress(job2, asking) : void 0 });
             job2.debridNote = resolved.debridRefused ?? null;
             delete resolved.debridRefused;
             part.options = { ...resolved, expectedBytes: resolved.expectedBytes || source2.sizeBytes || void 0, sha256: source2.sha256 || void 0 };

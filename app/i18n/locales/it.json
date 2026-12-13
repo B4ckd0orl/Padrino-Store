@@ -614,5 +614,6 @@
     "downloads.debrid.key": "{provider} ha rifiutato la chiave: si scarica dall'host. Controlla la chiave nelle impostazioni.",
     "downloads.debrid.unsupported": "{provider} non copre questo host: si scarica dall'host.",
     "downloads.debrid.limit": "{provider} rifiuta per ora ({reason}): si scarica dall'host.",
-    "downloads.debrid.refused": "{provider} ha rifiutato questo link ({reason}): si scarica dall'host."
+    "downloads.debrid.refused": "{provider} ha rifiutato questo link ({reason}): si scarica dall'host.",
+    "downloads.debrid.progress": "{provider} sta scaricando questo file ({percent}): il download parte quando ha finito."
 }

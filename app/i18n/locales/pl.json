@@ -734,5 +734,6 @@
     "downloads.debrid.key": "{provider} odrzucił klucz: pobieranie z hosta. Sprawdź klucz w ustawieniach.",
     "downloads.debrid.unsupported": "{provider} nie obsługuje tego hosta: pobieranie z hosta.",
     "downloads.debrid.limit": "{provider} odmówił na razie ({reason}): pobieranie z hosta.",
-    "downloads.debrid.refused": "{provider} odrzucił ten link ({reason}): pobieranie z hosta."
+    "downloads.debrid.refused": "{provider} odrzucił ten link ({reason}): pobieranie z hosta.",
+    "downloads.debrid.progress": "{provider} pobiera ten plik ({percent}): pobieranie zacznie się, gdy skończy."
 }

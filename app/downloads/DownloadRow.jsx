@@ -9,6 +9,7 @@ import { STALE_PARTIAL, cause, explainError } from './errors.js';
 import { WAITING, clearAction, shownState, stateLabel } from './labels.js';
 import { shapeOf } from './useQueue.js';
 import { formatLabel, inferFormat, isStoreCdn } from '../game/sources.js';
+import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { getGame } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
@@ -123,7 +124,7 @@ import { Text, View } from '@ps5-react/core';
     const mismatch = job2.titleMismatch ? t2("downloads.titleMismatch", { found: job2.titleMismatch, expected: job2.titleId }) : "";
     // What the debrid service did (download-queue.js debridNote): asked right now, or why the host's
     // own link is used; shown while nothing more pressing (an error, a wrong title) takes the line.
-    const debrid = job2.debridNote?.kind ? t2(`downloads.debrid.${job2.debridNote.kind}`, { provider: job2.debridNote.provider, reason: job2.debridNote.reason || "" }) : "";
+    const debrid = job2.debridNote?.kind ? t2(`downloads.debrid.${job2.debridNote.kind}`, { provider: job2.debridNote.provider, reason: job2.debridNote.reason || "", percent: formatPercent2(Math.round((job2.debridNote.progress || 0) * 100)) }) : "";
     const note = problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || job2.streamed ? job2.message || "" : debrid);
     const cdn = isStoreCdn(release.provider);
     const busy = BUSY.includes(state);

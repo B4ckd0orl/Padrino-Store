@@ -614,5 +614,6 @@
     "downloads.debrid.key": "{provider} a refusé la clé : téléchargement depuis l'hébergeur. Vérifiez la clé dans les réglages.",
     "downloads.debrid.unsupported": "{provider} ne gère pas cet hébergeur : téléchargement depuis l'hébergeur.",
     "downloads.debrid.limit": "{provider} refuse pour le moment ({reason}) : téléchargement depuis l'hébergeur.",
-    "downloads.debrid.refused": "{provider} a refusé ce lien ({reason}) : téléchargement depuis l'hébergeur."
+    "downloads.debrid.refused": "{provider} a refusé ce lien ({reason}) : téléchargement depuis l'hébergeur.",
+    "downloads.debrid.progress": "{provider} récupère ce fichier ({percent}) : le téléchargement démarre quand c'est fini."
 }

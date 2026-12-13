@@ -734,5 +734,6 @@
     "downloads.debrid.key": "{provider} rechazó la clave: se descarga del host. Revisá la clave en Ajustes.",
     "downloads.debrid.unsupported": "{provider} no cubre este host: se descarga del host.",
     "downloads.debrid.limit": "{provider} rechazó por ahora ({reason}): se descarga del host.",
-    "downloads.debrid.refused": "{provider} rechazó este enlace ({reason}): se descarga del host."
+    "downloads.debrid.refused": "{provider} rechazó este enlace ({reason}): se descarga del host.",
+    "downloads.debrid.progress": "{provider} está bajando este archivo ({percent}): la descarga empieza cuando termine."
 }

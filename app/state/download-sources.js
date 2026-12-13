@@ -276,8 +276,18 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // starts; null when the service is not set up, does not carry the host, or said no (logged in
     // debrid.js), and the host's own rules take over. The service's CDN answers HEAD as a file; one
     // that will not take HEAD (405) is still trusted, since the engine probes the file itself.
-    async function viaDebrid(url, signal) {
-      const found = await debrid.resolve(url, { signal });
+    // The hosts whose own path is the console's browser: a debrid service is waited for as long as
+    // it takes with these, and the store's HTTP turn is given up meanwhile (the polls are small, and
+    // a catalog update should not wait on a half-hour fetch).
+    var BROWSER_GATED = /* @__PURE__ */ new Set(["browser", "datanodes", "buzzheavier", "vikingfile"]);
+    async function viaDebrid(url, signal, { patient = false, onProgress } = {}) {
+      let found;
+      if (patient) turnEnd();
+      try {
+        found = await debrid.resolve(url, { signal, patient, onProgress });
+      } finally {
+        if (patient) turnBegin();
+      }
       if (!found) return null;
       if (found.refused) return found;
       try {
@@ -298,7 +308,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // or give theirs up, whatever this resolution costs — a countdown, a retry, a redirect chain.
     // `debridOnly`: answer the debrid service's link or null, never the host's own (the queue keeps its
     // own path for a plain file link, and asks here only when the service would take it).
-    async function resolveCore(release, { signal, directURL, debridOnly } = {}, depth = 0) {
+    async function resolveCore(release, { signal, directURL, debridOnly, onDebridProgress } = {}, depth = 0) {
       if (directURL) return direct(directURL, signal);
       const url = release.browserUrl || release.url;
       const kind = sourceKind(release);
@@ -306,7 +316,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       let refused = null;
       if (debrid && kind !== "padrinoweb") {
-        const fast = await viaDebrid(url, signal);
+        const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress });
         if (fast && !fast.refused) return fast;
         refused = fast?.refused ?? null;
       }
