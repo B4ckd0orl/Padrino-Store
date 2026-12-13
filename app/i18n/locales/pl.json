@@ -735,5 +735,6 @@
     "downloads.debrid.unsupported": "{provider} nie obsługuje tego hosta: pobieranie z hosta.",
     "downloads.debrid.limit": "{provider} odmówił na razie ({reason}): pobieranie z hosta.",
     "downloads.debrid.refused": "{provider} odrzucił ten link ({reason}): pobieranie z hosta.",
-    "downloads.debrid.progress": "{provider} pobiera ten plik ({percent}): pobieranie zacznie się, gdy skończy."
+    "downloads.debrid.progress": "{provider} pobiera ten plik ({percent}): pobieranie zacznie się, gdy skończy.",
+    "downloads.debrid.size": "{provider} nie przyjmuje tak dużego pliku z tego hosta ({reason}): pobieranie z hosta."
 }

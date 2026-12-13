@@ -226,6 +226,19 @@ import { webURL } from './download-sources.js';
       const list = Array.isArray(body?.data) ? body.data : [];
       return list.flatMap((hoster) => Array.isArray(hoster?.domains) ? hoster.domains : []);
     },
+    // What TorBox says of each host beside its domains: whether it is up, and the biggest file it takes
+    // from it (AkiraBox: 20 GB), so a file the catalog knows to be bigger is not even asked about.
+    async limits(http) {
+      const { body } = await json(http, `${TB}/webdl/hosters`);
+      const list = Array.isArray(body?.data) ? body.data : [];
+      const limits = /* @__PURE__ */ new Map();
+      for (const hoster of list) {
+        for (const domain of Array.isArray(hoster?.domains) ? hoster.domains : []) {
+          limits.set(String(domain).toLowerCase().replace(/^www\./, ""), { up: hoster.status !== false, maxBytes: Number(hoster.per_link_size_limit) > 0 ? Number(hoster.per_link_size_limit) : null, note: typeof hoster.note === "string" ? hoster.note : null });
+        }
+      }
+      return limits;
+    },
     refusal(status, body) {
       const code = typeof body?.error === "string" ? body.error : null;
       if (code) return new DebridError(`TorBox: ${body.detail || code}`, { code, retryable: TB_RETRYABLE.has(code) });
@@ -321,8 +334,10 @@ import { webURL } from './download-sources.js';
   // later, TorBox still fetching the file, or any other no.
   var KEY_CODES = /* @__PURE__ */ new Set([8, 9, 14, 22, 401, 403, "AUTH_MISSING_APIKEY", "AUTH_BAD_APIKEY", "AUTH_BLOCKED", "AUTH_USER_BANNED", "NO_AUTH", "BAD_TOKEN", "AUTH_ERROR", "PLAN_RESTRICTED_FEATURE", "UPGRADE_REQUIRED", "MUST_BE_PREMIUM", "FREE_TRIAL_LIMIT_REACHED", "authentication_failed", "permission_denied", 20]);
   var UNSUPPORTED_CODES = /* @__PURE__ */ new Set([16, "LINK_HOST_NOT_SUPPORTED", "LINK_NOT_SUPPORTED", "UNSUPPORTED_SITE", "URL_NOT_ALLOWED", "service_unsupported"]);
+  var SIZE_CODES = /* @__PURE__ */ new Set(["DOWNLOAD_TOO_LARGE", "SIZE_LIMIT"]);
   function noteKind(error) {
     if (error?.code === "FETCHING") return "fetching";
+    if (SIZE_CODES.has(error?.code) || /too (?:big|large)|size limit/i.test(String(error?.message || ""))) return "size";
     if (KEY_CODES.has(error?.code)) return "key";
     if (UNSUPPORTED_CODES.has(error?.code)) return "unsupported";
     return error?.retryable ? "limit" : "refused";
@@ -368,6 +383,23 @@ import { webURL } from './download-sources.js';
       return pending;
     }
     const known = (domains, host) => !FAST.some((fast) => isHost(host, fast)) && domains.some((domain) => isHost(host, domain));
+    // The service's own word on a host before the ask, for one that keeps limits (TorBox): down, or a
+    // file the catalog knows to be bigger than the host's cap. Null when nothing stands in the way.
+    const limitsCache = /* @__PURE__ */ new Map();
+    async function limitOn(service, host, sizeBytes) {
+      if (typeof service.limits !== "function") return null;
+      let limits = limitsCache.get(service.id);
+      if (!limits || now() - limits.at > HOSTS_TTL_MS) {
+        limits = { at: now(), map: await service.limits(http).catch(() => null) };
+        limitsCache.set(service.id, limits);
+      }
+      if (!limits.map) return null;
+      const found = [...limits.map.entries()].find(([domain]) => isHost(host, domain))?.[1];
+      if (!found) return null;
+      if (!found.up) return new DebridError(`${service.name} lists ${host} as down right now${found.note ? ` (${found.note})` : ""}.`, { code: "HOST_DOWN", retryable: true });
+      if (found.maxBytes && Number(sizeBytes) > found.maxBytes) return new DebridError(`${service.name} takes files up to ${Math.round(found.maxBytes / 1e9)} GB from ${host}; this one is ${Math.round(Number(sizeBytes) / 1e9)} GB.`, { code: "SIZE_LIMIT" });
+      return null;
+    }
     // Whether the service set up would be asked about this link, from what is known right now: the
     // built-in list plus the live one once it has arrived (asked for here if it has not).
     function wants(url) {
@@ -386,7 +418,7 @@ import { webURL } from './download-sources.js';
     // a host it does not carry. A refusal is logged and answered as {refused: {kind, provider, reason}}
     // for the download row to say why the host's own link is used. Only a cancel is thrown. `patient`
     // waits the long wait; `onProgress` hears how far the service is with the file meanwhile.
-    async function resolve(url, { signal, patient = false, onProgress } = {}) {
+    async function resolve(url, { signal, patient = false, onProgress, sizeBytes = null } = {}) {
       const found = active();
       if (!found) return null;
       const { service, key } = found;
@@ -401,8 +433,11 @@ import { webURL } from './download-sources.js';
       }
       if (!known(await hosts(service), host)) return null;
       cancelled(signal);
-      log(`[debrid] asking ${service.name} for ${host}${patient ? " (waiting as long as it takes)" : ""}`);
       try {
+        const blocked = await limitOn(service, host, sizeBytes);
+        if (blocked) throw blocked;
+        cancelled(signal);
+        log(`[debrid] asking ${service.name} for ${host}${patient ? " (waiting as long as it takes)" : ""}`);
         const result = await service.unlock(http, key, url, { signal, pause, now, deadline: now() + (patient ? patientMs : waitMs), onProgress });
         log(`[debrid] ${service.name} answered a link for ${host}${result.expectedBytes ? ` (${result.expectedBytes} bytes)` : ""}`);
         return { ...result, provider: service.name };

@@ -615,5 +615,6 @@
     "downloads.debrid.unsupported": "{provider} kennt diesen Host nicht: Download vom Host.",
     "downloads.debrid.limit": "{provider} lehnt gerade ab ({reason}): Download vom Host.",
     "downloads.debrid.refused": "{provider} hat diesen Link abgelehnt ({reason}): Download vom Host.",
-    "downloads.debrid.progress": "{provider} holt diese Datei ({percent}): der Download startet, wenn es fertig ist."
+    "downloads.debrid.progress": "{provider} holt diese Datei ({percent}): der Download startet, wenn es fertig ist.",
+    "downloads.debrid.size": "{provider} nimmt von diesem Host keine so große Datei ({reason}): Download vom Host."
 }

@@ -280,11 +280,11 @@ import { turnBegin, turnEnd } from './net-turn.js';
     // it takes with these, and the store's HTTP turn is given up meanwhile (the polls are small, and
     // a catalog update should not wait on a half-hour fetch).
     var BROWSER_GATED = /* @__PURE__ */ new Set(["browser", "datanodes", "buzzheavier", "vikingfile"]);
-    async function viaDebrid(url, signal, { patient = false, onProgress } = {}) {
+    async function viaDebrid(url, signal, { patient = false, onProgress, sizeBytes = null } = {}) {
       let found;
       if (patient) turnEnd();
       try {
-        found = await debrid.resolve(url, { signal, patient, onProgress });
+        found = await debrid.resolve(url, { signal, patient, onProgress, sizeBytes });
       } finally {
         if (patient) turnBegin();
       }
@@ -316,7 +316,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       let refused = null;
       if (debrid && kind !== "padrinoweb") {
-        const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress });
+        const fast = await viaDebrid(url, signal, { patient: BROWSER_GATED.has(kind), onProgress: onDebridProgress, sizeBytes: release.sizeBytes ?? null });
         if (fast && !fast.refused) return fast;
         refused = fast?.refused ?? null;
       }

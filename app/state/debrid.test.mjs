@@ -155,7 +155,7 @@ test('AllDebrid: an error envelope with HTTP 200 is a refusal', async () => {
 function torboxHttp({ readyAfter = 0, created = { webdownload_id: 77, hash: 'h' }, createStatus = 200, createBody = null } = {}) {
   let polls = 0;
   const http = fakeHttp({
-    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: 'VikingFile', domains: ['vikingfile.com'] }] } },
+    'GET https://api.torbox.app/v1/api/webdl/hosters': { body: { success: true, data: [{ name: 'VikingFile', domains: ['vikingfile.com'], status: true, per_link_size_limit: 107374182400 }, { name: 'AkiraBox', domains: ['akirabox.com'], status: true, per_link_size_limit: 21474836480 }, { name: 'Rapidgator', domains: ['rapidgator.net'], status: false, per_link_size_limit: 0 }] } },
     'POST https://api.torbox.app/v1/api/webdl/createwebdownload': ({ options }) => {
       assert.equal(options.headers.Authorization, 'Bearer TBKEY');
       assert.equal(options.headers['Content-Type'], 'application/x-www-form-urlencoded');
@@ -369,4 +369,22 @@ test('the source resolver is patient with the browser-gated hosts only', async (
   await assert.rejects(sources.resolve({ url: 'https://datanodes.to/abc' }), (error) => error.name === 'BrowserRequired');
   assert.deepEqual(await sources.resolve({ url: 'https://archive.org/download/item/Game.pkg' }), { url: 'https://archive.org/download/item/Game.pkg', rejectHtml: true, debridRefused: { kind: 'refused', provider: 'TorBox', reason: 'no' } });
   assert.deepEqual(asked.map((item) => item.patient), [true, true, false]);
+});
+
+test('TorBox: a file the catalog knows to be over the host\'s cap, or a host TorBox lists as down, is not asked about', async () => {
+  const { http, polls } = torboxHttp();
+  const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause: noPause, log: quiet });
+  const big = await debrid.resolve('https://akirabox.com/abc/file', { sizeBytes: 60 * 1e9 });
+  assert.equal(big.refused.kind, 'size');
+  assert.match(big.refused.reason, /up to 21 GB from akirabox.com; this one is 60 GB/);
+  const down = await debrid.resolve('https://rapidgator.net/file/abc', {});
+  assert.equal(down.refused.kind, 'limit');
+  assert.match(down.refused.reason, /lists rapidgator.net as down/);
+  assert.equal(http.calls.filter((call) => call.url.includes('createwebdownload')).length, 0, 'TorBox was never asked to create either');
+  assert.equal(polls(), 0);
+  // Under the cap, or a size the catalog does not know: asked as usual.
+  const ok = await debrid.resolve('https://vikingfile.com/f/abc', { sizeBytes: 60 * 1e9 });
+  assert.equal(ok.url, 'https://store-001.torbox.app/dl/Game.pkg?sig=1');
+  assert.equal(noteKind(new DebridError('File size is too big. AkiraBox files over 20 GB are not supported', { code: 'DOWNLOAD_TOO_LARGE' })), 'size');
+  assert.equal(noteKind(new DebridError('File size is too big.', { code: 'UNKNOWN_ERROR', retryable: true })), 'size', 'the words decide when the code does not');
 });

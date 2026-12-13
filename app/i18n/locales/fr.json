@@ -615,5 +615,6 @@
     "downloads.debrid.unsupported": "{provider} ne gère pas cet hébergeur : téléchargement depuis l'hébergeur.",
     "downloads.debrid.limit": "{provider} refuse pour le moment ({reason}) : téléchargement depuis l'hébergeur.",
     "downloads.debrid.refused": "{provider} a refusé ce lien ({reason}) : téléchargement depuis l'hébergeur.",
-    "downloads.debrid.progress": "{provider} récupère ce fichier ({percent}) : le téléchargement démarre quand c'est fini."
+    "downloads.debrid.progress": "{provider} récupère ce fichier ({percent}) : le téléchargement démarre quand c'est fini.",
+    "downloads.debrid.size": "{provider} n'accepte pas un fichier aussi gros depuis cet hébergeur ({reason}) : téléchargement depuis l'hébergeur."
 }

@@ -582,5 +582,6 @@
     "downloads.debrid.unsupported": "{provider} não cobre este host: a transferir do host.",
     "downloads.debrid.limit": "{provider} recusou por agora ({reason}): a transferir do host.",
     "downloads.debrid.refused": "{provider} recusou este link ({reason}): a transferir do host.",
-    "downloads.debrid.progress": "{provider} está a obter este ficheiro ({percent}): a transferência começa quando terminar."
+    "downloads.debrid.progress": "{provider} está a obter este ficheiro ({percent}): a transferência começa quando terminar.",
+    "downloads.debrid.size": "{provider} não aceita um ficheiro tão grande deste host ({reason}): a transferir do host."
 }
