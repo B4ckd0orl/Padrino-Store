@@ -5,7 +5,7 @@ import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
 import { chooseLanguage, languageChoice, systemLocale, useT } from '../i18n/index.js';
-import { formatPercent2 } from '../i18n/core.js';
+import { formatDate2, formatPercent2 } from '../i18n/core.js';
 import { LOCALES } from '../i18n/locales.js';
 import { exportBackup } from '../state/backup.js';
 import { setDownloadRoot, useDownloadRoot } from '../state/download-root.js';
@@ -25,6 +25,11 @@ import { LIMITS, setSpeedLimit, useSpeedLimit } from '../state/speed-limit.js';
 import { setDeletePackages, useDeletePackages } from '../state/package-cleanup.js';
 import { MODES, setPkgMode, usePkgMode } from '../state/pkg-mode.js';
 import { ASKS, ORIGINAL, setForgeAsk, setForgeOriginal, useForgeState } from '../state/forge-ask.js';
+import { PROVIDERS as DEBRID_PROVIDERS, importKeyFile, maskKey, setDebridKey, setDebridProvider, useDebridSettings } from '../state/debrid-settings.js';
+import { providerInfo } from '../state/debrid.js';
+import { debridResolver } from '../state/downloads.js';
+import { URLDialog } from '../downloads/URLDialog.jsx';
+import { useNavActions } from '../state/nav.jsx';
 import { playError, playNotify } from './sounds.js';
 import { GUTTER, HAIRLINE, HAIRLINE_FOCUS, RADIUS_CARD, RADIUS_PILL, ROW_H, SEGMENT_H } from './tokens.js';
 import { ButtonHints } from './ButtonHints.jsx';
@@ -292,6 +297,75 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     return /* @__PURE__ */ (0, jsx)(ToggleRow, { name: "lightbar", label: t2("settings.lightBar"), detail: t2("settings.lightBarDetail"), on, onChange: setLightBarEnabled });
   }
 
+  // The debrid service (state/debrid-settings.js): Off or one of the four, laid out like the PKG row.
+  function DebridSegment({ provider, chosen }) {
+    const t2 = useT();
+    const label = provider ? providerInfo(provider).name : t2("settings.debridOff");
+    return /* @__PURE__ */ (0, jsxs)(View, { focusKey: `settings:debrid:${provider ?? "off"}`, autoFocus: chosen, onPress: () => setDebridProvider(provider), style: { position: "relative", flex: 1, height: SEGMENT_H, borderRadius: RADIUS_PILL, backgroundColor: colors.surface2 }, children: [
+      /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { initial: false, animate: { opacity: chosen ? 1 : 0 }, transition: { type: "tween", duration: 0.22, ease: EASE_OUT }, style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.accent, borderRadius: RADIUS_PILL } }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: chosen ? colors.accentFg : colors.muted, numberOfLines: 1 }, children: label }) })
+    ] });
+  }
+
+  // The service row and, once one is chosen, its key: typed on the URL keyboard (onAskKey opens it),
+  // or read from a padrino-debrid.txt on a USB drive; then a check that asks the service whose key it
+  // is. The key is shown masked. Nothing here downloads: the queue asks the service on its own
+  // (state/download-sources.js) once the key is set.
+  function DebridService({ onAskKey, status, setStatus }) {
+    const t2 = useT();
+    const { provider, key } = useDebridSettings();
+    const info = provider ? providerInfo(provider) : null;
+    const [checking, setChecking] = (0, useState)(false);
+    const readUsb = () => {
+      try {
+        const found = importKeyFile(FileSystem, storageRoots().filter((root2) => root2 !== "/data"));
+        if (!found) {
+          setStatus({ kind: "error", text: t2("settings.debridKeyUsbNone") });
+          playError();
+          return;
+        }
+        setStatus({ kind: "ok", text: t2("settings.debridKeyUsbRead", { path: found.path }) });
+        playNotify();
+      } catch (error) {
+        setStatus({ kind: "error", text: error.message });
+        playError();
+      }
+    };
+    const check = () => {
+      if (checking || !info) return;
+      setChecking(true);
+      setStatus({ kind: "ok", text: t2("settings.debridChecking", { provider: info.name }) });
+      debridResolver.check().then((account) => {
+        const date = account.until ? formatDate2(account.until.slice(0, 10)) : null;
+        const text = !account.premium ? t2("settings.debridFree", { provider: account.provider, user: account.user }) : date ? t2("settings.debridOk", { provider: account.provider, user: account.user, date }) : t2("settings.debridOkNoDate", { provider: account.provider, user: account.user });
+        setStatus({ kind: account.premium ? "ok" : "error", text });
+        (account.premium ? playNotify : playError)();
+      }).catch((error) => {
+        setStatus({ kind: "error", text: t2("settings.debridBad", { provider: info.name, error: error.message }) });
+        playError();
+      }).finally(() => setChecking(false));
+    };
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.debrid") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: info ? info.name : t2("settings.debridOff") })
+        ] }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.debridDetail") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: [null, ...DEBRID_PROVIDERS].map((value) => /* @__PURE__ */ (0, jsx)(DebridSegment, { provider: value, chosen: value === provider }, value ?? "off")) }),
+      info ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 10, paddingTop: 8 }, children: [
+        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:key", onPress: onAskKey, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKey"), detail: key ? t2("settings.debridKeySet", { key: maskKey(key) }) : t2("settings.debridKeyUnset"), checked: Boolean(key) }) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.muted, lineHeight: 24 }, children: t2("settings.debridKeyDetail", { site: info.site }) }),
+        /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:usb", onPress: readUsb, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridKeyUsb"), detail: t2("settings.debridKeyUsbDetail"), checked: false }) }),
+        key ? /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:debrid:check", onPress: check, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.debridCheck"), detail: t2("settings.debridCheckDetail", { provider: info.name }), checked: false }) }) : null,
+        /* @__PURE__ */ (0, jsx)(StatusRow, { status }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: t2("settings.debridHosts", { hosts: info.domains.join(", ") }) })
+      ] }) : null
+    ] });
+  }
+
   function SectionLabel({ icon, title, detail: detail2 }) {
     const text = /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 600, color: colors.subtle, letterSpacing: 1.5 }, children: title }),
@@ -317,6 +391,11 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     const [category, setCategory] = (0, useState)("general");
     const [status, setStatus] = (0, useState)(null);
     const [view, setView] = (0, useState)("settings");
+    // The debrid key dialog, and the line under the key rows (a check's answer, a USB read).
+    const [askingKey, setAskingKey] = (0, useState)(false);
+    const [debridStatus, setDebridStatus] = (0, useState)(null);
+    const debrid = useDebridSettings();
+    const { focusLater } = useNavActions();
     const wishlist = useWishlist();
     const recent = useRecent();
     const searches = useSearchHistory();
@@ -373,6 +452,11 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DeleteOriginal, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AfterDownload, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PkgMode, {}) }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.debridSection") }) }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DebridService, { status: debridStatus, setStatus: setDebridStatus, onAskKey: () => {
+        setDebridStatus(null);
+        setAskingKey(true);
+      } }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LightBar, {}) }),
@@ -428,7 +512,18 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 1, backgroundColor: HAIRLINE, marginRight: 36 } }),
         /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: detail2 })
       ] }),
-      /* @__PURE__ */ (0, jsx)(ButtonHints, { hints: SETTINGS_HINTS })
+      /* @__PURE__ */ (0, jsx)(ButtonHints, { hints: SETTINGS_HINTS }),
+      askingKey && debrid.provider ? /* @__PURE__ */ (0, jsx)(URLDialog, {
+        title: t2("settings.debridKeyTitle", { provider: providerInfo(debrid.provider).name }),
+        detail: t2("settings.debridKeyHint"),
+        initial: debrid.key,
+        confirmLabel: t2("settings.debridKeyConfirm"),
+        submit: (value) => setDebridKey(value),
+        onClose: () => {
+          setAskingKey(false);
+          focusLater("settings:debrid:key");
+        }
+      }) : null
     ] }) });
   }
 
