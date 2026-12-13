@@ -233,11 +233,19 @@ test('check() names the account, or throws the service\'s refusal', async () => 
     'GET https://www.premiumize.me/api/account/info': { status: 200, body: { status: 'error', message: 'bad key', code: 'authentication_failed' } },
   });
   const rd = await createDebridResolver({ http, settings: settingsOf('realdebrid', 'k'), log: quiet }).check();
-  assert.deepEqual(rd, { provider: 'Real-Debrid', user: 'ridwan', premium: true, until: '2027-01-01T00:00:00.000Z' });
+  assert.deepEqual(rd, { provider: 'Real-Debrid', user: 'ridwan', premium: true, until: '2027-01-01' });
   const tb = await createDebridResolver({ http, settings: settingsOf('torbox', 'k'), log: quiet }).check();
-  assert.deepEqual(tb, { provider: 'TorBox', user: 'r@example.com', premium: true, until: '2027-02-02T00:00:00.000Z' });
+  assert.deepEqual(tb, { provider: 'TorBox', user: 'r@example.com', premium: true, until: '2027-02-02' });
   const ad = await createDebridResolver({ http, settings: settingsOf('alldebrid', 'k'), log: quiet }).check();
   assert.deepEqual(ad, { provider: 'AllDebrid', user: 'rid', premium: false, until: null });
+  // The services' seconds since the epoch become a day without Date's own formatting, which the
+  // console's engine lacks: AllDebrid's documented example, and Premiumize's premium_until.
+  const dated = fakeHttp({
+    'GET https://api.alldebrid.com/v4/user': { body: { status: 'success', data: { user: { username: 'rid', isPremium: true, premiumUntil: '1545757200' } } } },
+    'GET https://www.premiumize.me/api/account/info': { body: { status: 'success', customer_id: '42', premium_until: 4102444800 } },
+  });
+  assert.equal((await createDebridResolver({ http: dated, settings: settingsOf('alldebrid', 'k'), log: quiet }).check()).until, '2018-12-25');
+  assert.deepEqual(await createDebridResolver({ http: dated, settings: settingsOf('premiumize', 'k'), log: quiet }).check(), { provider: 'Premiumize', user: '42', premium: true, until: '2100-01-01' });
   await assert.rejects(createDebridResolver({ http, settings: settingsOf('premiumize', 'k'), log: quiet }).check(), /bad key/);
 });
 

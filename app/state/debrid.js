@@ -53,11 +53,35 @@ import { webURL } from './download-sources.js';
     const n = Number(value);
     return Number.isSafeInteger(n) && n > 0 ? n : void 0;
   };
+  // The day a premium account runs out, as "YYYY-MM-DD", from the seconds since the epoch the services
+  // give (AllDebrid, Premiumize) or the ISO date string (Real-Debrid, TorBox). Date's own formatting is
+  // not used: the console's engine ships without Date.prototype.toISOString (a 1.57.1 key check failed
+  // on it), so the civil date is worked out from the day count by hand (Howard Hinnant's algorithm).
+  var civilDate = (seconds) => {
+    const days = Math.floor(seconds / 86400) + 719468;
+    const era = Math.floor(days / 146097);
+    const doe = days - era * 146097;
+    const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+    const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100));
+    const mp = Math.floor((5 * doy + 2) / 153);
+    const day = doy - Math.floor((153 * mp + 2) / 5) + 1;
+    const month = mp < 10 ? mp + 3 : mp - 9;
+    const year = yoe + era * 400 + (month <= 2 ? 1 : 0);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${year}-${pad(month)}-${pad(day)}`;
+  };
   var timestamp = (value) => {
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
     const n = Number(value);
-    if (Number.isFinite(n) && n > 0) return new Date(n * 1e3).toISOString();
-    if (typeof value === "string" && !Number.isNaN(Date.parse(value))) return new Date(value).toISOString();
+    if (Number.isFinite(n) && n > 0) return civilDate(n);
     return null;
+  };
+  // Whether a moment the services name (seconds since the epoch, or an ISO date) is still ahead.
+  var ahead = (value) => {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) return n * 1e3 > Date.now();
+    const day = timestamp(value);
+    return Boolean(day) && day > civilDate(Date.now() / 1e3);
   };
 
   async function json(http, url, options) {
@@ -286,9 +310,8 @@ import { webURL } from './download-sources.js';
     async account(http, key, { signal } = {}) {
       const { status, ok, body } = await json(http, `${PM}/account/info`, { signal, headers: this.auth(key) });
       if (!ok || body?.status !== "success") throw this.refusal(status, body);
-      const until = timestamp(body.premium_until);
-      const premium = Boolean(until) && Date.parse(until) > Date.now();
-      return { user: String(body.customer_id ?? "Premiumize"), premium, until: premium ? until : null };
+      const premium = ahead(body.premium_until);
+      return { user: String(body.customer_id ?? "Premiumize"), premium, until: premium ? timestamp(body.premium_until) : null };
     }
   };
 
