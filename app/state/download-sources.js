@@ -279,6 +279,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
     async function viaDebrid(url, signal) {
       const found = await debrid.resolve(url, { signal });
       if (!found) return null;
+      if (found.refused) return found;
       try {
         const response = await http.request(found.url, { method: "HEAD", maxBytes: 1024 * 1024, signal });
         if (htmlResponse(response)) throw new Error("the link answers a web page");
@@ -289,7 +290,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
       } catch (error) {
         if (signal?.aborted) throw new Error("Cancelled.");
         console.log(`[debrid] ${found.provider}'s link was not taken: ${error.message}; using the hoster's own link`);
-        return null;
+        return { refused: { kind: "refused", provider: found.provider, reason: error.message } };
       }
     }
     // Every request this makes holds the store's HTTP turn (state/net-turn.js): the native thread
@@ -303,11 +304,24 @@ import { turnBegin, turnEnd } from './net-turn.js';
       const kind = sourceKind(release);
       if (kind === "unavailable") throw new Error("Source unavailable: no download URL.");
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
+      let refused = null;
       if (debrid && kind !== "padrinoweb") {
         const fast = await viaDebrid(url, signal);
-        if (fast) return fast;
+        if (fast && !fast.refused) return fast;
+        refused = fast?.refused ?? null;
       }
-      if (debridOnly) return null;
+      if (debridOnly) return refused ? { refused } : null;
+      if (!refused) return resolveHost(release, kind, url, signal, depth);
+      // The host's own path, with the service's refusal riding along for the download row: on the
+      // answer, or on the browser check it ends in.
+      try {
+        return { ...await resolveHost(release, kind, url, signal, depth), debridRefused: refused };
+      } catch (error) {
+        if (error instanceof BrowserRequired) error.debridRefused = refused;
+        throw error;
+      }
+    }
+    async function resolveHost(release, kind, url, signal, depth) {
       if (kind === "direct") return { url: webURL(url).url, rejectHtml: true };
       // Buzzheavier's pages sit behind a Cloudflare check only a browser passes (403 to the app,
       // 2026-10-17): its file link is captured from the console's browser, as Datanodes' is.
@@ -336,11 +350,11 @@ import { turnBegin, turnEnd } from './net-turn.js';
         turnEnd();
       }
     }
-    // Whether the debrid service set up would be asked about this release's link (debrid.js wants).
+    // The debrid service that would be asked about this release's link, by name, or false (debrid.js wants).
     function wants(release) {
       if (!debrid) return false;
       const url = release?.browserUrl || release?.url;
-      return typeof url === "string" && debrid.wants(url);
+      return typeof url === "string" ? debrid.wants(url) : false;
     }
     return { resolve: resolve2, wants };
   }

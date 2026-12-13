@@ -608,5 +608,11 @@
     "settings.debridFree": "{provider} : {user}, sans premium : la plupart des hébergeurs refuseront.",
     "settings.debridBad": "{provider} a refusé la clé : {error}",
     "settings.debridHosts": "Hébergeurs de cette boutique qu'il débloque : {hosts}.",
-    "downloads.viaDebrid": "via {provider}"
+    "downloads.viaDebrid": "via {provider}",
+    "downloads.debrid.asking": "Demande d'un lien direct à {provider}…",
+    "downloads.debrid.fetching": "{provider} récupère encore ce fichier : téléchargement depuis l'hébergeur pour l'instant. Le prochain essai sera immédiat.",
+    "downloads.debrid.key": "{provider} a refusé la clé : téléchargement depuis l'hébergeur. Vérifiez la clé dans les réglages.",
+    "downloads.debrid.unsupported": "{provider} ne gère pas cet hébergeur : téléchargement depuis l'hébergeur.",
+    "downloads.debrid.limit": "{provider} refuse pour le moment ({reason}) : téléchargement depuis l'hébergeur.",
+    "downloads.debrid.refused": "{provider} a refusé ce lien ({reason}) : téléchargement depuis l'hébergeur."
 }

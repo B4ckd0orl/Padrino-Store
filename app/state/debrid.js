@@ -285,6 +285,17 @@ import { webURL } from './download-sources.js';
   };
 
   var PROVIDERS = { realdebrid, alldebrid, torbox, premiumize };
+  // What a refusal means to the player, for the download row (downloads.debrid.<kind>): the key itself
+  // was refused, the host is not one the service carries, a limit or a busy service that may answer
+  // later, TorBox still fetching the file, or any other no.
+  var KEY_CODES = /* @__PURE__ */ new Set([8, 9, 14, 22, 401, 403, "AUTH_MISSING_APIKEY", "AUTH_BAD_APIKEY", "AUTH_BLOCKED", "AUTH_USER_BANNED", "NO_AUTH", "BAD_TOKEN", "AUTH_ERROR", "PLAN_RESTRICTED_FEATURE", "UPGRADE_REQUIRED", "MUST_BE_PREMIUM", "FREE_TRIAL_LIMIT_REACHED", "authentication_failed", "permission_denied", 20]);
+  var UNSUPPORTED_CODES = /* @__PURE__ */ new Set([16, "LINK_HOST_NOT_SUPPORTED", "LINK_NOT_SUPPORTED", "UNSUPPORTED_SITE", "URL_NOT_ALLOWED", "service_unsupported"]);
+  function noteKind(error) {
+    if (error?.code === "FETCHING") return "fetching";
+    if (KEY_CODES.has(error?.code)) return "key";
+    if (UNSUPPORTED_CODES.has(error?.code)) return "unsupported";
+    return error?.retryable ? "limit" : "refused";
+  }
   var providerInfo = (id) => PROVIDERS[id] ? { id, name: PROVIDERS[id].name, site: PROVIDERS[id].site, domains: PROVIDERS[id].domains.slice() } : null;
 
   // How long a resolve waits for a service that is still preparing the file before the download takes
@@ -335,10 +346,11 @@ import { webURL } from './download-sources.js';
         return false;
       }
       const listed = hosts(found.service);
-      return known(listed instanceof Promise ? found.service.domains : listed, host);
+      return known(listed instanceof Promise ? found.service.domains : listed, host) ? found.service.name : false;
     }
-    // The service's link for a hoster's page, or null: not set up, a host it does not carry, or a
-    // refusal, which is logged and left behind. Only a cancel is thrown.
+    // The service's link for a hoster's page ({url, ...}), or null when it is not asked: not set up, or
+    // a host it does not carry. A refusal is logged and answered as {refused: {kind, provider, reason}}
+    // for the download row to say why the host's own link is used. Only a cancel is thrown.
     async function resolve(url, { signal } = {}) {
       const found = active();
       if (!found) return null;
@@ -363,7 +375,9 @@ import { webURL } from './download-sources.js';
         cancelled(signal);
         if (/^Cancelled\.$/.test(error.message)) throw error;
         log(`[debrid] ${service.name} did not unlock ${host}: ${error.message}${error.retryable ? " (may work later)" : ""}; using the hoster's own link`);
-        return null;
+        // The row names the service itself: a message that starts with "<Service>: " or "<Service> answered " loses that head.
+        const reason = String(error.message || "").replace(new RegExp(`^${service.name}(?::|\\s+answered)\\s*`, "i"), "").replace(/\.$/, "");
+        return { refused: { kind: noteKind(error), provider: service.name, reason: reason.slice(0, 120) } };
       }
     }
     // The account the key opens, for the settings screen to show; a refusal is thrown with its reason.
@@ -379,4 +393,4 @@ import { webURL } from './download-sources.js';
     } };
   }
 
-export { DebridError, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, providerInfo };
+export { DebridError, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };

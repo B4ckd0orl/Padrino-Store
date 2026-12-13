@@ -608,5 +608,11 @@
     "settings.debridFree": "{provider}: {user}, senza premium: la maggior parte degli host rifiuterà.",
     "settings.debridBad": "{provider} ha rifiutato la chiave: {error}",
     "settings.debridHosts": "Host di questo store che sblocca: {hosts}.",
-    "downloads.viaDebrid": "via {provider}"
+    "downloads.viaDebrid": "via {provider}",
+    "downloads.debrid.asking": "Chiedo a {provider} un link diretto…",
+    "downloads.debrid.fetching": "{provider} sta ancora scaricando questo file: per ora si scarica dall'host. Il prossimo tentativo sarà immediato.",
+    "downloads.debrid.key": "{provider} ha rifiutato la chiave: si scarica dall'host. Controlla la chiave nelle impostazioni.",
+    "downloads.debrid.unsupported": "{provider} non copre questo host: si scarica dall'host.",
+    "downloads.debrid.limit": "{provider} rifiuta per ora ({reason}): si scarica dall'host.",
+    "downloads.debrid.refused": "{provider} ha rifiutato questo link ({reason}): si scarica dall'host."
 }

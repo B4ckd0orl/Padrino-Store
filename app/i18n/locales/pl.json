@@ -728,5 +728,11 @@
     "settings.debridFree": "{provider}: {user}, bez premium: większość hostów odmówi.",
     "settings.debridBad": "{provider} odrzucił klucz: {error}",
     "settings.debridHosts": "Hosty tego sklepu, które odblokowuje: {hosts}.",
-    "downloads.viaDebrid": "przez {provider}"
+    "downloads.viaDebrid": "przez {provider}",
+    "downloads.debrid.asking": "Pytanie {provider} o bezpośredni link…",
+    "downloads.debrid.fetching": "{provider} wciąż pobiera ten plik: na razie pobieranie z hosta. Następna próba będzie natychmiastowa.",
+    "downloads.debrid.key": "{provider} odrzucił klucz: pobieranie z hosta. Sprawdź klucz w ustawieniach.",
+    "downloads.debrid.unsupported": "{provider} nie obsługuje tego hosta: pobieranie z hosta.",
+    "downloads.debrid.limit": "{provider} odmówił na razie ({reason}): pobieranie z hosta.",
+    "downloads.debrid.refused": "{provider} odrzucił ten link ({reason}): pobieranie z hosta."
 }

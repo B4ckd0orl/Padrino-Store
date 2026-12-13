@@ -608,5 +608,11 @@
     "settings.debridFree": "{provider}: {user}, sem premium: a maioria dos hosts vai recusar.",
     "settings.debridBad": "{provider} recusou a chave: {error}",
     "settings.debridHosts": "Hosts desta loja que ele desbloqueia: {hosts}.",
-    "downloads.viaDebrid": "via {provider}"
+    "downloads.viaDebrid": "via {provider}",
+    "downloads.debrid.asking": "Pedindo um link direto ao {provider}…",
+    "downloads.debrid.fetching": "{provider} ainda está baixando este arquivo: por enquanto baixa do host. A próxima tentativa será imediata.",
+    "downloads.debrid.key": "{provider} recusou a chave: baixando do host. Confira a chave nas configurações.",
+    "downloads.debrid.unsupported": "{provider} não cobre este host: baixando do host.",
+    "downloads.debrid.limit": "{provider} recusou por enquanto ({reason}): baixando do host.",
+    "downloads.debrid.refused": "{provider} recusou este link ({reason}): baixando do host."
 }

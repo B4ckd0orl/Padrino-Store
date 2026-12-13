@@ -935,21 +935,34 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             // A pasted link may come from a service of the user's own (a qBittorrent's WebUI), whose
             // file is behind its password: the release carries the headers for it (link-download.js).
             let resolved;
-            if (job2.directURL || sourceKind(job2.release) !== "direct") {
+            // The debrid service about to be asked, named on the row while the ask lasts (TorBox may take
+            // its whole wait); its answer replaces the note: the service's link, or why the host's own
+            // link is used instead (debridNote, downloads.debrid.<kind>).
+            const asking = !job2.directURL && sources.wants?.(job2.release);
+            if (asking) {
+              job2.debridNote = { kind: "asking", provider: asking };
+              change();
+            }
+            const plain = !job2.directURL && sourceKind(job2.release) === "direct";
+            if (!plain) {
               resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL });
-            } else if (sources.wants?.(job2.release) && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true }))) {
+            } else if (asking && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true })) && !resolved.refused) {
               // A plain file link on a host the player's debrid service carries (Archive.org, say) comes
               // from the service's own servers instead; when the service does not take it, the link is
               // probed and downloaded as before.
             } else {
+              const refused = resolved?.refused ?? null;
+              resolved = void 0;
               // A direct package is probed before it is queued: a page where the file should be fails
               // now, said plainly, instead of the engine wording it as a browser check and the queue
               // waiting on a capture that never finds a file link (issue #1).
               if (job2.release.url && canInstall() && STREAMABLE.includes(String(job2.release.format || "binary").toLowerCase()) &&
                   !Object.keys(job2.release.headers || {}).length)
                 await preflightPage(job2, signal);
-              resolved = { url: webURL(job2.release.url).url, headers: job2.release.headers };
+              resolved = { url: webURL(job2.release.url).url, headers: job2.release.headers, ...refused ? { debridRefused: refused } : {} };
             }
+            job2.debridNote = resolved.debridRefused ?? null;
+            delete resolved.debridRefused;
             job2.options = {
               ...resolved,
               rejectHtml: true,
@@ -1044,6 +1057,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const expired = !refused && job2.capturedLink && unwritten && /HTTP (?:401|403|404|410)/.test(cause(error2.message));
         if (expired) console.log("[download-queue] the captured link expired while queued; asking for the check again");
         const browser = !refused && (expired || error2 instanceof BrowserRequired || /browser verification required/i.test(cause(error2.message)));
+        // The ask is over one way or another: the row says why the service was passed over, if it was.
+        if (job2.debridNote?.kind === "asking") job2.debridNote = error2.debridRefused ?? null;
+        else if (error2.debridRefused) job2.debridNote = error2.debridRefused;
         // A debrid service's link refused or gone (401/403/404/410) is a link that expired, not the
         // host's check: the service is asked for a fresh one, twice at most, before the host's own
         // rules (or its browser check) take the job back.
@@ -1538,7 +1554,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const source2 = job2.release.parts[index].sources[part.sourceIndex || 0];
           job2.currentSource = source2;
           if (!part.options) {
+            const asking = !job2.directURL && sources.wants?.(source2);
+            if (asking) {
+              job2.debridNote = { kind: "asking", provider: asking };
+              change();
+            }
             const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL });
+            job2.debridNote = resolved.debridRefused ?? null;
+            delete resolved.debridRefused;
             part.options = { ...resolved, expectedBytes: resolved.expectedBytes || source2.sizeBytes || void 0, sha256: source2.sha256 || void 0 };
             delete job2.directURL;
             change();

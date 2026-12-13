@@ -728,5 +728,11 @@
     "settings.debridFree": "{provider}: {user}, sin premium: la mayoría de los hosts la van a rechazar.",
     "settings.debridBad": "{provider} rechazó la clave: {error}",
     "settings.debridHosts": "Hosts de esta tienda que desbloquea: {hosts}.",
-    "downloads.viaDebrid": "vía {provider}"
+    "downloads.viaDebrid": "vía {provider}",
+    "downloads.debrid.asking": "Pidiendo un enlace directo a {provider}…",
+    "downloads.debrid.fetching": "{provider} todavía está bajando este archivo: por ahora se descarga del host. El próximo intento será inmediato.",
+    "downloads.debrid.key": "{provider} rechazó la clave: se descarga del host. Revisá la clave en Ajustes.",
+    "downloads.debrid.unsupported": "{provider} no cubre este host: se descarga del host.",
+    "downloads.debrid.limit": "{provider} rechazó por ahora ({reason}): se descarga del host.",
+    "downloads.debrid.refused": "{provider} rechazó este enlace ({reason}): se descarga del host."
 }

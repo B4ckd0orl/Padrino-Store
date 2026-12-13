@@ -608,5 +608,11 @@
     "settings.debridFree": "{provider}: {user}, kein Premium: die meisten Hosts werden ablehnen.",
     "settings.debridBad": "{provider} hat den Schlüssel abgelehnt: {error}",
     "settings.debridHosts": "Hosts dieses Stores, die er freischaltet: {hosts}.",
-    "downloads.viaDebrid": "über {provider}"
+    "downloads.viaDebrid": "über {provider}",
+    "downloads.debrid.asking": "{provider} wird nach einem direkten Link gefragt…",
+    "downloads.debrid.fetching": "{provider} holt diese Datei noch: vorerst Download vom Host. Der nächste Versuch geht sofort.",
+    "downloads.debrid.key": "{provider} hat den Schlüssel abgelehnt: Download vom Host. Prüfe den Schlüssel in den Einstellungen.",
+    "downloads.debrid.unsupported": "{provider} kennt diesen Host nicht: Download vom Host.",
+    "downloads.debrid.limit": "{provider} lehnt gerade ab ({reason}): Download vom Host.",
+    "downloads.debrid.refused": "{provider} hat diesen Link abgelehnt ({reason}): Download vom Host."
 }

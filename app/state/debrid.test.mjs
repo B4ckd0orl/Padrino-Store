@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { DebridError, PROVIDERS, createDebridResolver, providerInfo } from './debrid.js';
+import { DebridError, PROVIDERS, createDebridResolver, noteKind, providerInfo } from './debrid.js';
 import { createSourceResolver } from './download-sources.js';
 
 // An HTTP stub: `routes` maps a URL prefix (method and URL) to an answer or a function of the
@@ -89,7 +89,7 @@ test('Real-Debrid: a refusal is logged and answers null, so the download falls b
     'POST https://api.real-debrid.com/rest/1.0/unrestrict/link': { status: 403, body: { error: 'hoster_not_free', error_code: 20 } },
   });
   const debrid = createDebridResolver({ http, settings: settingsOf('realdebrid', 'k'), pause: noPause, log: (line) => logged.push(line) });
-  assert.equal(await debrid.resolve('https://1fichier.com/?abc'), null);
+  assert.deepEqual(await debrid.resolve('https://1fichier.com/?abc'), { refused: { kind: 'key', provider: 'Real-Debrid', reason: 'this host needs a premium account' } });
   assert.match(logged.at(-1), /premium account.*hoster's own link/);
 });
 
@@ -106,13 +106,13 @@ test('the built-in host list stands until the live one arrives, and when it cann
     'GET https://api.torbox.app/v1/api/webdl/hosters': () => new Promise((resolve) => { release = resolve; }),
   });
   const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'k'), pause: noPause, log: quiet });
-  assert.equal(debrid.wants('https://vikingfile.com/f/abc'), true, 'the built-in list knows VikingFile');
+  assert.equal(debrid.wants('https://vikingfile.com/f/abc'), 'TorBox', 'the built-in list knows VikingFile, and the row learns who is asked');
   assert.equal(debrid.wants('https://filekeeper.net/abc'), false);
   assert.equal(debrid.wants('https://github.com/x/y/releases/download/v1/a.zip'), false, 'GitHub is fast already');
   assert.equal(http.calls.length, 1, 'the live list is asked for once');
   release({ body: { success: true, data: [{ name: 'FileKeeper', domains: ['filekeeper.net'] }] } });
   assert.deepEqual((await debrid.hosts()).includes('filekeeper.net'), true);
-  assert.equal(debrid.wants('https://filekeeper.net/abc'), true, 'the live list adds hosts');
+  assert.equal(debrid.wants('https://filekeeper.net/abc'), 'TorBox', 'the live list adds hosts');
   assert.equal(http.calls.length, 1, 'kept for the session');
 
   const failing = fakeHttp({ 'GET https://api.torbox.app/v1/api/webdl/hosters': { status: 500 } });
@@ -148,7 +148,7 @@ test('AllDebrid: an error envelope with HTTP 200 is a refusal', async () => {
     'GET https://api.alldebrid.com/v4/user': { body: { status: 'error', error: { code: 'AUTH_BAD_APIKEY', message: 'The auth apikey is invalid' } } },
   });
   const debrid = createDebridResolver({ http, settings: settingsOf('alldebrid', 'bad'), pause: noPause, log: quiet });
-  assert.equal(await debrid.resolve('https://www.mediafire.com/file/abc/Game.rar/file'), null);
+  assert.deepEqual(await debrid.resolve('https://www.mediafire.com/file/abc/Game.rar/file'), { refused: { kind: 'key', provider: 'AllDebrid', reason: 'The auth apikey is invalid' } });
   await assert.rejects(debrid.check(), /AllDebrid: The auth apikey is invalid/);
 });
 
@@ -188,7 +188,7 @@ test('TorBox: a file still being fetched past the wait falls back, and the link 
   const { http } = torboxHttp({ readyAfter: 1000 });
   const logged = [];
   const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause, now, log: (line) => logged.push(line), waitMs: 10000 });
-  assert.equal(await debrid.resolve('https://vikingfile.com/f/abc'), null);
+  assert.deepEqual(await debrid.resolve('https://vikingfile.com/f/abc'), { refused: { kind: 'fetching', provider: 'TorBox', reason: 'TorBox is still fetching the file; it will be ready for a later try' } });
   assert.match(logged.at(-1), /still fetching.*may work later/);
 
   const again = torboxHttp({ readyAfter: 0, createStatus: 400, createBody: { success: false, error: 'DIFF_ISSUE', detail: 'Download already queued.', data: null } });
@@ -200,7 +200,7 @@ test('TorBox: a file still being fetched past the wait falls back, and the link 
 test('TorBox: a plan refusal is a refusal, not a wait', async () => {
   const { http, polls } = torboxHttp({ createStatus: 403, createBody: { success: false, error: 'PLAN_RESTRICTED_FEATURE', detail: 'Upgrade.', data: null } });
   const debrid = createDebridResolver({ http, settings: settingsOf('torbox', 'TBKEY'), pause: noPause, log: quiet });
-  assert.equal(await debrid.resolve('https://vikingfile.com/f/abc'), null);
+  assert.equal((await debrid.resolve('https://vikingfile.com/f/abc')).refused.kind, 'key', 'a plan refusal points at the account');
   assert.equal(polls(), 0);
 });
 
@@ -222,7 +222,7 @@ test('Premiumize: directdl answers the file\'s link; an error envelope is a refu
     'POST https://www.premiumize.me/api/transfer/directdl': { body: { status: 'error', message: 'service down', code: 'service_down' } },
   });
   const other = createDebridResolver({ http: refusing, settings: settingsOf('premiumize', 'PMKEY'), pause: noPause, log: quiet });
-  assert.equal(await other.resolve('https://1fichier.com/?abc'), null);
+  assert.deepEqual(await other.resolve('https://1fichier.com/?abc'), { refused: { kind: 'limit', provider: 'Premiumize', reason: 'service down' } });
 });
 
 test('check() names the account, or throws the service\'s refusal', async () => {
@@ -264,7 +264,7 @@ test('the source resolver takes the debrid link first, checked with HEAD, and fa
   const debrid = createDebridResolver({ http, settings: settingsOf('realdebrid', 'k'), pause: noPause, log: quiet });
   const sources = createSourceResolver({ http, debrid });
   const release = { url: 'https://www.mediafire.com/file/abc/Game.pkg/file', requiresBrowser: false };
-  assert.equal(sources.wants(release), true);
+  assert.equal(sources.wants(release), 'Real-Debrid');
   const resolved = await sources.resolve(release);
   assert.deepEqual(resolved, { url: 'https://dl.real-debrid.com/d/XYZ/Game.pkg', rejectHtml: true, debrid: 'Real-Debrid', expectedBytes: 777 });
   assert.equal(http.calls.filter((call) => call.url.includes('mediafire.com')).length, 0, 'the host page was never fetched');
@@ -280,6 +280,7 @@ test('the source resolver takes the debrid link first, checked with HEAD, and fa
   const own = await plain.resolve(release);
   assert.equal(own.url, 'https://download1234.mediafire.com/x/Game.pkg');
   assert.equal(own.debrid, undefined);
+  assert.deepEqual(own.debridRefused, { kind: 'refused', provider: 'Real-Debrid', reason: 'the file is unavailable on the host' }, 'the row learns why the host was used');
 });
 
 test('a debrid link that answers a web page is not taken', async () => {
@@ -293,6 +294,8 @@ test('a debrid link that answers a web page is not taken', async () => {
   const sources = createSourceResolver({ http, debrid: createDebridResolver({ http, settings: settingsOf('realdebrid', 'k'), pause: noPause, log: quiet }) });
   const own = await sources.resolve({ url: 'https://www.mediafire.com/file/abc/Game.pkg/file' });
   assert.equal(own.url, 'https://download1234.mediafire.com/x/Game.pkg');
+  assert.equal(own.debridRefused.kind, 'refused');
+  assert.match(own.debridRefused.reason, /web page/);
 });
 
 test('debridOnly answers null when the service does not take the link, so the queue keeps its own path', async () => {
@@ -302,8 +305,10 @@ test('debridOnly answers null when the service does not take the link, so the qu
   });
   const sources = createSourceResolver({ http, debrid: createDebridResolver({ http, settings: settingsOf('torbox', 'k'), pause: noPause, log: quiet }) });
   const release = { url: 'https://archive.org/download/item/Game.pkg' };
-  assert.equal(sources.wants(release), true, 'Archive.org is a host TorBox carries');
-  assert.equal(await sources.resolve(release, { debridOnly: true }), null);
+  assert.equal(sources.wants(release), 'TorBox', 'Archive.org is a host TorBox carries');
+  assert.deepEqual(await sources.resolve(release, { debridOnly: true }), { refused: { kind: 'refused', provider: 'TorBox', reason: 'offline' } });
+  const silent = createSourceResolver({ http: fakeHttp({}), debrid: createDebridResolver({ http: fakeHttp({}), settings: settingsOf('torbox', 'k'), pause: noPause, log: quiet }) });
+  assert.equal(await silent.resolve({ url: 'https://filekeeper.net/abcdefghijkl' }, { debridOnly: true }), null, 'a host the service does not carry: nothing to say');
   const without = createSourceResolver({ http: fakeHttp({}) });
   assert.equal(without.wants(release), false);
   assert.deepEqual(await without.resolve(release), { url: 'https://archive.org/download/item/Game.pkg', rejectHtml: true });
@@ -315,5 +320,15 @@ test('a browser-only host still waits for the browser when the service says no',
     'POST https://api.torbox.app/v1/api/webdl/createwebdownload': { status: 400, body: { success: false, error: 'UNSUPPORTED_SITE', detail: 'no', data: null } },
   });
   const sources = createSourceResolver({ http, debrid: createDebridResolver({ http, settings: settingsOf('torbox', 'k'), pause: noPause, log: quiet }) });
-  await assert.rejects(sources.resolve({ url: 'https://buzzheavier.com/abc', requiresBrowser: true }), (error) => error.name === 'BrowserRequired');
+  await assert.rejects(sources.resolve({ url: 'https://buzzheavier.com/abc', requiresBrowser: true }), (error) => error.name === 'BrowserRequired' && error.debridRefused.kind === 'unsupported' && error.debridRefused.provider === 'TorBox');
+});
+
+test('a refusal is sorted for the row: key, unsupported, limit, fetching or refused', () => {
+  assert.equal(noteKind(new DebridError('x', { code: 'BAD_TOKEN' })), 'key');
+  assert.equal(noteKind(new DebridError('x', { code: 8 })), 'key');
+  assert.equal(noteKind(new DebridError('x', { code: 'UNSUPPORTED_SITE' })), 'unsupported');
+  assert.equal(noteKind(new DebridError('x', { code: 16 })), 'unsupported');
+  assert.equal(noteKind(new DebridError('x', { code: 'ACTIVE_LIMIT', retryable: true })), 'limit');
+  assert.equal(noteKind(new DebridError('x', { code: 'FETCHING', retryable: true })), 'fetching');
+  assert.equal(noteKind(new DebridError('x', { code: 'LINK_DOWN' })), 'refused');
 });

@@ -575,5 +575,11 @@
     "settings.debridFree": "{provider}: {user}, sem premium: a maioria dos hosts vai recusar.",
     "settings.debridBad": "{provider} recusou a chave: {error}",
     "settings.debridHosts": "Hosts desta loja que desbloqueia: {hosts}.",
-    "downloads.viaDebrid": "via {provider}"
+    "downloads.viaDebrid": "via {provider}",
+    "downloads.debrid.asking": "A pedir um link direto ao {provider}…",
+    "downloads.debrid.fetching": "{provider} ainda está a obter este ficheiro: por agora transfere do host. A próxima tentativa será imediata.",
+    "downloads.debrid.key": "{provider} recusou a chave: a transferir do host. Verifica a chave nas definições.",
+    "downloads.debrid.unsupported": "{provider} não cobre este host: a transferir do host.",
+    "downloads.debrid.limit": "{provider} recusou por agora ({reason}): a transferir do host.",
+    "downloads.debrid.refused": "{provider} recusou este link ({reason}): a transferir do host."
 }
