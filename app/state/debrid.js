@@ -24,6 +24,12 @@ import { webURL } from './download-sources.js';
 
   // Why the service said no. `retryable` marks an answer that may change in a while (a busy host, a
   // file still being fetched); the download falls back to the hoster's own link either way.
+  // Where an error that is not the service's own answer came from (a TypeError in this code on the
+  // console's engine, say): its message and the first frame of its stack, for the row and the log.
+  function describeFailure(error) {
+    const frame = String(error?.stack || "").split("\n").map((line) => line.trim()).find((line) => line.startsWith("at "));
+    return `${error?.message || error}${frame && !(error instanceof DebridError) ? ` (${frame})` : ""}`;
+  }
   var DebridError = class extends Error {
     constructor(message, { code = null, retryable = false } = {}) {
       super(message);
@@ -380,9 +386,9 @@ import { webURL } from './download-sources.js';
       } catch (error) {
         cancelled(signal);
         if (/^Cancelled\.$/.test(error.message)) throw error;
-        log(`[debrid] ${service.name} did not unlock ${host}: ${error.message}${error.retryable ? " (may work later)" : ""}; using the hoster's own link`);
+        log(`[debrid] ${service.name} did not unlock ${host}: ${describeFailure(error)}${error.retryable ? " (may work later)" : ""}; using the hoster's own link`);
         // The row names the service itself: a message that starts with "<Service>: " or "<Service> answered " loses that head.
-        const reason = String(error.message || "").replace(new RegExp(`^${service.name}(?::|\\s+answered)\\s*`, "i"), "").replace(/\.$/, "");
+        const reason = describeFailure(error).replace(new RegExp(`^${service.name}(?::|\\s+answered)\\s*`, "i"), "").replace(/\.$/, "");
         return { refused: { kind: noteKind(error), provider: service.name, reason: reason.slice(0, 120) } };
       }
     }
@@ -390,8 +396,14 @@ import { webURL } from './download-sources.js';
     async function check({ signal } = {}) {
       const found = active();
       if (!found) throw new DebridError("No debrid service or key is set.", { code: "UNSET" });
-      const account = await found.service.account(http, found.key, { signal });
-      return { provider: found.service.name, ...account };
+      try {
+        const account = await found.service.account(http, found.key, { signal });
+        return { provider: found.service.name, ...account };
+      } catch (error) {
+        log(`[debrid] ${found.service.name} key check failed: ${describeFailure(error)}`);
+        if (error instanceof DebridError) throw error;
+        throw new Error(describeFailure(error));
+      }
     }
     return { wants, resolve, check, hosts: () => {
       const found = active();
@@ -399,4 +411,4 @@ import { webURL } from './download-sources.js';
     } };
   }
 
-export { DebridError, PATIENT_WAIT_MS, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };
+export { DebridError, PATIENT_WAIT_MS, describeFailure, PROVIDERS, UNLOCK_WAIT_MS, createDebridResolver, noteKind, providerInfo };
