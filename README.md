@@ -150,7 +150,38 @@ en el disco donde está instalada.
 
 - **Backup**: exportá wishlist, historial de búsquedas y favoritos a un archivo JSON; importalos cuando quieras desde Ajustes → Datos.
 - **Límite de velocidad**: elegí un tope de descarga desde Ajustes para dejar ancho de banda a otros dispositivos.
+- **Servicios debrid**: si pagás Real-Debrid, AllDebrid, TorBox o Premiumize, poné tu clave API en Ajustes → Descargas → Debrid. Antes de bajar de un host lento o con captcha, la tienda le pide al servicio un enlace directo y descarga desde sus servidores; sin clave, o si el servicio rechaza el enlace, la descarga sigue por el host como siempre. TorBox es el que más hosts de la tienda cubre (VikingFile, AkiraBox, Datanodes, Buzzheavier, Archive.org, GoFile, 1fichier, MediaFire); Real-Debrid, AllDebrid y Premiumize cubren 1fichier, MediaFire, Rapidgator y MEGA. La clave se escribe con el teclado en pantalla o se lee de un archivo `padrino-debrid.txt` en la raíz de un pendrive (la clave sola, o `{"provider": "torbox", "key": "..."}`); queda guardada solo en la consola y nunca entra en un backup. Ver [Debrid](#debrid).
 - **Interfaz de consola**: Descargas y Ajustes rediseñados con tarjetas, animaciones y panel de actividad en tiempo real.
+
+---
+
+## Debrid
+
+Muchas fuentes del catálogo son hosts de archivos lentos o con verificación en el navegador. Un
+servicio debrid de pago los baja por vos y te da un enlace directo desde sus propios servidores. La
+tienda lo usa así:
+
+1. **Ajustes → Descargas → Debrid**: elegí el servicio y escribí tu clave API (la sacás del sitio del
+   servicio: `real-debrid.com/apitoken`, `alldebrid.com/apikeys`, `torbox.app/settings` o
+   `premiumize.me/account`). Si no querés escribirla con el mando, guardala en un pendrive como
+   `padrino-debrid.txt` en la raíz (la clave sola, o `{"provider": "torbox", "key": "..."}`) y tocá
+   **Leer la clave desde un pendrive**. **Comprobar la clave** le pregunta al servicio de quién es y si
+   es premium.
+2. Al descargar, la tienda le pide al servicio un enlace directo para el host de la fuente y descarga
+   desde ahí. La fila de la descarga dice `vía TorBox` (o el servicio que uses).
+3. Si no hay clave, el servicio no cubre ese host o rechaza el enlace (cuota, archivo caído, cuenta
+   sin premium), la descarga sigue por el enlace del host exactamente como antes.
+
+| Servicio | Hosts de la tienda que cubre (diciembre 2026) | Notas |
+| --- | --- | --- |
+| **TorBox** | VikingFile, AkiraBox, Datanodes, Buzzheavier, Archive.org, GoFile, Datavaults, FileCrypt, 1fichier, MediaFire, Rapidgator, MEGA | Baja el archivo a sus servidores primero. Si ya lo tiene, es inmediato; si no, la fila de la descarga muestra el avance de TorBox y la tienda espera lo que haga falta en los hosts que si no van al navegador (VikingFile, AkiraBox, Datanodes, Buzzheavier); en los demás espera 90 s y después sigue por el host mientras TorBox termina, así el próximo intento ya lo encuentra listo. Límite de 60 enlaces nuevos por hora y plan de pago requerido. Cada host tiene su tope por archivo (AkiraBox 20 GB, VikingFile y Datanodes 100 GB, 1fichier y MediaFire 200 GB): la tienda no pide los que el catálogo ya sabe más grandes y lo dice en la fila. |
+| **Real-Debrid** | 1fichier, MediaFire, Rapidgator, MEGA | Enlace inmediato. Cuenta premium requerida para casi todos los hosts. |
+| **AllDebrid** | 1fichier, MediaFire, Rapidgator, MEGA | Enlace inmediato; algunos hosts tardan unos segundos y la tienda espera. |
+| **Premiumize** | 1fichier, MediaFire, Rapidgator, MEGA, GoFile | Enlace inmediato. |
+
+La lista de hosts se actualiza sola desde el servicio cada vez que abrís la tienda; la tabla es la foto
+de hoy. FileKeeper, Rootz, Ranoz y Link-Vault no los cubre ningún servicio, y esos siguen igual que
+antes. La clave viaja solo al servicio elegido por HTTPS y nunca se escribe en el registro de la app.
 
 ---
 

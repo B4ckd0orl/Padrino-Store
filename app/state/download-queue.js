@@ -521,9 +521,23 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         restart(relink, `nothing received for ${Math.round((Date.now() - moved) / 1e3)} s (connections ${progress.connections || 0}, retries ${progress.retries || 0}); restart ${job2.stalls} of ${STALL_RESTARTS}`);
       };
     }
-    function reresolve(job2) {
+    // How far the debrid service is with a file it fetches first (TorBox), on the row while the ask
+    // lasts: the note changes at most once a second, and never once the ask is over.
+    var PROGRESS_NOTE_MS = 1e3;
+    function debridProgress(job2, provider) {
+      let shown = 0;
+      return ({ progress, eta }) => {
+        if (!["asking", "progress"].includes(job2.debridNote?.kind) || Date.now() - shown < PROGRESS_NOTE_MS) return;
+        shown = Date.now();
+        job2.debridNote = { kind: "progress", provider, progress, eta };
+        emit2();
+      };
+    }
+    // `any`: a link that came from the player's debrid service is asked for again whatever the host,
+    // since the service's links expire by the hour and the host's own rules never saw this one.
+    function reresolve(job2, { any = false } = {}) {
       const source2 = job2.parts ? job2.currentSource : job2.release;
-      if ((job2.reresolved || 0) >= 2 || ["direct", "browser", "datanodes", "buzzheavier", "manifest", "unavailable"].includes(sourceKind(source2))) return false;
+      if ((job2.reresolved || 0) >= 2 || !any && ["direct", "browser", "datanodes", "buzzheavier", "manifest", "unavailable"].includes(sourceKind(source2))) return false;
       job2.reresolved = (job2.reresolved || 0) + 1;
       delete job2.options;
       if (job2.parts) delete job2.parts[job2.partIndex].options;
@@ -933,17 +947,35 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             // A pasted link may come from a service of the user's own (a qBittorrent's WebUI), whose
             // file is behind its password: the release carries the headers for it (link-download.js).
             let resolved;
-            if (job2.directURL || sourceKind(job2.release) !== "direct") {
-              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL });
+            // The debrid service about to be asked, named on the row while the ask lasts (TorBox may take
+            // its whole wait); its answer replaces the note: the service's link, or why the host's own
+            // link is used instead (debridNote, downloads.debrid.<kind>).
+            const asking = !job2.directURL && sources.wants?.(job2.release);
+            if (asking) {
+              job2.debridNote = { kind: "asking", provider: asking };
+              change();
+            }
+            const onDebridProgress = asking ? debridProgress(job2, asking) : void 0;
+            const plain = !job2.directURL && sourceKind(job2.release) === "direct";
+            if (!plain) {
+              resolved = await sources.resolve(job2.release, { signal, directURL: job2.directURL, onDebridProgress });
+            } else if (asking && (resolved = await sources.resolve(job2.release, { signal, debridOnly: true, onDebridProgress })) && !resolved.refused) {
+              // A plain file link on a host the player's debrid service carries (Archive.org, say) comes
+              // from the service's own servers instead; when the service does not take it, the link is
+              // probed and downloaded as before.
             } else {
+              const refused = resolved?.refused ?? null;
+              resolved = void 0;
               // A direct package is probed before it is queued: a page where the file should be fails
               // now, said plainly, instead of the engine wording it as a browser check and the queue
               // waiting on a capture that never finds a file link (issue #1).
               if (job2.release.url && canInstall() && STREAMABLE.includes(String(job2.release.format || "binary").toLowerCase()) &&
                   !Object.keys(job2.release.headers || {}).length)
                 await preflightPage(job2, signal);
-              resolved = { url: webURL(job2.release.url).url, headers: job2.release.headers };
+              resolved = { url: webURL(job2.release.url).url, headers: job2.release.headers, ...refused ? { debridRefused: refused } : {} };
             }
+            job2.debridNote = resolved.debridRefused ?? null;
+            delete resolved.debridRefused;
             job2.options = {
               ...resolved,
               rejectHtml: true,
@@ -1038,7 +1070,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const expired = !refused && job2.capturedLink && unwritten && /HTTP (?:401|403|404|410)/.test(cause(error2.message));
         if (expired) console.log("[download-queue] the captured link expired while queued; asking for the check again");
         const browser = !refused && (expired || error2 instanceof BrowserRequired || /browser verification required/i.test(cause(error2.message)));
-        const retried = job2.state !== "pausing" && !job2.cancelling && browser && active2.transferring && reresolve(job2);
+        // The ask is over one way or another: the row says why the service was passed over, if it was.
+        if (job2.debridNote?.kind === "asking") job2.debridNote = error2.debridRefused ?? null;
+        else if (error2.debridRefused) job2.debridNote = error2.debridRefused;
+        // A debrid service's link refused or gone (401/403/404/410) is a link that expired, not the
+        // host's check: the service is asked for a fresh one, twice at most, before the host's own
+        // rules (or its browser check) take the job back.
+        const viaDebrid = Boolean(job2.parts ? job2.parts[job2.partIndex]?.options?.debrid : job2.options?.debrid);
+        const staleDebrid = viaDebrid && !refused && (browser || /HTTP (?:404|410)/.test(cause(error2.message)));
+        if (staleDebrid) console.log(`[download-queue] ${job2.id}: the debrid link was refused (${cause(error2.message).slice(0, 80)}); asking for a fresh one`);
+        const retried = job2.state !== "pausing" && !job2.cancelling && (staleDebrid ? reresolve(job2, { any: true }) : browser && active2.transferring && reresolve(job2));
         // A busy host (429/5xx) still has the file: the wait arms itself and the queue asks again,
         // 3 minutes later and then 10 (BUSY_RETRY_DELAYS). Past those, it fails as any source does.
         const busy = !refused && !browser && !retried && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
@@ -1526,7 +1567,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const source2 = job2.release.parts[index].sources[part.sourceIndex || 0];
           job2.currentSource = source2;
           if (!part.options) {
-            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL });
+            const asking = !job2.directURL && sources.wants?.(source2);
+            if (asking) {
+              job2.debridNote = { kind: "asking", provider: asking };
+              change();
+            }
+            const resolved = await sources.resolve(source2, { signal, directURL: job2.directURL, onDebridProgress: asking ? debridProgress(job2, asking) : void 0 });
+            job2.debridNote = resolved.debridRefused ?? null;
+            delete resolved.debridRefused;
             part.options = { ...resolved, expectedBytes: resolved.expectedBytes || source2.sizeBytes || void 0, sha256: source2.sha256 || void 0 };
             delete job2.directURL;
             change();
@@ -2379,6 +2427,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const job2 = find(id);
         if (job2.state !== "paused" && job2.state !== "failed") return;
         delete job2.reresolved;
+        // A debrid service's link lives for hours: a download taken up later asks for a fresh one, and
+        // the partial file carries on under it (the engine resumes on validators, not on the URL).
+        if (job2.options?.debrid) delete job2.options;
+        for (const part of job2.parts || []) if (part.options?.debrid) delete part.options;
         // The player asks to go now: no wait for a busy host stands in the way, and the count of
         // them starts again (the source may well answer this time).
         forgetRetry(job2);

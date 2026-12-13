@@ -4,6 +4,8 @@ import { getGame } from './catalog.js';
 import { driveName, driveShortName } from './drive-names.js';
 import { createDownloadQueue } from './download-queue.js';
 import { createSourceResolver } from './download-sources.js';
+import { createDebridResolver } from './debrid.js';
+import { debridSettings } from './debrid-settings.js';
 import { createMockDownloadQueue } from './mock-download-queue.js';
 import { consoleRoots } from './roots.js';
 import { createShadowMountProbe } from './shadowmount.js';
@@ -11,6 +13,9 @@ import { createPkgHelper } from './pkg-helper.js';
 import { Archives, BrowserCapture, DownloadFormats, Downloads, FileSystem, Http, Linking, Notifications, Packages, Platform, Power } from '@ps5-react/core';
 
   var instance;
+  // The player's debrid service, read from settings on every ask (state/debrid.js): the queue's source
+  // resolver tries it first, the settings screen checks the key through it.
+  var debridResolver = createDebridResolver({ http: Http, settings: debridSettings });
   var mocked = () => Platform.OS !== "ps5" && FileSystem.exists(`${FileSystem.dataDir}/padrino-store/mock-downloads`);
   var stateDir = Platform.OS === "ps5" ? "/data/ps5-react/PPSA99059/queue" : void 0;
   var downloadQueue = () => instance ?? (instance = mocked() ? createMockDownloadQueue() : createDownloadQueue({
@@ -25,7 +30,7 @@ import { Archives, BrowserCapture, DownloadFormats, Downloads, FileSystem, Http,
     notifications: Notifications,
     power: Power,
     linking: Linking,
-    sources: createSourceResolver({ http: Http }),
+    sources: createSourceResolver({ http: Http, debrid: debridResolver }),
     packages: Packages,
     // On the PS5 the console's Downloads take a package from the helper payload, which outlives the app.
     helper: Platform.OS === "ps5" && typeof Packages.startHelper === "function" ? createPkgHelper({ packages: Packages, http: Http, fs: FileSystem, dir: "/data/ps5-react/PPSA99059/queue", log: "/data/ps5-react/PPSA99059/pkg-helper.log" }) : null,
@@ -61,4 +66,4 @@ import { Archives, BrowserCapture, DownloadFormats, Downloads, FileSystem, Http,
     return roots;
   }
 
-export { downloadQueue, driveName, driveShortName, freeBytes, shadowMountUp, storageRoots };
+export { debridResolver, downloadQueue, driveName, driveShortName, freeBytes, shadowMountUp, storageRoots };

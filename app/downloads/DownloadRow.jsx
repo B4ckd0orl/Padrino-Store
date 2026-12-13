@@ -9,6 +9,7 @@ import { STALE_PARTIAL, cause, explainError } from './errors.js';
 import { WAITING, clearAction, shownState, stateLabel } from './labels.js';
 import { shapeOf } from './useQueue.js';
 import { formatLabel, inferFormat, isStoreCdn } from '../game/sources.js';
+import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { getGame } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
@@ -115,11 +116,20 @@ import { Text, View } from '@ps5-react/core';
     const onFocus = () => onFocusRow(job2);
     // This line shares 285 px with the host and the path, so it stays the bare code: whatever the
     // bytes already revealed, else the format the link itself names.
-    const meta = [formatLabel(shownFormat(job2, release)), `${release.provider} ${release.version || ""}`.trim(), job2.root].join(" \xB7 ");
+    // A link the player's debrid service answered (state/debrid.js) names the service first: the line
+    // is one line wide and ends in dots, so the service shows ahead of what the dots would eat.
+    const via = job2.options?.debrid ? t2("downloads.viaDebrid", { provider: job2.options.debrid }) : null;
+    const meta = [via, formatLabel(shownFormat(job2, release)), `${release.provider} ${release.version || ""}`.trim(), job2.root].filter(Boolean).join(" \xB7 ");
     const problem = job2.error && explainError(job2.error, Boolean(release.parts));
     // The files' own title id differs from the game chosen: said before anything else but an error.
     const mismatch = job2.titleMismatch ? t2("downloads.titleMismatch", { found: job2.titleMismatch, expected: job2.titleId }) : "";
-    const note = problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || job2.streamed ? job2.message || "" : "");
+    // What the debrid service did (download-queue.js debridNote): asked right now, or why the host's
+    // own link is used; shown while nothing more pressing (an error, a wrong title) takes the line.
+    const debrid = job2.debridNote?.kind ? t2(`downloads.debrid.${job2.debridNote.kind}`, { provider: job2.debridNote.provider, reason: job2.debridNote.reason || "", percent: formatPercent2(Math.round((job2.debridNote.progress || 0) * 100)) }) : "";
+    // A job waiting for the browser after the service passed on it says why the service did, ahead of
+    // the browser wording the state already carries: that is the line the player wants to read then.
+    const fallback = debrid && !["asking", "progress"].includes(job2.debridNote.kind);
+    const note = state === "awaiting-browser" && fallback ? debrid : problem ? problem.action ? t2("downloads.problem", { title: problem.title, action: problem.action }) : problem.title : mismatch || (state === "downloaded" ? job2.message || t2("downloads.installHint") : state === "extracted" || job2.streamed ? job2.message || "" : debrid);
     const cdn = isStoreCdn(release.provider);
     const busy = BUSY.includes(state);
     return /* @__PURE__ */ (0, jsxs)(
