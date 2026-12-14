@@ -34,7 +34,7 @@ JSValue poll(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return out;
 }
 
-JSValue stop(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+JSValue stop(JSContext*, JSValueConst, int, JSValueConst*) {
   remote::stop();
   return JS_UNDEFINED;
 }
