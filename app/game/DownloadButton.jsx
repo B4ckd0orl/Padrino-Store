@@ -5,6 +5,7 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { STALE_PARTIAL, cause, explainError } from '../downloads/errors.js';
 import { WAITING, shownState } from '../downloads/labels.js';
+import { nextLinks } from '../downloads/pasted-links.js';
 import { Choice, TextAction } from './Choice.jsx';
 import { DISABLED, DownloadLabel, statusLine } from './DownloadLabel.jsx';
 import { MoreOptions, ProblemNote } from './DownloadProblem.jsx';
@@ -89,6 +90,15 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       else if (status === "idle") startNew();
       else download.advance();
     };
+    // The picker's game + add-ons press: every source the press picked, the PKG question asked
+    // once for the whole batch when it is still open, then queued in order — the game first,
+    // its add-ons behind it (sources.js batchReleases).
+    const startAll = (indices) => {
+      const mode = pkgMode();
+      const pkg = (index) => Platform.OS === "ps5" && ["pkg", "fpkg"].includes(String(releases[index]?.format || "").toLowerCase()) && !releases[index]?.parts;
+      if (indices.some(pkg) && mode === "ask") onRequestDialog({ kind: "stream", game, release: releases[indices[0]], submit: (choice) => download.enqueueMany(indices.map((index) => releases[index]), choice) });
+      else download.enqueueMany(indices.map((index) => releases[index]), mode === "app" ? "here" : mode === "console" ? "console" : void 0);
+    };
     const { openEdition, focusLater, push } = useNavActions();
     const editions = editionsOf(game);
     const advance = () => {
@@ -122,7 +132,8 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const requestFile = () => onRequestDialog({
       title: step ? t2("download.partFileLink", step) : t2("download.fileLink"),
       detail: t2("download.fileLinkDetail"),
-      submit: (url) => downloadQueue().continueWithURL(job2.id, url)
+      initial: job2?.linkPool?.[0] ?? "https://",
+      submit: (links) => downloadQueue().continueWithLinks(job2.id, nextLinks(job2.linkPool, links))
     });
     const written = (job2?.parts?.[job2.partIndex]?.written ?? job2?.written) > 0;
     const recoverable = ["paused", "failed", "stale"].includes(status) || browser;
@@ -149,6 +160,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       releases,
       selected,
       submit: pick2,
+      submitAll: startAll,
       from,
       editions,
       current: game.id,

@@ -1,15 +1,13 @@
-// reconstructed from the esbuild bundle in eboot.bin
-
-// Loaded for its side effects: the catalogue's synonyms and hidden games are applied by this
-// module's run, and searching without it would match the raw entries.
-import '../state/catalog.js';
+// The search screen's own list: the catalog's games, minus the ones curation hides, matched the way
+// Browse's filters match them (state/query.js). One folding, one set of words, one haystack for
+// both, so a phrase finds the same games in the results as in the facet counts beside them.
 import { games } from '../data/catalog.js';
+import { isHidden } from '../state/catalog.js';
+import { matchesQuery, queryWords } from '../state/query.js';
 
-  var fold = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  var haystacks = games.map((game) => fold(`${game.title} ${game.developer} ${game.publisher}`));
-  function searchGames(query) {
-    const needle = fold(query.trim());
-    return needle ? games.filter((_, i) => haystacks[i].includes(needle)) : games;
-  }
+function searchGames(query) {
+  const words = queryWords(query);
+  return games.filter((game) => !isHidden(game) && matchesQuery(game, words));
+}
 
 export { searchGames };

@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/core.js';
 import { isRecord, readJSON } from './read-json.js';
+import { forgetHaystack } from './query.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var API = "https://prosperostore.net/api/v1";
@@ -198,6 +199,9 @@ import { FileSystem, Http } from '@ps5-react/core';
         source_repo: https(app.source_repo)
       });
       entry2.hasDownloads = INSTALLABLE.has(format);
+      // The description is part of what the app is searched by (state/query.js), which was built
+      // without it while the file had not been read.
+      forgetHaystack(entry2);
       return entry2;
     }).finally(() => loading.delete(entry2.id));
     loading.set(entry2.id, pending);

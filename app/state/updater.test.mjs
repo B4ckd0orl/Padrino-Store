@@ -11,9 +11,15 @@ const PUBLISHED = 665845760; // the size the release publishes for PadrinoStore.
 
 // In-memory stand-in for the host filesystem: just the calls createUpdater makes, plus a list
 // of every rename so a test can prove which moves happened (and which never did).
-function fakeFs({oldImageSize = 655360000} = {}) {
+function fakeFs({oldImageSize = 655360000, folder = false} = {}) {
   const files = new Map([[IMAGE, {size: oldImageSize, modified: 1111}]]);
   const dirs = new Set(['/data', WORK]);
+  // A folder install swaps loose files instead of an image: seed the install dir with the
+  // version that is running now, so the swap has something to move into workDir/previous.
+  if (folder) {
+    dirs.add('/app');
+    files.set('/app/PadrinoStore.exfat', {size: oldImageSize, modified: 1111});
+  }
   const renames = [];
   return {
     files,
@@ -69,8 +75,8 @@ function releaseWith({withImageAsset = true} = {}) {
   return {tag_name: 'v1.47', body: '- UPDATE DE EMERGENCIA', assets};
 }
 
-function harness({release = releaseWith(), extractedSize} = {}) {
-  const fs = fakeFs();
+function harness({release = releaseWith(), extractedSize, image = IMAGE, folder = false} = {}) {
+  const fs = fakeFs({folder});
   const published = release.assets.find((item) => item.name === 'PadrinoStore.exfat')?.size ?? 700000256;
   const downloads = {
     queued: [],
@@ -95,7 +101,7 @@ function harness({release = releaseWith(), extractedSize} = {}) {
     feed: 'https://example/feed',
     asset: 'update.zip',
     installDir: '/app',
-    image: IMAGE,
+    image,
     workDir: WORK,
     marker: MARKER,
   });
@@ -140,4 +146,38 @@ test('a release that publishes no image keeps the old behaviour and installs any
   const result = await updater.install(update);
   assert.deepEqual(result, {relaunch: false});
   assert.equal(fs.files.get(IMAGE).size, 700000256);
+});
+
+// A folder install (image: null) swaps loose files. The replaced version is parked in
+// workDir/previous by a quick update and stays there after tidy(); a clean one removes it.
+test('a quick folder update keeps the replaced version in workDir/previous', async () => {
+  const {updater, fs} = harness({image: null, folder: true});
+  const update = await updater.check();
+  const result = await updater.install(update, undefined, 'quick');
+  assert.deepEqual(result, {relaunch: true});
+  assert.deepEqual(fs.renames, [
+    ['/app/PadrinoStore.exfat', `${WORK}/previous/PadrinoStore.exfat`],
+    [`${WORK}/1.47/PadrinoStore.exfat`, '/app/PadrinoStore.exfat'],
+  ]);
+  assert.equal(fs.files.get('/app/PadrinoStore.exfat').modified, 3333, 'the new version runs');
+  assert.equal(fs.files.get(`${WORK}/previous/PadrinoStore.exfat`).modified, 1111, 'the old one is the rollback copy');
+});
+
+test('a clean folder update removes the rollback copy after the swap', async () => {
+  const {updater, fs} = harness({image: null, folder: true});
+  const update = await updater.check();
+  const result = await updater.install(update, undefined, 'clean');
+  assert.deepEqual(result, {relaunch: true});
+  assert.equal(fs.files.get('/app/PadrinoStore.exfat').modified, 3333, 'the new version runs');
+  assert.equal(fs.files.has(`${WORK}/previous/PadrinoStore.exfat`), false, 'no previous folder is left behind');
+});
+
+test('a second quick update replaces the stale rollback copy instead of mixing versions', async () => {
+  const {updater, fs} = harness({image: null, folder: true});
+  const update = await updater.check();
+  await updater.install(update, undefined, 'quick');
+  const result = await updater.install(update, undefined, 'quick');
+  assert.deepEqual(result, {relaunch: true});
+  assert.equal(fs.files.get('/app/PadrinoStore.exfat').modified, 3333, 'the new version runs');
+  assert.equal(fs.files.get(`${WORK}/previous/PadrinoStore.exfat`).modified, 3333, 'previous holds the version just replaced, not a mix');
 });

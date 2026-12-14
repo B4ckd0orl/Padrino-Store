@@ -97,13 +97,13 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
     }, []);
     return update;
   }
-  async function installUpdate(update, onProgress) {
+  async function installUpdate(update, onProgress, mode) {
     try {
       await downloadQueue().yieldArchives?.();
     } catch (error2) {
       console.log(`[update] queue not yielded: ${error2.message}`);
     }
-    return (await instance2()).install(update, onProgress);
+    return (await instance2()).install(update, onProgress, mode);
   }
   function useFolderInstall() {
     const [folder, setFolder] = (0, useState)(false);

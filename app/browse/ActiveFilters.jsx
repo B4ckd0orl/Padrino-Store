@@ -25,6 +25,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     const chips = [
       query && { label: t2("filters.queryChip", { query }), remove: () => setQuery("") },
       filters.wishlist && { label: t2("filters.favorites"), remove: () => setFilters({ ...filters, wishlist: false }) },
+      filters.hideInstalled && { label: t2("filters.hideInstalled"), remove: () => setFilters({ ...filters, hideInstalled: false }) },
       ...FACETS.flatMap(({ key }) => filters[key].map((value) => ({ label: facetLabel(key, value), remove: () => toggleFilter(key, value) })))
     ].filter(Boolean);
     if (!chips.length) return null;

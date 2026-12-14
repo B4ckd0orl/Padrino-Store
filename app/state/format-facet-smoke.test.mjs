@@ -25,7 +25,7 @@ test('la facet format existe, es OR y va tras provider', () => {
   assert.equal(FACETS.find((facet) => facet.key === 'format').any, true);
 });
 
-test('sus opciones y etiquetas resuelven en los 19 idiomas', () => {
+test('sus opciones y etiquetas resuelven en los 28 idiomas', () => {
   const facet = FACETS.find((item) => item.key === 'format');
   const values = facet.options.map((option) => option.value);
   assert.deepEqual(values, ['pkg', 'exfat', 'ffpfs', 'archive', 'unknown']);

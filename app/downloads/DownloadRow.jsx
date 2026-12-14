@@ -45,15 +45,17 @@ import { Text, View } from '@ps5-react/core';
     if (state === "downloaded") return { icon: "circleCheck", label: "downloads.action.install", onPress: () => run("register") };
     return { icon: "chevronRight", label: "downloads.action.gamePage", onPress: openGame, page: true };
   }
-  // The row's three buttons, by the key the D-pad moves to. A row outside the catalog, or one whose
-  // primary already opens the game page, has no info button.
-  var keyFor = (id, kind) => kind === "info" ? `downloads-info:${id}` : kind === "delete" ? `downloads-cancel:${id}` : primaryKey(id);
+  // The row's buttons, by the key the D-pad moves to. A row outside the catalog, or one whose
+  // primary already opens the game page, has no info button; the replace-link button shows on a
+  // failed download (its link may have expired in the queue) and folds into the primary key else.
+  var keyFor = (id, kind) => kind === "info" ? `downloads-info:${id}` : kind === "delete" ? `downloads-cancel:${id}` : kind === "replace" ? `downloads-replace:${id}` : primaryKey(id);
   var infoShown = (job2) => Boolean(getGame(job2.gameId)) && !primary(job2).page;
+  var replaceShown = (job2) => job2.state === "failed";
   // Where Up or Down lands in a neighbouring row, by the button it leaves from: the same button, or the
   // primary one where that row has no info button. Plain keys, so a row redraws only when they change:
   // the jobs themselves are new objects on every progress update.
-  var linksOf = (job2) => ({ info: keyFor(job2.id, infoShown(job2) ? "info" : "primary"), primary: primaryKey(job2.id), delete: keyFor(job2.id, "delete") });
-  var sameLinks = (a, b) => a === b || Boolean(a && b) && a.info === b.info && a.primary === b.primary && a.delete === b.delete;
+  var linksOf = (job2) => ({ info: keyFor(job2.id, infoShown(job2) ? "info" : "primary"), primary: primaryKey(job2.id), replace: keyFor(job2.id, replaceShown(job2) ? "replace" : "primary"), delete: keyFor(job2.id, "delete") });
+  var sameLinks = (a, b) => a === b || Boolean(a && b) && a.info === b.info && a.primary === b.primary && a.replace === b.replace && a.delete === b.delete;
   function DeleteButton({ id, action, run, onBlur, vertical }) {
     const [armed, setArmed] = (0, useState)(false);
     (0, useEffect)(() => {
@@ -171,6 +173,17 @@ import { Text, View } from '@ps5-react/core';
                   onPress: main.onPress
                 }
               ),
+              replaceShown(job2) ? /* @__PURE__ */ (0, jsx)(
+                Button2,
+                {
+                  variant: "secondary",
+                  icon: "external",
+                  label: t2("downloads.action.replaceLink"),
+                  focusKey: `downloads-replace:${job2.id}`,
+                  ...vertical("replace"),
+                  onPress: () => run(job2, "replaceLink")
+                }
+              ) : null,
               /* @__PURE__ */ (0, jsx)(
                 DeleteButton,
                 {

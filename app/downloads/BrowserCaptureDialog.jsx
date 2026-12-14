@@ -3,6 +3,7 @@
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { URLDialog } from './URLDialog.jsx';
+import { nextLinks } from './pasted-links.js';
 import { useT } from '../i18n/index.js';
 import { downloadQueue } from '../state/downloads.js';
 import { webURL } from '../state/download-sources.js';
@@ -30,7 +31,8 @@ import { FocusScope, Text, View, motion } from '@ps5-react/core';
         {
           title: t2("download.fileLink"),
           detail: [host && t2("download.fileLinkHostDetail", { host }), job2.captureError || t2("download.fileLinkDetail")].filter(Boolean).join(" "),
-          submit: (url) => downloadQueue().continueWithURL(job2.id, url),
+          initial: job2.linkPool?.[0] ?? "https://",
+          submit: (links) => downloadQueue().continueWithLinks(job2.id, nextLinks(job2.linkPool, links)),
           onClose: close
         }
       );

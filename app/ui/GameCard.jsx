@@ -5,7 +5,7 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { prefetchWhenSettled } from '../game/art.js';
 import { focusEnd, focusStart, latin, useLocale, useT } from '../i18n/index.js';
-import { genreLabel, onCdn } from '../state/catalog.js';
+import { genreLabel, isInstalledGame, onCdn } from '../state/catalog.js';
 import { formatSize } from '../state/size.js';
 import { useStoreActions, useStoreState, useWishlist } from '../state/store.jsx';
 import { CardFocus } from './CardFocus.jsx';
@@ -34,6 +34,18 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
       if (!game) return false;
       toggleWish(game.id);
       return true;
+    };
+  }
+  // A row outside GameCard — Browse's list view — registers itself exactly as GameCard's own focus
+  // handlers do: square favorites the game under the cursor, the light bar follows it, and the
+  // returned cleanup runs on blur or unmount. The row keeps it and calls it once.
+  function trackCard(game, key) {
+    const card = { game, key };
+    focusedCard = card;
+    lightGame(key, game);
+    return () => {
+      if (focusedCard === card) focusedCard = null;
+      unlight(key);
     };
   }
   function WishBadge({ id }) {
@@ -105,6 +117,10 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
             game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: "ZSTD" }) }) : null,
             // A game the store has no file for yet: marked on the card so the press explains itself.
             game.comingSoon ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: game.zstd ? 44 : 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: t2("game.comingSoon") }) }) : null,
+            // The console already holds it (state/installed.js): a mint badge at the cover's lower
+            // corner, clear of the heart at the upper right. The queue drops the installed cache on
+            // every install, and the card reads it fresh whenever focus or a screen brings it back.
+            isInstalledGame(game) ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, bottom: 12, borderRadius: 4, backgroundColor: colors.ok, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentInk, lineHeight: 20 }, children: t2("game.installed") }) }) : null,
             onCdn(game) ? /* @__PURE__ */ (0, jsx)(CdnMark, {}) : null,
             /* @__PURE__ */ (0, jsx)(CardFocus, { focused, width, height: box.height, platforms: game.platforms })
           ]
@@ -181,4 +197,4 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
     );
   }
 
-export { DETAILED_CAPTION, GameCard, useFavoriteAction };
+export { DETAILED_CAPTION, GameCard, trackCard, useFavoriteAction };

@@ -1,5 +1,7 @@
 // reconstructed from the esbuild bundle in eboot.bin
-// MODIFIED: Italian, traditional Chinese, European Portuguese, Dutch, Polish.
+// MODIFIED: Italian, traditional Chinese, European Portuguese, Dutch, Polish;
+// the 4.9 batch (Turkish, Greek, Czech, Hungarian, Romanian, Swedish,
+// Norwegian, Danish, Vietnamese) and nb/nn matching for Norwegian.
 
 
   var NBSP = "\xA0";
@@ -200,6 +202,96 @@
       months: ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"],
       list: [", ", " i ", " i "]
     },
+    {
+      code: "tr",
+      name: "Türkçe",
+      group: ".",
+      decimal: ",",
+      percent: "%{n}",
+      date: "{d} {MMM} {y}",
+      months: ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"],
+      list: [", ", " ve ", " ve "]
+    },
+    {
+      code: "el",
+      name: "Ελληνικά",
+      group: ".",
+      decimal: ",",
+      percent: "{n}%",
+      date: "{d} {MMM} {y}",
+      months: ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"],
+      list: [", ", " και ", " και "]
+    },
+    {
+      code: "cs",
+      name: "Čeština",
+      group: "\xA0",
+      decimal: ",",
+      percent: "{n}\xA0%",
+      date: "{d}. {MMM} {y}",
+      months: ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"],
+      list: [", ", " a ", " a "]
+    },
+    {
+      code: "hu",
+      name: "Magyar",
+      group: "\xA0",
+      decimal: ",",
+      percent: "{n}%",
+      date: "{y}. {MMM} {d}.",
+      months: ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."],
+      list: [", ", " és ", " és "]
+    },
+    {
+      code: "ro",
+      name: "Română",
+      group: ".",
+      decimal: ",",
+      percent: "{n}\xA0%",
+      date: "{d} {MMM} {y}",
+      months: ["ian.", "feb.", "mar.", "apr.", "mai", "iun.", "iul.", "aug.", "sept.", "oct.", "nov.", "dec."],
+      list: [", ", " și ", " și "]
+    },
+    {
+      code: "sv",
+      name: "Svenska",
+      group: "\xA0",
+      decimal: ",",
+      percent: "{n}\xA0%",
+      date: "{d} {MMM} {y}",
+      months: ["jan.", "feb.", "mars", "apr.", "maj", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "dec."],
+      list: [", ", " och ", " och "]
+    },
+    {
+      code: "no",
+      name: "Norsk",
+      group: "\xA0",
+      decimal: ",",
+      percent: "{n}\xA0%",
+      date: "{d}. {MMM} {y}",
+      months: ["jan.", "feb.", "mars", "apr.", "mai", "juni", "juli", "aug.", "sep.", "okt.", "nov.", "des."],
+      list: [", ", " og ", " og "]
+    },
+    {
+      code: "da",
+      name: "Dansk",
+      group: ".",
+      decimal: ",",
+      percent: "{n}\xA0%",
+      date: "{d}. {MMM} {y}",
+      months: ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."],
+      list: [", ", " og ", " og "]
+    },
+    {
+      code: "vi",
+      name: "Tiếng Việt",
+      group: ".",
+      decimal: ",",
+      percent: "{n}%",
+      date: "{d} {MMM}, {y}",
+      months: ["thg 1", "thg 2", "thg 3", "thg 4", "thg 5", "thg 6", "thg 7", "thg 8", "thg 9", "thg 10", "thg 11", "thg 12"],
+      list: [", ", ", ", " và "]
+    },
   ];
   var byCode = new Map(LOCALES.map((locale2) => [locale2.code, locale2]));
   var localeData = (code) => byCode.get(code) ?? byCode.get(SOURCE_LOCALE);
@@ -209,6 +301,8 @@
     const [language, ...rest2] = tag.replace(/_/g, "-").split("-");
     const exact = LOCALES.find((locale2) => locale2.code.toLowerCase() === tag.toLowerCase().replace(/_/g, "-"));
     if (exact) return exact.code;
+    // Norwegian consoles report nb/nn (bokmål/nynorsk); the store ships one entry, "no".
+    if (language.toLowerCase() === "nb" || language.toLowerCase() === "nn") return "no";
     if (language.toLowerCase() === "zh") return rest2.some((part) => /^(hant|tw|hk|mo)$/i.test(part)) && !rest2.some((part) => /^hans$/i.test(part)) ? "zh-Hant" : "zh-Hans";
     return LOCALES.find((locale2) => locale2.code.split("-")[0] === language.toLowerCase())?.code ?? null;
   }

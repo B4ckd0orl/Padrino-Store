@@ -294,6 +294,14 @@ export const Power = {
    * @param {boolean} enabled
    */
   keepAwake: enabled => host().power.keepAwake(Boolean(enabled)),
+
+  /**
+   * Asks the system to turn the console off now (ABI v23), for work that ends with nobody at the
+   * controller. The desktop declines and returns false; on the PS5 the result is the system's own
+   * answer, logged by the host.
+   * @returns {boolean} whether the host passed the request on
+   */
+  requestOff: () => host().power.requestOff(),
 };
 
 export const Display = {
@@ -617,6 +625,45 @@ export const LocalNetwork = Object.freeze({
     } finally {
       if (signal) signal.removeEventListener('abort', abort);
     }
+  },
+});
+
+/**
+ * The phone's control server: the page a player opens on the phone from the URL the console shows
+ * lists the app's queue and commands it over HTTP on the local network (remote.hpp). The server
+ * listens on every interface, and only a path carrying its token is ever answered.
+ */
+export const Remote = Object.freeze({
+  /**
+   * Starts the server. `url` is the page for the phone — empty when the console has no address on
+   * its network — and `token` the 64 hex digits its path carries.
+   * @returns {{url: string, token: string}} frozen; a second start answers with what the first bound
+   * @throws when the port cannot be listened on
+   */
+  start() {
+    const served = host().remote.start();
+    return Object.freeze({url: served.url, token: served.token});
+  },
+  /**
+   * The JSON the page shows as state, at most 64 KiB: what a page receives is the last publish.
+   * @param {string} body
+   */
+  publish(body) {
+    host().remote.publish(String(body));
+  },
+  /**
+   * What the page did since the last call: `{type: 'open'}` when it was loaded, `{type: 'close'}`
+   * when it left (or went quiet for 45 seconds), `{type: 'action', body}` for anything it posted —
+   * `body` is the request's own JSON, as the page wrote it.
+   * @returns {ReadonlyArray<{type: string, body?: string}>} frozen
+   * @throws when an event is not the JSON the host promises
+   */
+  poll() {
+    return Object.freeze(host().remote.poll().map(event => Object.freeze(JSON.parse(event))));
+  },
+  /** Closes the server and every connection it holds. */
+  stop() {
+    host().remote.stop();
   },
 });
 

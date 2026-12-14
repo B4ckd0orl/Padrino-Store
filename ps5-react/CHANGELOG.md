@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — the phone's page
+
+- Add `Remote` (ABI v24, `remote.start`, `remote.publish`, `remote.poll`, `remote.stop`): a small
+  HTTP server for a phone on the same network, whose page lists the app's queue and commands it.
+  The path carries a 256-bit token — anything else is 404, so probing the port learns nothing — and
+  the app publishes the state the page shows (the last publish wins, at most 64 KiB) and reads what
+  the page did: `open`, `close` (45 seconds of quiet counts as leaving) and `action` with the body
+  as the page wrote it. The host serves the page itself, so an app ships its own texts in its state.
+  One server per process; the desktop runs the same one. Not yet validated on hardware.
+
+## Unreleased — turning the console off
+
+- Add `Power.requestOff()` (ABI v23, `power.requestOff`): asks the system to turn the console off
+  now and returns whether the host passed the request on — `sceSystemServiceRequestPowerOff` from
+  `libSceSystemService` on the PS5 (logged), a decline on the desktop. For apps whose work ends with
+  nobody at the controller, such as a download queue finishing overnight. Not yet validated on
+  hardware.
+
 ## Unreleased — a program of the app's own
 
 - Add `Payloads.send({program, request})` (ABI v22, `payloads.send`): hands a program to the payload

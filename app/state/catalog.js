@@ -3,6 +3,7 @@
 import { features, games, twins } from '../data/catalog.js';
 import { HIDDEN } from '../data/curate.js';
 import { ratings } from '../data/ratings.js';
+import { hltb } from '../data/hltb.js';
 import { formats as formatIndex } from '../data/formats.js';
 import { formatDate2, formatNumber2, t } from '../i18n/core.js';
 import { applyUpdate, loadUpdate } from './catalog-update.js';
@@ -11,7 +12,9 @@ import { formatsOf } from './formats.js';
 import { createPageCache } from './page-cache.js';
 import { createReleaseCache } from './release-cache.js';
 import { getHomebrew, homebrewApps, relatedHomebrew } from './homebrew.js';
+import { installedIds } from './installed.js';
 import { pausedFilter } from './paused-hosts.js';
+import { matchesQuery, queryWords, warmSearchIndex } from './query.js';
 import { FileSystem, Image } from '@ps5-react/core';
 
   var COVER_WIDTH = 440;
@@ -169,6 +172,14 @@ import { FileSystem, Image } from '@ps5-react/core';
     const rated = (editionsByWork.get(game.work) ?? []).filter((edition2) => edition2.ratingCount).sort((a, b) => b.ratingCount - a.ratingCount)[0];
     if (rated) [game.stars, game.ratingCount] = [rated.stars, rated.ratingCount];
   }
+  // HowLongToBeat's estimate of a game's length (data/hltb.js: [main, 100%, votes] in seconds)
+  // joins the entry the same way, so the game page's facts row and the drawer's play-time filter
+  // read one value. A game HowLongToBeat has no estimate for keeps none: the filter counts it as
+  // "unknown" and the facts row leaves it out.
+  for (const game of entries) {
+    const estimate = hltb[game.id];
+    if (estimate) game.playtime = estimate;
+  }
   var listed = new Set(games);
   for (const game of entries) game.platforms = [...new Set(editionsOf(game).map((edition2) => edition2.platform))].sort();
   // When a game reached the catalog ("added", which the importers write from 2026-10-21 on): its own date
@@ -187,12 +198,23 @@ import { FileSystem, Image } from '@ps5-react/core';
     if (!game || listed.has(game)) return id;
     return editionsOf(game).find((edition2) => listed.has(edition2) && edition2.platform === game.platform)?.id ?? id;
   }
+  // A game the console already holds (state/installed.js): its own title id (the entry's getter
+  // returns the id itself) or any edition's, so installing a game's PS5 edition marks its PS4
+  // entry too. A homebrew app has no editions, only its real title id behind the "hb-" one.
+  var isInstalledGame = (game) => {
+    const set = installedIds();
+    return set.size > 0 && (set.has(game.titleId) || (game.work != null && editionsOf(game).some((edition2) => set.has(edition2.titleId))));
+  };
   // Downloads art to the disk cache ahead of the screens that show it. The homebrew icons go first: the
   // Homebrew page shows about twenty at once, from a host that answers in about 400 ms. One call: the
   // engine keeps a single warm list, which each call replaces.
   function warmCovers() {
     const icons = homebrewApps().map((app) => app.art.cover).filter(Boolean);
     Image.warm([...icons, ...sortGames(games, "relevance").filter((game) => game.art.cover).map((game) => game.art.cover)]);
+    // A game is matched against a haystack built the first time it is matched (state/query.js), which
+    // reads its page for the description: build them here, a lot at a time, so the first search does
+    // not pay for the whole catalog in one frame. The hidden ones are never searched, so never built.
+    warmSearchIndex([...games.filter((game) => !isHidden(game)), ...homebrewApps()]);
   }
   // A game's store rating weighed by how many rated it: the average pulled toward RATING_PRIOR stars by
   // RATING_WEIGHT imagined ratings, so 4.9 stars from 40 people ranks under 4.8 from 70 000. 0 when unrated.
@@ -210,7 +232,10 @@ import { FileSystem, Image } from '@ps5-react/core';
     // The store's rating first (ratingScore), the Metacritic score for the games the store doesn't rate.
     { id: "rating", compare: (a, b) => ratingScore(b) - ratingScore(a) || (b.metacritic ?? 0) - (a.metacritic ?? 0) },
     { id: "size", compare: (a, b) => (b.sizeGb ?? 0) - (a.sizeGb ?? 0) },
-    { id: "title", compare: (a, b) => a.title.localeCompare(b.title) }
+    { id: "title", compare: (a, b) => a.title.localeCompare(b.title) },
+    // Installed titles first, the catalog's own order behind them (the sort is stable), pairing
+    // with the drawer's hide-installed filter: the same games, brought to the front instead.
+    { id: "installed", compare: (a, b) => Number(isInstalledGame(b)) - Number(isInstalledGame(a)) }
   ];
   var sortLabel = (id) => t(`sort.${id}`);
   var sortGames = (list, id) => [...list].sort(SORTS.find((sort) => sort.id === id).compare);
@@ -268,6 +293,21 @@ import { FileSystem, Image } from '@ps5-react/core';
     { value: "current", label: "filters.release.current", test: (year) => year >= 2020 && year <= 2023 },
     { value: "older", label: "filters.release.older", test: (year) => year < 2020 }
   ];
+  // HowLongToBeat's own groups for the main story, in seconds (data/hltb.js): the four the
+  // drawer's play-time facet offers, which every game with an estimate lands in exactly one of.
+  var TIME_GROUPS = [
+    { value: "short", test: (seconds) => seconds < 10 * 3600 },
+    { value: "medium", test: (seconds) => seconds >= 10 * 3600 && seconds < 30 * 3600 },
+    { value: "long", test: (seconds) => seconds >= 30 * 3600 && seconds < 60 * 3600 },
+    { value: "huge", test: (seconds) => seconds >= 60 * 3600 }
+  ];
+  // The region a game or any of its editions carries (2.910 entries name one): the first the
+  // group names, computed once for the whole catalog. A game the catalog never recorded — or one
+  // named outside these six codes — falls in the facet's "unknown" option, so every game lands
+  // in a group.
+  var REGION_CODES = ["EUR", "USA", "JPN", "ASIA", "HK", "KOR"];
+  var regions = new Map(entries.map((game) => [game, editionsOf(game).map((edition2) => edition2.region).find(Boolean) ?? ""]));
+  var regionOf = (game) => regions.get(game) ?? "";
   var FACETS = [
     {
       key: "platform",
@@ -302,6 +342,39 @@ import { FileSystem, Image } from '@ps5-react/core';
       any: true,
       options: SIZES,
       has: (game, value) => game.sizeGb != null && SIZES.find((size) => size.value === value).test(game.sizeGb)
+    },
+    // The region the sources ship for (the codes themselves, like the formats' names): a game or
+    // an edition's own, or "unknown" where the catalog says nothing the six codes know.
+    {
+      key: "region",
+      any: true,
+      options: [
+        { value: "EUR", name: "EUR" },
+        { value: "USA", name: "USA" },
+        { value: "JPN", name: "JPN" },
+        { value: "ASIA", name: "ASIA" },
+        { value: "HK", name: "HK" },
+        { value: "KOR", name: "KOR" },
+        { value: "unknown", label: "filters.region.unknown" }
+      ],
+      has: (game, value) => value === "unknown" ? !REGION_CODES.includes(regionOf(game)) : regionOf(game) === value
+    },
+    // HowLongToBeat's estimate of the main story's length (data/hltb.js): the four groups above,
+    // and "unknown" for the games the site has no estimate for, so every game is in exactly one.
+    {
+      key: "time",
+      any: true,
+      options: [
+        { value: "short", label: "filters.time.short" },
+        { value: "medium", label: "filters.time.medium" },
+        { value: "long", label: "filters.time.long" },
+        { value: "huge", label: "filters.time.huge" },
+        { value: "unknown", label: "filters.time.unknown" }
+      ],
+      has: (game, value) => {
+        const seconds = game.playtime?.[0] ?? 0;
+        return value === "unknown" ? seconds <= 0 : seconds > 0 && TIME_GROUPS.find((group) => group.value === value).test(seconds);
+      }
     },
     { key: "provider", any: true, options: hosts, has: (game, value) => game.providers?.includes(value) },
     // Games the community ZSTD catalog serves (their rows carry source "zstd-catalog"): one option,
@@ -343,15 +416,15 @@ import { FileSystem, Image } from '@ps5-react/core';
   };
   var genreLabel = (genre) => optionLabel({ label: `genre.${slug(genre)}`, name: genre });
   var featureLabel = (feature) => optionLabel({ label: `feature.${slug(feature)}`, name: feature });
-  var NO_FILTERS = { ...Object.fromEntries(FACETS.map((facet) => [facet.key, []])), wishlist: false };
-  var activeCount = (filters) => FACETS.reduce((sum, facet) => sum + filters[facet.key].length, Number(filters.wishlist));
+  var NO_FILTERS = { ...Object.fromEntries(FACETS.map((facet) => [facet.key, []])), wishlist: false, hideInstalled: false };
+  var activeCount = (filters) => FACETS.reduce((sum, facet) => sum + filters[facet.key].length, Number(filters.wishlist) + Number(Boolean(filters.hideInstalled)));
   var toggleValue = (list, value) => list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
   var passes = (game, facet, picked) => !picked.length || (facet.any ? picked.some((value) => facet.has(game, value)) : picked.every((value) => facet.has(game, value)));
   function matching({ filters, query, wishlist }) {
-    const q = query.trim().toLowerCase();
+    const words = queryWords(query);
     // Favorites can hold homebrew apps too; every other list is the game catalog's.
     const pool = filters.wishlist ? [...games, ...homebrewApps()] : games;
-    return pool.filter((game) => !isHidden(game) && (!q || `${game.title} ${game.developer} ${game.publisher}`.toLowerCase().includes(q)) && FACETS.every((facet) => passes(game, facet, filters[facet.key])) && (!filters.wishlist || wishlist.includes(game.id)));
+    return pool.filter((game) => !isHidden(game) && matchesQuery(game, words) && (!filters.hideInstalled || !isInstalledGame(game)) && FACETS.every((facet) => passes(game, facet, filters[facet.key])) && (!filters.wishlist || wishlist.includes(game.id)));
   }
   var filterGames = (state) => matching(state);
   // Number each facet and corresponding games, but don't re-filter the catalog for every possibility.
@@ -359,13 +432,16 @@ import { FileSystem, Image } from '@ps5-react/core';
     const counts = Object.fromEntries(FACETS.map((facet) => [
       facet.key, Object.fromEntries(facet.options.map(({ value }) => [value, 0]))
     ]));
-    const q = query.trim().toLowerCase();
+    const words = queryWords(query);
     const favorites = filters.wishlist ? new Set(wishlist) : null;
     const pool = favorites ? [...games, ...homebrewApps()] : games;
     let total = 0;
     for (const game of pool) {
       if (isHidden(game)) continue;
-      if (q && !`${game.title} ${game.developer} ${game.publisher}`.toLowerCase().includes(q)) continue;
+      // Like the favorites flag, hide-installed is a filter over the whole list: the games it
+      // takes out count in neither the total nor any facet beside it.
+      if (filters.hideInstalled && isInstalledGame(game)) continue;
+      if (!matchesQuery(game, words)) continue;
       if (favorites && !favorites.has(game.id)) continue;
       // A failed OR facet can be ignored for its own counts; an AND facet cannot.
       let failed = -1;
@@ -401,4 +477,4 @@ import { FileSystem, Image } from '@ps5-react/core';
     return formatNumber2(n);
   }
 
-export { CDN_HOST, FACETS, NO_FILTERS, SORTS, TOP_RATED_MIN, activeCount, addedAt, editionsOf, facetLabel, facetSummary, facetTitle, featureLabel, filterGames, formatCount, formatDate3, fromArchive, genreLabel, genres, getGame, isHidden, listedId, mergeZstdNow, onCdn, optionLabel, ratingScore, relatedGames, showcase, sortGames, sortLabel, summaryOf, toggleValue, warmCovers };
+export { CDN_HOST, FACETS, NO_FILTERS, SORTS, TOP_RATED_MIN, activeCount, addedAt, editionsOf, facetLabel, facetSummary, facetTitle, featureLabel, filterGames, formatCount, formatDate3, fromArchive, genreLabel, genres, getGame, isHidden, isInstalledGame, listedId, mergeZstdNow, onCdn, optionLabel, ratingScore, regionOf, relatedGames, showcase, sortGames, sortLabel, summaryOf, toggleValue, warmCovers };

@@ -194,5 +194,40 @@ import { formatBytes } from '../state/size.js';
     }
     return sections.filter((section) => section.items.length);
   }
+  // The one press that queues the game and its add-ons together (the picker's game + add-ons
+  // button): the game's own source first — the picked one when the pick sits on the game, the
+  // recommended one when it sits on an add-on — then one source per add-on, so an add-on waits
+  // behind the game it needs. Labels a host writes into its own name ("DLC - AkiraBox",
+  // "DLC - VikingFile") collapse to one add-on, so the same content is not queued twice. Nothing
+  // unavailable goes in; an empty list means there is no add-on to press this for.
+  function batchReleases(releases, selected) {
+    const game = [];
+    const addons = /* @__PURE__ */ new Map();
+    releases.forEach((release, index) => {
+      if (release.unavailableReason) return;
+      if (isDlc(release)) {
+        const key = String(release.label || "").replace(/\s+-\s+.*$/, "").trim().toLowerCase();
+        const list = addons.get(key) ?? [];
+        list.push({ release, index });
+        addons.set(key, list);
+      } else {
+        game.push({ release, index });
+      }
+    });
+    if (!game.length || !addons.size) return [];
+    const picked = releases[selected];
+    const base = picked && !isDlc(picked) && !picked.unavailableReason ? selected : game[preferredRelease(game.map((item) => item.release))].index;
+    // Two groups can still name the same file: a row queued once, its URL never queued twice.
+    const seen = new Set([releases[base]?.url]);
+    const rest = [...addons.values()]
+      .map((list) => list[preferredRelease(list.map((item) => item.release))].index)
+      .filter((index) => {
+        const url = releases[index]?.url;
+        if (!url || seen.has(url)) return false;
+        seen.add(url);
+        return true;
+      });
+    return [base, ...rest];
+  }
 
-export { describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, requiredFirmware, sourceSections };
+export { batchReleases, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, requiredFirmware, sourceSections };

@@ -6,10 +6,14 @@
 // MODIFIED: a source that answers HTTP 429 or 5xx (rate-limited or busy, not gone) is asked again by
 // itself, 3 minutes later and then 10, instead of failing at once; only a third refusal fails.
 // MODIFIED: a file under 1 KB is refused with what the source sent: no game ever comes that small.
+// MODIFIED: the URL dialog takes a pasted block of links (up to 20); the first continues the
+// download and the rest wait in the job's reserve for a link that expires (pasted-links.js).
 
 import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
+import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
 import { archivePassword } from './archive-password.js';
+import { refreshInstalled } from './installed.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
 import { readJSON } from './read-json.js';
@@ -18,6 +22,7 @@ import { finishedHeaders, inspectHeaders, optionalHeaders } from './archive-head
 import { mountedImages, shadowRequest, within2 } from './shadowmount.js';
 import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
+import { autoPowerOff } from './auto-power-off.js';
 import { formatBytes } from './size.js';
 import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
 
@@ -43,6 +48,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
   // received asks the source for a new link; past STALL_RESTARTS the engine's own retries decide.
   var STALL_MS = 9e4;
   var STALL_RESTARTS = 10;
+  // The pause between the queue's own "finished" notice and the console's power-off request
+  // (settings.autoPowerOff): long enough for the notification to be read and for a new job to
+  // start and cancel it, short enough that an overnight run does not idle for long.
+  var POWER_OFF_MS = 3e4;
   // The passwords the catalog's archives are published with. Some entries name none or the wrong one,
   // so after the catalog's own (or none) these are tried in turn. A wrong or missing password is caught
   // on the archive's headers before anything is written ("RAR archive password is missing.",
@@ -159,6 +168,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     releasesOf,
     browserCapture,
     stallMs = STALL_MS,
+    // The wait between "the queue finished" and the console's power-off request (POWER_OFF_MS),
+    // injectable like stallMs so a test can wait milliseconds.
+    powerOffDelayMs = POWER_OFF_MS,
     // The waits for a busy host (429/5xx), injectable like stallMs so a test can pass seconds.
     busyRetryDelays = BUSY_RETRY_DELAYS,
     // The package helper (pkg-helper.js), whose links keep working once the app has closed; without
@@ -178,6 +190,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     const serving = /* @__PURE__ */ new Set();
     let jobs = [];
     let active2 = null;
+    // The queue went busy at least once this session, and the clock of a power-off it announced.
+    let worked = false;
+    let powerOffTimer = null;
     // The clocks of the waits for a busy host (BUSY_RETRY_DELAYS): each waiting job has one, and it
     // asks the queue to start that job again when its own wait is over.
     const retryTimers = /* @__PURE__ */ new Map();
@@ -213,14 +228,40 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       }
     }
     const snapshot = () => jobs.map((job2) => ({ ...job2 }));
+    // The queue went quiet after work: one notice covers the whole queue (each job already sent
+    // its own), and a player who left downloads running overnight can let the console turn itself
+    // off a moment later (settings.autoPowerOff). A paused job means its player is still around,
+    // and a job that starts again before the delay is over cancels the clock.
+    const queueFinished = () => {
+      if (jobs.some((job2) => job2.state === "paused")) return;
+      worked = false;
+      notifications.show(t("downloads.notice.queueDone"));
+      if (!autoPowerOff() || typeof power?.requestOff !== "function") return;
+      powerOffTimer = setTimeout(() => {
+        powerOffTimer = null;
+        const busyNow = captures.size > 0 || serving.size > 0 || jobs.some((job2) => BUSY.includes(job2.state));
+        if (busyNow || !autoPowerOff()) return;
+        console.log("[download-queue] the queue finished; asking the console to turn off");
+        power.requestOff();
+      }, powerOffDelayMs);
+    };
     const emit2 = () => {
       const busy = captures.size > 0 || serving.size > 0 || jobs.some((job2) => BUSY.includes(job2.state));
       if (busy !== awake2) {
         awake2 = busy;
         // The switch is shared with the compression engine: state the queue's reason through the
         // coordinator so a job finishing elsewhere cannot sleep the console under this one.
-        if (busy) requestAwake("downloads", power);
-        else releaseAwake("downloads", power);
+        if (busy) {
+          worked = true;
+          if (powerOffTimer !== null) {
+            clearTimeout(powerOffTimer);
+            powerOffTimer = null;
+          }
+          requestAwake("downloads", power);
+        } else {
+          releaseAwake("downloads", power);
+          if (worked) queueFinished();
+        }
       }
       const value = snapshot();
       for (const listener of listeners4) listener(value);
@@ -589,6 +630,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           }
         }
         job2.state = "installed";
+        // The catalog's cards read this cache (state/installed.js): drop it now, so the next card
+        // under the cursor shows the title as installed.
+        refreshInstalled();
         const freed = await deleteInstalled(job2, paths, installed);
         if (freed) job2.packagesDeleted = true;
         job2.message = freed ? t("downloads.installedFreed", { size: formatBytes(freed) }) : t("downloads.installed");
@@ -881,6 +925,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       }
       console.log(`[download-queue] ${job2.id}: the console took it ${taken.name}`);
       job2.state = "installed";
+      refreshInstalled();
       job2.streamed = true;
       job2.written = job2.total || 0;
       job2.bytesPerSecond = 0;
@@ -1959,6 +2004,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         learned || (learned = job2.consoleTitleId !== known);
         if (!game?.installed || !jobs.includes(job2) || job2.state !== "downloaded") continue;
         job2.state = "installed";
+        refreshInstalled();
         job2.message = t("downloads.installed");
         job2.error = "";
         job2.installedTitleId = game.title_id;
@@ -2506,7 +2552,18 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         pump();
       },
       continueWithURL(id, url) {
-        continueJob(find(id), url);
+        continueWithLinks(id, [url]);
+      },
+      /** The player's own links for one download (pasted-links.js): the first continues it, the
+       * rest wait in the job's reserve. The queue never spends them by itself — replacing an
+       * expired link stays the player's press. */
+      continueWithLinks(id, links) {
+        const list = (Array.isArray(links) ? links : [links]).filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()).slice(0, MAX_LINKS);
+        if (!list.length) return;
+        const job2 = find(id);
+        if (list.length > 1) job2.linkPool = list.slice(1);
+        else delete job2.linkPool;
+        continueJob(job2, list[0]);
       },
       /** Marks finished images (all, or job `id`'s) ShadowMount has installed since as installed; false when none or it can't be asked. */
       syncInstalls,
@@ -2518,6 +2575,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const paths = [job2.artifact?.destination, job2.downloadDestination, job2.output, ...job2.packages ?? []];
           if (job2.state !== "installer-required" || !paths.includes(path)) continue;
           job2.state = "installed";
+          refreshInstalled();
           job2.message = t("downloads.installed");
           job2.error = "";
           found = true;

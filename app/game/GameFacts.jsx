@@ -25,6 +25,12 @@ import { Text, View } from '@ps5-react/core';
     const firmware = preferred ? requiredFirmware(preferred) : null;
     const size = bytes ? [label("game.facts.downloadSize"), formatBytes(bytes)] : [label("game.facts.installSize"), game.sizeGb ? formatSize(game.sizeGb) : "\u2014"];
     const platform = /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: game.platforms });
+    // HowLongToBeat's estimate (state/catalog.js): the main story and the completionist run, in
+    // hours; a run the site has no figure for leaves its row out of the panel.
+    const estimate = game.playtime;
+    const hours = (seconds) => seconds < 10 * 3600 ? Math.round(seconds / 360) / 10 : Math.round(seconds / 3600);
+    const mainStory = !estimate || estimate[0] <= 0 ? null : t2("game.facts.hours", { n: hours(estimate[0]) });
+    const completion = !estimate || estimate[1] <= 0 ? null : t2("game.facts.hours", { n: hours(estimate[1]) });
     // A homebrew app has a developer, a version, a license and a sandbox verdict, not a publisher.
     const app = game.homebrew;
     const rows = app ? [
@@ -43,6 +49,8 @@ import { Text, View } from '@ps5-react/core';
       [label("game.facts.releaseDate"), formatDate3(game.releaseDate)],
       firmware === null ? null : [label("game.facts.firmware"), `${firmware}.xx`],
       preferred ? [label("game.facts.format"), formatDetail(inferFormat(preferred))] : null,
+      mainStory === null ? null : [label("game.facts.mainStory"), mainStory],
+      completion === null ? null : [label("game.facts.completion"), completion],
       size
     ].filter(Boolean);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 432 }, children: [

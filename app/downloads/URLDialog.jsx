@@ -3,6 +3,7 @@
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
+import { extractLinks } from './pasted-links.js';
 import { useT } from '../i18n/index.js';
 import { Keyboard } from '../search/Keyboard.jsx';
 import { Button2 } from '../ui/Button.jsx';
@@ -14,9 +15,12 @@ import { FocusScope, Text, View, motion } from '@ps5-react/core';
     const t2 = useT();
     const [value, setValue] = (0, useState)(initial);
     const [error2, setError] = (0, useState)("");
+    // The field takes a whole pasted block, not only one address: the links it holds (up to 20,
+    // pasted-links.js) all go with the press, the first continuing this download.
+    const links = extractLinks(value);
     const done = () => {
       try {
-        submit(value);
+        submit(links);
         onClose();
       } catch (failure) {
         setError(failure.message);
@@ -37,6 +41,7 @@ import { FocusScope, Text, View, motion } from '@ps5-react/core';
           /* @__PURE__ */ (0, jsxs)(View, { style: { width: 600, gap: 30 }, children: [
             /* @__PURE__ */ (0, jsx)(Text, { style: { width: 600, fontFamily: "Inter-Regular", fontSize: 24, color: "#a39c92", numberOfLines: 5, ellipsizeMode: "tail", lineHeight: 36 }, children: detail2 }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { width: 600, fontFamily: "Inter-Regular", fontSize: 24, color: "#f5f1ea", numberOfLines: 5, ellipsizeMode: "tail", lineHeight: 36 }, children: value.slice(-180) || t2("urlDialog.empty") }),
+          links.length > 1 ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 600, fontFamily: "Inter-Regular", fontSize: 21, color: "#e09f3e", lineHeight: 30 }, children: t2("urlDialog.links", { count: links.length }) }) : null,
             error2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 600, fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ea", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: error2 }) : null,
             /* @__PURE__ */ (0, jsx)(Button2, { label: t2("urlDialog.confirm"), onPress: done }),
             /* @__PURE__ */ (0, jsx)(Button2, { label: t2("urlDialog.cancel"), variant: "outline", onPress: onClose }),

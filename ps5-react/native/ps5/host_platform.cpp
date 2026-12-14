@@ -62,6 +62,10 @@ int sceUserServiceGetUserName(int user, char* name, std::size_t size);
 int sceUserServiceGetLoginUserIdList(LoginUserIdList* list);
 int sceSystemServiceLaunchWebBrowser(const char* uri, void* parameters);
 int sceSystemServicePowerTick(void);
+// Exported by libSceSystemService, the module the power tick already links. The no-argument
+// signature matches the PS4 libraries' declaration of the same name (shadPS4's systemservice.h);
+// its result on console firmware is not yet verified.
+int sceSystemServiceRequestPowerOff(void);
 int sceSystemServiceParamGetInt(int param, int* value);
 int sceKernelOpen(const char* path, int flags, int mode);
 int sceKernelGetdents(int fd, char* buffer, int size);
@@ -352,6 +356,12 @@ void reset_light_bar() { set_light_bar(0, 0, 255); }
 void keep_awake(bool enabled) {
   keeping_awake = enabled;
   next_power_tick_us = 0;
+}
+
+bool request_off() {
+  const int result = sceSystemServiceRequestPowerOff();
+  async_log::write("[PS5-REACT] sceSystemServiceRequestPowerOff=0x%08x", static_cast<unsigned>(result));
+  return result >= 0;
 }
 
 void vibrate(float strength, float seconds) {

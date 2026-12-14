@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { formatBytes } from '../state/size.js';
-import { installUpdate, useAvailableUpdate } from '../state/update.js';
+import { installUpdate, useAvailableUpdate, useFolderInstall } from '../state/update.js';
 import { ImageReplaceError } from '../state/updater.js';
 import { Button2 } from './Button.jsx';
 import { ProgressBar } from './ProgressBar.jsx';
@@ -40,6 +40,11 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
   function UpdateDialog() {
     const t2 = useT();
     const update = useAvailableUpdate();
+    // A folder install swaps the app's files, so it can offer the two modes (state/updater.js): a
+    // quick one that keeps the replaced folder as a rollback copy, a clean one that removes it. The
+    // image install replaces the whole image and has no folder to keep, so it stays one button.
+    const folder = useFolderInstall();
+    const [mode, setMode] = (0, useState)("quick");
     const [dismissed, setDismissed] = (0, useState)(false);
     const [progress, setProgress] = (0, useState)(null);
     const [error2, setError] = (0, useState)(null);
@@ -51,11 +56,12 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
       return () => clearTimeout(id);
     }, [state, relaunch]);
     if (!update || dismissed) return null;
-    const install = async () => {
+    const install = async (next = mode) => {
+      setMode(next);
       setError(null);
       setProgress({ state: "downloading", written: 0, total: update.size });
       try {
-        const { relaunch: relaunch2 } = await installUpdate(update, setProgress);
+        const { relaunch: relaunch2 } = await installUpdate(update, setProgress, next);
         setProgress({ state: "done", relaunch: relaunch2 });
       } catch (failure) {
         setProgress(null);
@@ -90,13 +96,18 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
               update.stuck ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#fde68a", lineHeight: 32 }, children: t2("update.restartConsole") }) : null
             ] }) : null,
             !error2 && !installed ? /* @__PURE__ */ (0, jsx)(Changelog, { body: update.notes, title: t2("update.changelog") }) : null,
-            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#a39c92", lineHeight: 32 }, children: t2("update.detail") }) : null
+            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#a39c92", lineHeight: 32 }, children: t2("update.detail") }) : null,
+            // What the two buttons below differ in, spelled out before the choice (i18n, all languages).
+            !error2 && !installed && folder ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 30 }, children: t2("update.modeNote") }) : null
           ] }),
           status ? /* @__PURE__ */ (0, jsx)(View, { focusable: true, children: /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS2, children: status }) }) : installed ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18 }, children: [
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", label: t2("update.quit"), autoFocus: true, onPress: () => BackHandler.exitApp({ relaunch: false }) }),
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2("update.later"), onPress: close })
-          ] }) : /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2(error2 ? "update.retry" : "update.install"), autoFocus: true, onPress: install }),
+          ] }) : /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 18 }, children: [
+            // A failed attempt retries with the mode it was started with (install's default is the
+            // state's last value); only the first choice shows both buttons.
+            error2 ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.retry"), autoFocus: true, onPress: () => install() }) : folder ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.quick"), autoFocus: true, onPress: () => install("quick") }) : /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.install"), autoFocus: true, onPress: () => install() }),
+            !error2 && folder ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2("update.clean"), onPress: () => install("clean") }) : null,
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2(error2 ? "update.close" : "update.later"), onPress: close })
           ] })
         ] })

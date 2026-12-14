@@ -4,7 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
 import { VersionFace } from './VersionSheet.jsx';
-import { describeSource, isStoreCdn, preferredRelease, sourceSections } from './sources.js';
+import { batchReleases, describeSource, isStoreCdn, preferredRelease, sourceSections } from './sources.js';
 import { useT } from '../i18n/index.js';
 import { CdnAura, CdnSpark } from '../ui/CdnAura.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -94,6 +94,22 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronDown", size: 18, color: ink2 })
     ] });
   }
+  // The game + add-ons row: one press queues the game's source and every add-on behind it
+  // (sources.js batchReleases), instead of picking each out of the list one download at a time.
+  function AllFace() {
+    const t2 = useT();
+    const focused = useIsFocused();
+    const ink2 = focused ? colors.fg : colors.muted;
+    return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
+      /* @__PURE__ */ (0, jsx)(FocusRing, {}),
+      /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 18, color: ink2 }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1ea" }, children: t2("sources.downloadAll") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 570, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: t2("sources.downloadAllNote") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronDown", size: 18, color: ink2 })
+    ] });
+  }
   function Versions({ editions, current, onEdition }) {
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
@@ -111,10 +127,13 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       )
     ] });
   }
-  function SourcePicker({ title, releases, selected, submit, editions = [], current, onEdition, onClose }) {
+  function SourcePicker({ title, releases, selected, submit, submitAll, editions = [], current, onEdition, onClose }) {
     const recommended = preferredRelease(releases);
     const sections = sourceSections(releases);
     const count = (group) => sections.find((section) => section.group === group)?.items.length ?? 0;
+    // The game + add-ons press, with the game's source first and one source per add-on; nothing
+    // to batch (no add-on, or no live source of the game) leaves the row out of the sheet.
+    const batch = batchReleases(releases, selected);
     const [browser, setBrowser] = (0, useState)(() => !count("direct") && !count("page") || describeSource(releases[selected]).group === "browser");
     const [revealed, setRevealed] = (0, useState)(false);
     const pick2 = (index) => {
@@ -162,7 +181,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
           revealed: false,
           onPick: pick2
         }
-      ) : null
+      ) : null,
+      batch.length > 1 && submitAll ? /* @__PURE__ */ (0, jsx)(View, { onPress: () => {
+        submitAll(batch);
+        onClose();
+      }, style: (_state4) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state4.focused ? { backgroundColor: "#26231f" } : null], children: /* @__PURE__ */ (0, jsx)(AllFace, {}) }) : null
     ] }) });
   }
 

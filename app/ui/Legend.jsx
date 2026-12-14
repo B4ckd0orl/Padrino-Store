@@ -12,6 +12,9 @@ import { View } from '@ps5-react/core';
     clear: { button: "l2", label: "hints.clear" },
     favorite: { button: "square", label: "hints.favorite" },
     sections: { button: "l1r1", label: "hints.sections" },
+    // Browse's catalog view toggle (L3): names the view it switches to.
+    list: { button: "l3", label: "hints.list" },
+    grid: { button: "l3", label: "hints.grid" },
     close: { button: "circle", label: "hints.close" }
   };
   var HINTS = {

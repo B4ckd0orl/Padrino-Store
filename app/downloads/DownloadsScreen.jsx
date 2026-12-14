@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { DownloadRow, linksOf, primaryKey } from './DownloadRow.jsx';
 import { SummaryPanel } from './SummaryPanel.jsx';
 import { PasswordDialog } from './PasswordDialog.jsx';
+import { URLDialog } from './URLDialog.jsx';
+import { nextLinks } from './pasted-links.js';
 import { cause, explainError } from './errors.js';
 import { useJobs } from './useQueue.js';
 import { formatNumber2, t } from '../i18n/core.js';
@@ -85,13 +87,16 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     const [failure, setFailure] = (0, useState)("");
     const [filter, setFilter] = (0, useState)("all");
     const [asking, setAsking] = (0, useState)(null);
+    // A failed download whose link expired in the queue gets its new one pasted here: the dialog
+    // opens on the reserve's next link when the player pasted several at once.
+    const [replacing, setReplacing] = (0, useState)(null);
     // A download that fails on its archive password while this page is open asks for it at once; one that
     // was already failed when the page opened keeps its "Enter password" button instead.
     const seen = (0, useRef)(null);
     (0, useEffect)(() => {
       const before = seen.current;
       seen.current = new Map(jobs.map((job2) => [job2.id, job2.state]));
-      if (!before || asking) return;
+      if (!before || asking || replacing) return;
       const failed = jobs.find((job2) => job2.state === "failed" && before.has(job2.id) && before.get(job2.id) !== "failed" && /archive password|RAR5 password|passphrase/i.test(cause(job2.error || "")));
       if (failed) setAsking(failed);
     }, [jobs]);
@@ -117,6 +122,10 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
         setFailure("");
         if (name === "password") {
           setAsking(job2);
+          return;
+        }
+        if (name === "replaceLink") {
+          setReplacing(job2);
           return;
         }
         const target = ["remove", "cancel"].includes(name) ? neighbor(job2) : null;
@@ -160,7 +169,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     // row goes to the bar's right-hand segment, not to the summary panel above, which the D-pad found
     // nearer (2026-10-25).
     const near = filtered.map(linksOf);
-    const strip = { info: STRIP_KEY, primary: STRIP_KEY, delete: STRIP_KEY };
+    const strip = { info: STRIP_KEY, primary: STRIP_KEY, replace: STRIP_KEY, delete: STRIP_KEY };
     const links = new Map(filtered.map((job2, index) => [job2.id, { up: index ? near[index - 1] : strip, down: near[index + 1] }]));
     const firstRowKey = filtered.length ? primaryKey(filtered[0].id) : EMPTY_KEY;
     const FILTERS = [
@@ -216,6 +225,11 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
       asking ? /* @__PURE__ */ (0, jsx)(PasswordDialog, { title: t2("downloads.passwordTitle", { title: asking.title }), detail: t2("downloads.passwordDetail"), submit: (value) => downloadQueue().retryWithPassword(asking.id, value), onClose: () => {
         const key = primaryKey(asking.id);
         setAsking(null);
+        focusLater(key);
+      } }) : null,
+      replacing ? /* @__PURE__ */ (0, jsx)(URLDialog, { title: t2("downloads.replaceTitle"), detail: t2("downloads.replaceDetail"), initial: replacing.linkPool?.[0] ?? "https://", submit: (links) => downloadQueue().continueWithLinks(replacing.id, nextLinks(replacing.linkPool, links)), onClose: () => {
+        const key = primaryKey(replacing.id);
+        setReplacing(null);
         focusLater(key);
       } }) : null
     ] }) });
