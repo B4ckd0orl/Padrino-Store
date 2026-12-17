@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/labels.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { t } from '../i18n/core.js';
@@ -33,4 +32,4 @@ import { COMPLETE } from '../state/download-queue.js';
   var stateLabel = (state) => t(`downloadState.${state}`);
   var clearAction = (state) => COMPLETE.includes(state) ? "remove" : "cancel";
 
-export { WAITING, clearAction, hasStateLabel, shownState, stateLabel };
+export { LABELED, WAITING, clearAction, hasStateLabel, shownState, stateLabel };

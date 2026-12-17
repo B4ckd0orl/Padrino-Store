@@ -154,7 +154,7 @@ byte manifests with per-piece SHA-1 and whole-file SHA-256 verification.
 binary filenames to their appropriate destinations. Native download options
 include opt-in `rejectHtml`, exact `expectedBytes`, `storageRoot` identity checks,
 `recoverCompleted` for receipt-backed SHA-256 verification of published files,
-`preservePartialOnMismatch` (ABI v23) for adopted checkpoint files, and normalized
+`preservePartialOnMismatch` (ABI v25) for adopted checkpoint files, and normalized
 `pieces: [{url, offset, size, sha1}]`. These options use the same download task API on both
 hosts; there are no additional global native functions.
 `Downloads.setRateLimit(bytesPerSecond)` (ABI v17) caps what all file downloads
@@ -185,6 +185,36 @@ query and rejects with an `AbortError`. Anyone on the network can reply with any
 check a reply against its sender before using an address it names. It needs
 `networking: true` (and on PS5 `filesystemAccess: "console"`), like HTTP. Only IPv4
 limited broadcast is sent; multicast (SSDP, mDNS) and unicast UDP are not available.
+
+## Remote control (ABI v24)
+
+`Remote.start()` starts a small HTTP server for a phone on the same network and
+returns `{url, token}`: `url` is the page for the phone — the app shows it for
+the player to open on the phone — and is empty when the console has no address
+on its network; `token` is the 64 hex digits its path carries. `Remote.publish(body)` is the JSON
+the page shows as state, at most 64 KiB — the last publish is what a page
+receives, so an app republishes as its state changes. `Remote.poll()` returns what
+the page did since the last call, as JSON strings: `{"type":"open"}` when the page
+was loaded, `{"type":"close"}` when it left (or went quiet for 45 seconds), and
+`{"type":"action","body":"…"}` for anything it posted, the body kept as the page
+wrote it. `Remote.stop()` closes the server and every connection it holds.
+
+```js
+import {Remote} from '@ps5-react/core';
+const {url, token} = Remote.start();
+Remote.publish(JSON.stringify({texts, jobs}));
+for (const event of Remote.poll()) {
+  if (event.type === 'action') handle(JSON.parse(event.body));
+}
+```
+
+The server listens on every interface, and only a path carrying the token is ever
+answered; anything else is 404, so the port's presence is all a stranger on the
+network learns from probing it. The page itself is served by the host
+(`native/shared/remote.cpp`): an app ships its own texts inside the state it
+publishes. One server per process — a second `Remote.start()` answers with what
+the first one bound. The host needs no permission beyond the app's networking.
+**Not yet validated on hardware**: no PS5 test of a phone reaching the page yet.
 
 ## Images
 
@@ -354,6 +384,14 @@ download of several hours. Turn it on when the work starts and off when it
 ends; the last call wins, so an app with several jobs keeps one count of its
 own.
 
+`Power.requestOff()` (ABI v23) asks the system to turn the console off now, for
+work that ends with nobody at the controller, such as a download queue that
+finishes overnight. It returns `true` when the host passed the request on; the
+desktop declines and returns `false`. The PS5 host calls
+`sceSystemServiceRequestPowerOff` from `libSceSystemService`, the module the
+power tick already links, and logs the system's answer. **Not yet validated on
+hardware.**
+
 The PS5 host calls `sceSystemServicePowerTick` every 30 seconds while it is on,
 which restarts the inactivity timer as input does (the method FTP and download
 homebrew use). The desktop preview disables or enables the SDL screen saver and
@@ -438,6 +476,11 @@ desktop preview runs itself again.
 - `language` comes from `PS5_REACT_LANGUAGE`, else `LC_ALL`, `LC_MESSAGES` or
   `LANG` (`pt_BR.UTF-8` reads `pt-BR`); `null` for the `C`/`POSIX` locale.
 - `openURL` opens the URL in the default macOS browser.
+- `Power.requestOff` declines: it prints
+  `[power] request off (not available on desktop)` and returns `false`.
+- `Remote` runs the same server as the console: `url` names the Mac's own
+  address on its network, and the page opens in the phone's browser as it would
+  on the console.
 - With an SDL game controller connected, the light bar and rumble use it;
   otherwise the calls print a `[pad]` line. Trigger effects always print one.
   Without a controller, `getState()` reports `connected: false`, with the keys'

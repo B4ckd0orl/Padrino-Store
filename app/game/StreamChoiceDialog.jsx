@@ -77,6 +77,9 @@ import { FocusScope, Text, View } from '@ps5-react/core';
           /* @__PURE__ */ (0, jsx)(Option, { focusKey: "stream:here", mark: "here", title: t2("stream.here.title"), body: t2("stream.here.body"), badge: t2("stream.faster"), onPress: () => pick("here") }),
           /* @__PURE__ */ (0, jsx)(Option, { focusKey: "stream:console", mark: "console", title: t2("stream.console.title"), body: t2("stream.console.body"), onPress: () => pick("console") })
         ] }),
+        // Said before the choice: a source that cannot stream downloads here first and the console
+        // copies it, so the space is needed twice until the package is deleted (issue #1).
+        /* @__PURE__ */ (0, jsx)(Text, { style: { ...TEXT, fontSize: 19, color: colors.subtle, lineHeight: 28 }, children: t2("stream.copyNote") }),
         /* @__PURE__ */ (0, jsxs)(View, {
           focusKey: "stream:remember",
           onPress: () => setRemember(!remember),

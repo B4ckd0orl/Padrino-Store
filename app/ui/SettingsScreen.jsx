@@ -24,6 +24,8 @@ import { setLightBarEnabled, useLightBarEnabled } from './lightBar.js';
 import { LIMITS, setSpeedLimit, useSpeedLimit } from '../state/speed-limit.js';
 import { setDeletePackages, useDeletePackages } from '../state/package-cleanup.js';
 import { MODES, setPkgMode, usePkgMode } from '../state/pkg-mode.js';
+import { setAutoPowerOff, useAutoPowerOff } from '../state/auto-power-off.js';
+import { setPhoneControl, usePhoneControl } from '../state/phone-control.js';
 import { ASKS, ORIGINAL, setForgeAsk, setForgeOriginal, useForgeState } from '../state/forge-ask.js';
 import { playError, playNotify } from './sounds.js';
 import { GUTTER, HAIRLINE, HAIRLINE_FOCUS, RADIUS_CARD, RADIUS_PILL, ROW_H, SEGMENT_H } from './tokens.js';
@@ -66,8 +68,8 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
 
   function LanguageFace({ name, detail: detail2, checked, onAccent }) {
     const focused = useIsFocused();
-    const nameInk = onAccent ? colors.accentFg : "#eeeeee";
-    const detailInk = onAccent ? "#0a0a0acc" : focused ? colors.fg : colors.muted;
+    const nameInk = onAccent ? colors.accentFg : "#f5f1ea";
+    const detailInk = onAccent ? "#1a1408cc" : focused ? colors.fg : colors.muted;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: nameInk }, children: name }),
@@ -201,6 +203,34 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     ] });
   }
 
+  // The console turning itself off once the download queue has been busy and goes quiet, like the
+  // other on/off rows: written to settings.json the moment it is pressed (state/auto-power-off.js).
+  function AutoPowerOff() {
+    const t2 = useT();
+    const on = useAutoPowerOff();
+    return /* @__PURE__ */ (0, jsx)(ToggleRow, { name: "autooff", label: t2("settings.autoPowerOff"), detail: t2("settings.autoPowerOffDetail"), on, onChange: setAutoPowerOff });
+  }
+
+  // The phone's control page (state/phone-control.js): on means the server runs for the whole
+  // session, and while it is on the row shows the address the phone opens — the console is on
+  // the same network, so the page is a plain http:// on the phone's browser.
+  function PhoneControl() {
+    const t2 = useT();
+    const { enabled, url, status, error } = usePhoneControl();
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.remote") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: t2(enabled ? "settings.on" : "settings.off") })
+        ] }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.remoteDetail") }),
+        enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, lineHeight: 26, color: url ? colors.accent : colors.subtle }, children: url || t2("settings.remoteNoAddress") }) : null,
+        enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: error ? t2("settings.remoteFailed") : status === "connected" ? t2("settings.remoteConnected") : t2("settings.remoteWaiting") }) : null
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: [true, false].map((value) => /* @__PURE__ */ (0, jsx)(OnOffSegment, { name: "remote", on: value, chosen: value === enabled, onPress: () => setPhoneControl(value) }, String(value))) })
+    ] });
+  }
+
   // The drive downloads go to (issue #103), laid out like the speed limit: every drive in view,
   // plus Automatic for the app's own pick. It shows only when there is more than one drive.
   function DiskSegment({ root, label, chosen }) {
@@ -307,7 +337,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     if (!status) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 4, paddingBottom: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: status.kind === "error" ? "alert" : "circleCheck", size: 20, color: status.kind === "error" ? colors.warn : colors.ok }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#808080", lineHeight: 26 }, children: status.text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#a39c92", lineHeight: 26 }, children: status.text })
     ] });
   }
 
@@ -373,6 +403,8 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(DeleteOriginal, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AfterDownload, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PkgMode, {}) }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AutoPowerOff, {}) }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PhoneControl, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LightBar, {}) }),
@@ -401,9 +433,9 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
             /* @__PURE__ */ (0, jsx)(Icon, { name: "settings", size: 22, color: colors.accent }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#eeeeee", lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f5f1ea", lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#606060", lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),

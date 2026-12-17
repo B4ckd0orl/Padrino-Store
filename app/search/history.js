@@ -1,4 +1,3 @@
-// ../pub-game-store/native/search/history.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { savedList } from '../state/saved.js';

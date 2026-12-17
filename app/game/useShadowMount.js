@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/useShadowMount.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useState } from 'react';

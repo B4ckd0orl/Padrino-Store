@@ -124,6 +124,20 @@ static bool scan_prefix(BrowserMatch *match, const unsigned char *bytes, size_t 
                         continue;
                     }
                 }
+                /* Anchor mode has no expected name to follow, so a space continues the link only
+                 * while the candidate names no file yet: Vikingfile's JSON writes GTA VI's file
+                 * name with its spaces as they are, and %20 keeps the address valid. Once the
+                 * candidate names its file the space ends the link, as it did before: such a
+                 * candidate was taken or refused there anyway, so nothing accepted before is
+                 * refused now. */
+                if (c == ' ' && anchor && j + 3 < sizeof candidate) {
+                    candidate[j] = 0;
+                    if (!browser_capture_file_token(candidate)) {
+                        memcpy(candidate + j, "%20", 3);
+                        j += 2;
+                        continue;
+                    }
+                }
                 if (boundary(c)) {
                     candidate[j] = 0;
                     /* A link that spelled a good part of the name, then broke off from it. */
@@ -159,9 +173,9 @@ static bool scan_prefix(BrowserMatch *match, const unsigned char *bytes, size_t 
 bool browser_match(void *context, const unsigned char *bytes, size_t length) {
     BrowserMatch *match = context;
     if (match->anchor) return match->prefix && scan_prefix(match, bytes, length, match->prefix, true);
-    /* Vikingfile's two routes are both scanned: a link page may hand out either one. */
+    /* Vikingfile's two routes are both scanned on every mirror: a link page may hand out either one. */
     const char *const *prefixes = match->page ? browser_capture_page_prefixes : browser_capture_prefixes;
-    for (size_t which = 0; which < 2; which++)
+    for (size_t which = 0; which < BROWSER_CAPTURE_MIRROR_COUNT; which++)
         if (scan_prefix(match, bytes, length, prefixes[which], false)) return true;
     return false;
 }

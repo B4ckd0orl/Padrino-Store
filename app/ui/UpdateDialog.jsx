@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/UpdateDialog.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -9,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { formatBytes } from '../state/size.js';
-import { installUpdate, useAvailableUpdate } from '../state/update.js';
+import { installUpdate, useAvailableUpdate, useFolderInstall } from '../state/update.js';
 import { ImageReplaceError } from '../state/updater.js';
 import { Button2 } from './Button.jsx';
 import { ProgressBar } from './ProgressBar.jsx';
@@ -31,16 +30,21 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
     const lines = changelogLines(body);
     if (!lines.length) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 860, gap: 10 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, color: "#606060", letterSpacing: 2 }, children: title.toLocaleUpperCase() }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, color: "#6e675e", letterSpacing: 2 }, children: title.toLocaleUpperCase() }),
       /* @__PURE__ */ (0, jsx)(ScrollView, { style: { maxHeight: 460 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { gap: 8, paddingRight: 8 }, children: lines.map((line) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 12 }, children: [
-        /* @__PURE__ */ (0, jsx)(View, { style: { width: 6, height: 6, borderRadius: 3, marginTop: 10, backgroundColor: "#fab283" } }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 20, color: "#808080", lineHeight: 30 }, children: line })
+        /* @__PURE__ */ (0, jsx)(View, { style: { width: 6, height: 6, borderRadius: 3, marginTop: 10, backgroundColor: "#e09f3e" } }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92", lineHeight: 30 }, children: line })
       ] }, line)) }) })
     ] });
   }
   function UpdateDialog() {
     const t2 = useT();
     const update = useAvailableUpdate();
+    // A folder install swaps the app's files, so it can offer the two modes (state/updater.js): a
+    // quick one that keeps the replaced folder as a rollback copy, a clean one that removes it. The
+    // image install replaces the whole image and has no folder to keep, so it stays one button.
+    const folder = useFolderInstall();
+    const [mode, setMode] = (0, useState)("quick");
     const [dismissed, setDismissed] = (0, useState)(false);
     const [progress, setProgress] = (0, useState)(null);
     const [error2, setError] = (0, useState)(null);
@@ -52,11 +56,12 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
       return () => clearTimeout(id);
     }, [state, relaunch]);
     if (!update || dismissed) return null;
-    const install = async () => {
+    const install = async (next = mode) => {
+      setMode(next);
       setError(null);
       setProgress({ state: "downloading", written: 0, total: update.size });
       try {
-        const { relaunch: relaunch2 } = await installUpdate(update, setProgress);
+        const { relaunch: relaunch2 } = await installUpdate(update, setProgress, next);
         setProgress({ state: "done", relaunch: relaunch2 });
       } catch (failure) {
         setProgress(null);
@@ -73,31 +78,36 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
     const status = state === "downloading" ? `${formatPercent2(Math.round(fraction * 100)).replace(/\u202f/g, "\xA0")}  \xB7  ${formatBytes(progress.written)} / ${formatBytes(progress.total)}` : state === "installing" ? t2("update.installing") : state === "done" ? t2(relaunch ? "update.restarting" : "update.reopen") : null;
     return (
       // A modal: the page's actions stop here, and nothing leaves it while it installs.
-      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: close, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#0a0a0ae6" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1410, flexDirection: "row", alignItems: "center", gap: 72, borderRadius: 24, borderWidth: 1, borderColor: "#fab28333", backgroundColor: "#0a0a0a", paddingHorizontal: 72, paddingVertical: 60 }, children: [
+      /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: close, onAction: () => true, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#121110e6" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1410, flexDirection: "row", alignItems: "center", gap: 72, borderRadius: 24, borderWidth: 1, borderColor: "#e09f3e33", backgroundColor: "#121110", paddingHorizontal: 72, paddingVertical: 60 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 24 }, children: [
           /* @__PURE__ */ (0, jsx)(Image, { source: asciiDial, resizeMode: "contain", style: { width: px(DIAL), height: px(DIAL) } }),
           state ? /* @__PURE__ */ (0, jsx)(ProgressBar, { fraction, width: DIAL, active: true }) : null
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 36 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 20, color: "#606060", letterSpacing: 3 }, children: label }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 66, fontWeight: 600, color: "#eeeeee", letterSpacing: -1.65 }, children: `v${update.version}` }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 23, color: "#808080" }, children: `v${VERSION}  \u2192  v${update.version}` })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 20, color: "#6e675e", letterSpacing: 3 }, children: label }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 66, fontWeight: 600, color: "#f5f1ea", letterSpacing: -1.65 }, children: `v${update.version}` }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 23, color: "#a39c92" }, children: `v${VERSION}  \u2192  v${update.version}` })
           ] }),
           state ? null : /* @__PURE__ */ (0, jsxs)(View, { style: { width: 700, gap: 18 }, children: [
-            error2 ? error2.map((text) => /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#f5a742", lineHeight: 32 }, children: text }, text)) : null,
+            error2 ? error2.map((text) => /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#fde68a", lineHeight: 32 }, children: text }, text)) : null,
             !error2 && installed ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 8 }, children: [
-              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#808080", lineHeight: 32 }, children: t2("update.reopenInstalled", { version: update.version }) }),
-              update.stuck ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#f5a742", lineHeight: 32 }, children: t2("update.restartConsole") }) : null
+              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#a39c92", lineHeight: 32 }, children: t2("update.reopenInstalled", { version: update.version }) }),
+              update.stuck ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#fde68a", lineHeight: 32 }, children: t2("update.restartConsole") }) : null
             ] }) : null,
             !error2 && !installed ? /* @__PURE__ */ (0, jsx)(Changelog, { body: update.notes, title: t2("update.changelog") }) : null,
-            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#808080", lineHeight: 32 }, children: t2("update.detail") }) : null
+            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#a39c92", lineHeight: 32 }, children: t2("update.detail") }) : null,
+            // What the two buttons below differ in, spelled out before the choice (i18n, all languages).
+            !error2 && !installed && folder ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 30 }, children: t2("update.modeNote") }) : null
           ] }),
           status ? /* @__PURE__ */ (0, jsx)(View, { focusable: true, children: /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS2, children: status }) }) : installed ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18 }, children: [
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", label: t2("update.quit"), autoFocus: true, onPress: () => BackHandler.exitApp({ relaunch: false }) }),
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2("update.later"), onPress: close })
-          ] }) : /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2(error2 ? "update.retry" : "update.install"), autoFocus: true, onPress: install }),
+          ] }) : /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 18 }, children: [
+            // A failed attempt retries with the mode it was started with (install's default is the
+            // state's last value); only the first choice shows both buttons.
+            error2 ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.retry"), autoFocus: true, onPress: () => install() }) : folder ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.quick"), autoFocus: true, onPress: () => install("quick") }) : /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", icon: "download", label: t2("update.install"), autoFocus: true, onPress: () => install() }),
+            !error2 && folder ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2("update.clean"), onPress: () => install("clean") }) : null,
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", size: "lg", label: t2(error2 ? "update.close" : "update.later"), onPress: close })
           ] })
         ] })

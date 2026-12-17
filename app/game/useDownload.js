@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/useDownload.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useRef, useState } from 'react';
@@ -67,7 +66,7 @@ import { sameRelease } from '../state/release-sets.js';
         }
       } else if (!["queued", "resolving", "connecting"].includes(job2.state)) started.current = false;
     }, [job2?.state]);
-    const status = job2?.state || (release ? "idle" : "unavailable");
+    const status = job2?.state || (release ? "idle" : game.comingSoon ? "coming-soon" : "unavailable");
     const action = (name) => {
       try {
         setError("");
@@ -80,10 +79,28 @@ import { sameRelease } from '../state/release-sets.js';
       setError("");
       void downloadQueue().deleteFromDisk(job2.id).catch((failure) => setError(failure.message));
     };
+    // The picker's game + add-ons press queues several sources at once: each one becomes its own
+    // job, in the order the picker picked them, all with the same PKG answer. One source the
+    // queue refuses — a filename another job owns, a full queue — does not hold back the rest:
+    // everything queueable goes in, and the first refusal is what the row reports.
+    const enqueueMany = (list, streamMode) => {
+      setError("");
+      let refusal = "";
+      const queue = downloadQueue();
+      for (const item of list) {
+        try {
+          queue.enqueue(game, item, root2, { streamMode });
+        } catch (failure) {
+          if (!refusal) refusal = failure.message;
+        }
+      }
+      if (refusal) setError(refusal);
+    };
     return {
       status,
       progress: fractionOf(job2),
       advance,
+      enqueueMany,
       restart: () => action("restart"),
       remove: () => action("remove"),
       deleteFromDisk,

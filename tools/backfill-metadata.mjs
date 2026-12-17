@@ -229,6 +229,11 @@ function patchLine(line, patch) {
     const value = JSON.stringify(patch.cover);
     if (out.includes('"art": { "cover": null')) {
       out = replaceOnce(out, '"art": { "cover": null', `"art": { "cover": ${value}`);
+    } else if (out.includes('"art": { "cover": ""')) { // an empty string is as empty as null
+      out = replaceOnce(out, '"art": { "cover": ""', `"art": { "cover": ${value}`);
+    } else if (/"art": \{(\s*)\}/.test(out)) { // an empty art object takes the cover alone
+      const empty = /"art": \{(\s*)\}/.exec(out);
+      out = replaceOnce(out, `"art": {${empty[1]}}`, `"art": { "cover": ${value} }`);
     } else if (!/"art": \{ "cover":/.test(out) && out.includes('"art": { ')) {
       out = replaceOnce(out, '"art": { ', `"art": { "cover": ${value}, `);
     } else {

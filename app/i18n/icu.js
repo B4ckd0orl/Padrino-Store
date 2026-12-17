@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/icu.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { formatNumber, formatPercent } from './format.js';

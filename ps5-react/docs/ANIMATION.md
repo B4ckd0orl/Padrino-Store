@@ -547,7 +547,7 @@ line. Without a `dev` folder no script or command runs, so a build pays nothing.
 With the PS5Upload desktop app running, fetch shots and convert them to PNG:
 
 ```sh
-PS5_ADDR=<console IP> python3 tools/ps5_shots.py PPSA99058 shots/ start game-page
+PS5_ADDR=<console IP> python3 tools/ps5_shots.py PPSA99059 shots/ start game-page
 ```
 
 Without names it fetches every `.bmp` in `dev/`. The script only reads; it

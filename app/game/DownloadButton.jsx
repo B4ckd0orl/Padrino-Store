@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/DownloadButton.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -6,11 +5,12 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { STALE_PARTIAL, cause, explainError } from '../downloads/errors.js';
 import { WAITING, shownState } from '../downloads/labels.js';
+import { nextLinks } from '../downloads/pasted-links.js';
 import { Choice, TextAction } from './Choice.jsx';
 import { DISABLED, DownloadLabel, statusLine } from './DownloadLabel.jsx';
 import { MoreOptions, ProblemNote } from './DownloadProblem.jsx';
 import { canDownload, spaceAdvice, spaceNeeded } from './releases.js';
-import { formatLabel, isOverdriveCdn, preferredRelease } from './sources.js';
+import { formatLabel, isStoreCdn, preferredRelease } from './sources.js';
 import { useDownload } from './useDownload.js';
 import { useFreeSpace } from './useFreeSpace.js';
 import { useShadowMount } from './useShadowMount.js';
@@ -90,6 +90,15 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       else if (status === "idle") startNew();
       else download.advance();
     };
+    // The picker's game + add-ons press: every source the press picked, the PKG question asked
+    // once for the whole batch when it is still open, then queued in order — the game first,
+    // its add-ons behind it (sources.js batchReleases).
+    const startAll = (indices) => {
+      const mode = pkgMode();
+      const pkg = (index) => Platform.OS === "ps5" && ["pkg", "fpkg"].includes(String(releases[index]?.format || "").toLowerCase()) && !releases[index]?.parts;
+      if (indices.some(pkg) && mode === "ask") onRequestDialog({ kind: "stream", game, release: releases[indices[0]], submit: (choice) => download.enqueueMany(indices.map((index) => releases[index]), choice) });
+      else download.enqueueMany(indices.map((index) => releases[index]), mode === "app" ? "here" : mode === "console" ? "console" : void 0);
+    };
     const { openEdition, focusLater, push } = useNavActions();
     const editions = editionsOf(game);
     const advance = () => {
@@ -123,7 +132,8 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const requestFile = () => onRequestDialog({
       title: step ? t2("download.partFileLink", step) : t2("download.fileLink"),
       detail: t2("download.fileLinkDetail"),
-      submit: (url) => downloadQueue().continueWithURL(job2.id, url)
+      initial: job2?.linkPool?.[0] ?? "https://",
+      submit: (links) => downloadQueue().continueWithLinks(job2.id, nextLinks(job2.linkPool, links))
     });
     const written = (job2?.parts?.[job2.partIndex]?.written ?? job2?.written) > 0;
     const recoverable = ["paused", "failed", "stale"].includes(status) || browser;
@@ -150,6 +160,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       releases,
       selected,
       submit: pick2,
+      submitAll: startAll,
       from,
       editions,
       current: game.id,
@@ -206,7 +217,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const chain = [
       mainFocus,
       choosing && release && sourceChoice && sourceFocus,
-      !job2 && roots.length > 1 && storageFocus,
+      !job2 && release && roots.length > 1 && storageFocus,
       browser && browserFocus,
       job2 && queueFocus,
       options.length > 0 && moreFocus
@@ -223,7 +234,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 408, gap: 12 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { onPress: advance, autoFocus: canDownload(game) && !disabled, focusKey: mainFocus, nextFocusDown: after(mainFocus), style: (_state) => [
         { position: "relative", height: 72, width: 408, borderRadius: 12 },
-        disabled ? { borderWidth: 1, borderColor: "#fab28333" } : inProgress ? { backgroundColor: "#1e1e1e" } : [{ backgroundColor: "#fab283" }, _state.focused ? { backgroundColor: "#ffc9a3" } : null]
+        disabled ? { borderWidth: 1, borderColor: "#e09f3e33" } : inProgress ? { backgroundColor: "#26231f" } : [{ backgroundColor: "#e09f3e" }, _state.focused ? { backgroundColor: "#f2b655" } : null]
       ], children: [
         /* @__PURE__ */ (0, jsxs)(
           motion.View,
@@ -238,7 +249,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
               inProgress && /* @__PURE__ */ (0, jsx)(
                 motion.View,
                 {
-                  style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", backgroundColor: "#fab283" },
+                  style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", backgroundColor: "#e09f3e" },
                   initial: { x: -WIDTH6 },
                   animate: { x: -hidden },
                   transition: glide,
@@ -252,24 +263,24 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
         /* @__PURE__ */ (0, jsx)(FocusRing, {})
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between" }, children: [
-        WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#606060", lineHeight: 30 }, children: state }),
-        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#606060", lineHeight: 30 }, children: detail2 }) : null
+        WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: state }),
+        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: detail2 }) : null
       ] }),
-      problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 408, fontFamily: "Inter-Regular", fontSize: 21, color: "#808080", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
+      problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 408, fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
       choosing && release ? /* @__PURE__ */ (0, jsx)(
         Choice,
         {
           focusKey: sourceFocus,
           nextFocusDown: after(sourceFocus),
           onPress: sourceChoice ? () => chooseSource(sourceFocus) : null,
-          magic: isOverdriveCdn(release.provider) ? {
+          magic: isStoreCdn(release.provider) ? {
             name: release.provider,
             detail: [t2("sources.cdnFastest"), release.sizeBytes && formatBytes(release.sizeBytes)].filter(Boolean).join(" \xB7 ")
           } : null,
           text: [t2("download.source", { source: release.provider }), formatLabel(release.format), release.sizeBytes && formatBytes(release.sizeBytes)].filter(Boolean).join(" \xB7 ")
         }
       ) : null,
-      !job2 ? /* @__PURE__ */ (0, jsx)(
+      !job2 && release ? /* @__PURE__ */ (0, jsx)(
         Choice,
         {
           focusKey: storageFocus,

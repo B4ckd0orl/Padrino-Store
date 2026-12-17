@@ -1,4 +1,3 @@
-// ../pub-game-store/native/files/scan.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 

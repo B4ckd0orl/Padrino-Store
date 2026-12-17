@@ -3,7 +3,7 @@
 # Additional attribution term: see LICENSE-ATTRIBUTION.
 """Fetches `shot:NAME` screenshots from a test deploy's dev/ folder through a running PS5Upload app.
 
-    PS5_ADDR=<console IP> python3 tools/ps5_shots.py PPSA99058 shots/ [NAME ...]
+    PS5_ADDR=<console IP> python3 tools/ps5_shots.py PPSA99059 shots/ [NAME ...]
 
 Downloads dev/NAME.bmp (every .bmp when no names are given) from /data/homebrew/<TITLE_ID> with
 PS5Upload's local API (PS5UPLOAD_URL, default http://127.0.0.1:19113) and writes NAME.png next to

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/sounds.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import back from '../assets/sounds/back.wav';

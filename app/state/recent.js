@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/recent.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { savedList } from './saved.js';

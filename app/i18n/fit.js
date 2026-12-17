@@ -1,4 +1,3 @@
-// ../pub-game-store/native/i18n/fit.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 

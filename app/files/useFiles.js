@@ -1,4 +1,3 @@
-// ../pub-game-store/native/files/useFiles.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useMemo, useState } from 'react';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/install-location.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: the fallback finds the image under its released name, PadrinoStore.exfat, too.
 

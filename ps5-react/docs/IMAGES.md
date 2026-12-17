@@ -71,7 +71,7 @@ them with no opt-in.
 - **Lazy loading.** As a browser's `loading="lazy"`, an element's image goes to
   the network only once it has been mounted for 120 ms, and no request starts
   while a ScrollView moves or for 150 ms after it stops: a held key scrolls past
-  rows without fetching their art (holding Down through the Overdrive grid for
+  rows without fetching their art (holding Down through the game grid for
   3 s went from 140 fetches and 167 decodes to 45 and 69), and the rows the view
   stops on, with those a VirtualList mounts ahead, load then. Art in the decoded,
   encoded or disk cache is not held back. Prefetches skip the 120 ms wait.

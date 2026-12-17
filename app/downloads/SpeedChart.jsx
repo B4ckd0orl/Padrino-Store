@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/SpeedChart.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx, jsxs } from 'react/jsx-runtime';

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/browse/ActiveFilters.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -15,7 +14,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
   function ClearAll() {
     const t2 = useT();
     const focused = useIsFocused();
-    return /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#808080", lineHeight: 30 }, focused ? { color: "#eeeeee" } : null], children: t2("filters.clearAll") });
+    return /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: t2("filters.clearAll") });
   }
   var ActiveFilters = (0, memo)(function ActiveFilters2() {
     const t2 = useT();
@@ -26,6 +25,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     const chips = [
       query && { label: t2("filters.queryChip", { query }), remove: () => setQuery("") },
       filters.wishlist && { label: t2("filters.favorites"), remove: () => setFilters({ ...filters, wishlist: false }) },
+      filters.hideInstalled && { label: t2("filters.hideInstalled"), remove: () => setFilters({ ...filters, hideInstalled: false }) },
       ...FACETS.flatMap(({ key }) => filters[key].map((value) => ({ label: facetLabel(key, value), remove: () => toggleFilter(key, value) })))
     ].filter(Boolean);
     if (!chips.length) return null;
@@ -49,7 +49,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       chips.length > 1 && /* @__PURE__ */ (0, jsxs)(View, { onPress: () => {
         clearFilters();
         focusLater("catalog:filters");
-      }, style: (_state) => [{ height: 60, justifyContent: "center", borderRadius: 14999, paddingHorizontal: 24 }, _state.focused ? { backgroundColor: "#282828" } : null], children: [
+      }, style: (_state) => [{ height: 60, justifyContent: "center", borderRadius: 14999, paddingHorizontal: 24 }, _state.focused ? { backgroundColor: "#302c27" } : null], children: [
         /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
         /* @__PURE__ */ (0, jsx)(ClearAll, {})
       ] })

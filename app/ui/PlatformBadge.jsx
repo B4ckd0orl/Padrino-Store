@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/PlatformBadge.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx } from 'react/jsx-runtime';
@@ -13,8 +12,8 @@ import { px } from './scale.js';
   var R = 2.5;
   var TYPE = 6.5;
   var STYLE = {
-    ps5: { fill: "#ffffff", ink: "#0a0a0a", edge: "none" },
-    ps4: { fill: "#0a0a0ab3", ink: "#ffffff", edge: "#ffffff" }
+    ps5: { fill: "#ffffff", ink: "#121110", edge: "none" },
+    ps4: { fill: "#121110b3", ink: "#ffffff", edge: "#ffffff" }
   };
   function segment(i, count) {
     const left = i === 0 ? null : i * W + GAP / 2, right = i === count - 1 ? null : (i + 1) * W - GAP / 2;

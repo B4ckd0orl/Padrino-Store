@@ -3,7 +3,7 @@
 // Additional attribution term: see LICENSE-ATTRIBUTION.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {acquireImage, Archives, BrowserCapture, Controller, Downloads, FileSystem, Http, LocalNetwork, Payloads, Power, Sound} from './native.js';
+import {acquireImage, Archives, BrowserCapture, Controller, Downloads, FileSystem, Http, LocalNetwork, Payloads, Power, Remote, Sound} from './native.js';
 import {setFrameBatcher} from './frame.js';
 
 test('native network tasks deliver progress, release listeners and stop polling', async () => {
@@ -263,6 +263,44 @@ test('Power.keepAwake passes a boolean to the host', () => {
     Power.keepAwake(true);
     Power.keepAwake(0);
     assert.deepEqual(calls, [true, false]);
+  } finally {
+    delete globalThis.__ps5ReactNative;
+  }
+});
+
+test('Power.requestOff asks the host and returns its answer', () => {
+  let calls = 0;
+  globalThis.__ps5ReactNative = {power: {requestOff: () => { calls++; return false; }}};
+  try {
+    assert.equal(Power.requestOff(), false, 'the host`s answer crosses the bridge unchanged');
+    assert.equal(calls, 1);
+  } finally {
+    delete globalThis.__ps5ReactNative;
+  }
+});
+
+test('Remote starts the phone`s server, publishes state and reads what the page did', () => {
+  const calls = [];
+  globalThis.__ps5ReactNative = {remote: {
+    start: () => { calls.push('start'); return {url: 'http://192.168.1.9:41234/abc/', token: 'abc'}; },
+    publish: body => calls.push(['publish', body]),
+    poll: () => ['{"type":"open"}', '{"type":"action","body":"{\\"action\\":\\"pause\\",\\"id\\":\\"a/b\\"}"}'],
+    stop: () => calls.push('stop'),
+  }};
+  try {
+    const served = Remote.start();
+    assert.deepEqual(served, {url: 'http://192.168.1.9:41234/abc/', token: 'abc'});
+    assert.equal(Object.isFrozen(served), true, 'the served pair does not change under the app');
+    Remote.publish('{"jobs":[]}');
+    Remote.publish(42);
+    const events = Remote.poll();
+    assert.equal(events.length, 2);
+    assert.deepEqual(events[0], {type: 'open'});
+    assert.equal(events[1].type, 'action', 'the page`s own body crosses as it wrote it');
+    assert.deepEqual(JSON.parse(events[1].body), {action: 'pause', id: 'a/b'});
+    assert.equal(Object.isFrozen(events[1]), true);
+    Remote.stop();
+    assert.deepEqual(calls, ['start', ['publish', '{"jobs":[]}'], ['publish', '42'], 'stop']);
   } finally {
     delete globalThis.__ps5ReactNative;
   }

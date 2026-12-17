@@ -1,7 +1,7 @@
 // The Homebrew section: native PS5 apps and games from the community catalog behind prosperostore.net
 // (github.com/darkxex/ps5-homebrew-catalog). The game catalog ships inside the app; this one is read
 // at run time from the catalog's store API (docs/api.md there), so a new app or release shows without
-// a new Overdrive. The list, index.json, is kept on disk for the next launch; an app's own file, with
+// rebuilding the app. The list, index.json, is kept on disk for the next launch; an app's own file, with
 // its download and SHA-256, is read when its page opens. Every file comes from its developer's GitHub
 // release, and the queue checks its bytes against that SHA-256 before anything is installed.
 // The catalog also signs its manifest (Ed25519), but Http hands JavaScript text and the signature is
@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/core.js';
 import { isRecord, readJSON } from './read-json.js';
+import { forgetHaystack } from './query.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var API = "https://prosperostore.net/api/v1";
@@ -198,6 +199,9 @@ import { FileSystem, Http } from '@ps5-react/core';
         source_repo: https(app.source_repo)
       });
       entry2.hasDownloads = INSTALLABLE.has(format);
+      // The description is part of what the app is searched by (state/query.js), which was built
+      // without it while the file had not been read.
+      forgetHaystack(entry2);
       return entry2;
     }).finally(() => loading.delete(entry2.id));
     loading.set(entry2.id, pending);

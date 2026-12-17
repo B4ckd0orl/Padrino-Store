@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/DownloadsScreen.jsx
 // MODIFIED: KPI strip on top, segmented filter bar (no pills), full-width list.
 
 import '../assets/Inter-Regular.ttf';
@@ -7,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { DownloadRow, linksOf, primaryKey } from './DownloadRow.jsx';
 import { SummaryPanel } from './SummaryPanel.jsx';
 import { PasswordDialog } from './PasswordDialog.jsx';
-import { cause } from './errors.js';
+import { URLDialog } from './URLDialog.jsx';
+import { nextLinks } from './pasted-links.js';
+import { cause, explainError } from './errors.js';
 import { useJobs } from './useQueue.js';
 import { formatNumber2, t } from '../i18n/core.js';
 import { SPAN_MAX, fitBytes } from '../i18n/fit.js';
@@ -52,16 +53,25 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, nextFocusDown, style: (_state) => [{ height: SEGMENT_H, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, borderRadius: RADIUS_PILL }, current ? { backgroundColor: colors.accent } : focused ? { backgroundColor: colors.surface2 } : null], children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: current ? "#0a0a0a" : focused ? "#eeeeee" : "#808080", lineHeight: 26 }, children: label }),
-      count > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: current ? "#0a0a0ab3" : "#606060", lineHeight: 26 }, children: formatNumber2(count) }) : null
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: current ? "#1a1408" : focused ? "#f5f1ea" : "#a39c92", lineHeight: 26 }, children: label }),
+      count > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: current ? "#1a1408b3" : "#6e675e", lineHeight: 26 }, children: formatNumber2(count) }) : null
     ] });
+  }
+  // An action's own failure, said as the rows say it (downloads/errors.js): ShadowMount's HTTP
+  // status is only a status and reads as what to check instead; its other wording already carries
+  // the advice and stays as written, and so does every other error (issue #12: the raw line was
+  // shown here as it came).
+  function shadowFailure(message) {
+    if (!/ShadowMount/.test(message)) return message;
+    const { title, action } = explainError(message);
+    return action ? `${title}. ${action}` : title;
   }
   function Empty({ error: error2, onBrowse }) {
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 144 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 32, color: colors.subtle }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#eeeeee", lineHeight: 42 }, children: t2(error2 ? "downloads.unavailable" : "downloads.empty") }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 720, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#808080", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 36 }, children: error2 || t2("downloads.emptyDetail") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f5f1ea", lineHeight: 42 }, children: t2(error2 ? "downloads.unavailable" : "downloads.empty") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 720, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#a39c92", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 36 }, children: error2 || t2("downloads.emptyDetail") }),
       /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 36 }, children: /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", label: t2("downloads.browseGames"), focusKey: EMPTY_KEY, autoFocus: true, onPress: onBrowse }) })
     ] });
   }
@@ -77,13 +87,16 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     const [failure, setFailure] = (0, useState)("");
     const [filter, setFilter] = (0, useState)("all");
     const [asking, setAsking] = (0, useState)(null);
+    // A failed download whose link expired in the queue gets its new one pasted here: the dialog
+    // opens on the reserve's next link when the player pasted several at once.
+    const [replacing, setReplacing] = (0, useState)(null);
     // A download that fails on its archive password while this page is open asks for it at once; one that
     // was already failed when the page opened keeps its "Enter password" button instead.
     const seen = (0, useRef)(null);
     (0, useEffect)(() => {
       const before = seen.current;
       seen.current = new Map(jobs.map((job2) => [job2.id, job2.state]));
-      if (!before || asking) return;
+      if (!before || asking || replacing) return;
       const failed = jobs.find((job2) => job2.state === "failed" && before.has(job2.id) && before.get(job2.id) !== "failed" && /archive password|RAR5 password|passphrase/i.test(cause(job2.error || "")));
       if (failed) setAsking(failed);
     }, [jobs]);
@@ -109,6 +122,10 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
         setFailure("");
         if (name === "password") {
           setAsking(job2);
+          return;
+        }
+        if (name === "replaceLink") {
+          setReplacing(job2);
           return;
         }
         const target = ["remove", "cancel"].includes(name) ? neighbor(job2) : null;
@@ -152,7 +169,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     // row goes to the bar's right-hand segment, not to the summary panel above, which the D-pad found
     // nearer (2026-10-25).
     const near = filtered.map(linksOf);
-    const strip = { info: STRIP_KEY, primary: STRIP_KEY, delete: STRIP_KEY };
+    const strip = { info: STRIP_KEY, primary: STRIP_KEY, replace: STRIP_KEY, delete: STRIP_KEY };
     const links = new Map(filtered.map((job2, index) => [job2.id, { up: index ? near[index - 1] : strip, down: near[index + 1] }]));
     const firstRowKey = filtered.length ? primaryKey(filtered[0].id) : EMPTY_KEY;
     const FILTERS = [
@@ -167,11 +184,11 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
               /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 22, color: colors.accent }),
-              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#eeeeee", lineHeight: 48, letterSpacing: -1 }, children: fitBytes(t2("downloads.title"), SPAN_MAX) })
+              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f5f1ea", lineHeight: 48, letterSpacing: -1 }, children: fitBytes(t2("downloads.title"), SPAN_MAX) })
             ] }),
-            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#606060", lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
+            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: "#eeeeee", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: failure })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: "#f5f1ea", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: shadowFailure(failure) })
         ] }),
         /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
         /* @__PURE__ */ (0, jsx)(SummaryPanel, { error: error2, onFocus: () => {
@@ -203,11 +220,16 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
           },
           job2.id
         )
-      ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#606060" }, children: t2("downloads.empty") }) }) }) : /* @__PURE__ */ (0, jsx)(Empty, { error: error2, onBrowse }) }),
+      ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#6e675e" }, children: t2("downloads.empty") }) }) }) : /* @__PURE__ */ (0, jsx)(Empty, { error: error2, onBrowse }) }),
       /* @__PURE__ */ (0, jsx)(ButtonHints, { hints: jobs.length > 0 ? LIST_HINTS : EMPTY_HINTS }),
       asking ? /* @__PURE__ */ (0, jsx)(PasswordDialog, { title: t2("downloads.passwordTitle", { title: asking.title }), detail: t2("downloads.passwordDetail"), submit: (value) => downloadQueue().retryWithPassword(asking.id, value), onClose: () => {
         const key = primaryKey(asking.id);
         setAsking(null);
+        focusLater(key);
+      } }) : null,
+      replacing ? /* @__PURE__ */ (0, jsx)(URLDialog, { title: t2("downloads.replaceTitle"), detail: t2("downloads.replaceDetail"), initial: replacing.linkPool?.[0] ?? "https://", submit: (links) => downloadQueue().continueWithLinks(replacing.id, nextLinks(replacing.linkPool, links)), onClose: () => {
+        const key = primaryKey(replacing.id);
+        setReplacing(null);
         focusLater(key);
       } }) : null
     ] }) });

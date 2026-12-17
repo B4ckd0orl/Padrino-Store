@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/useFreeSpace.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useRef, useState } from 'react';

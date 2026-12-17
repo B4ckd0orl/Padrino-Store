@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/download-sources.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 
@@ -14,13 +13,17 @@ import { turnBegin, turnEnd } from './net-turn.js';
   var hosts2 = {
     mediafire: ["mediafire.com"],
     buzzheavier: ["buzzheavier.com"],
-    vikingfile: ["vikingfile.com", "vik1ngfile.site"],
+    vikingfile: ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"],
     datanodes: ["datanodes.to"],
     filekeeper: ["filekeeper.net"],
-    rootz: ["rootz.so"]
+    rootz: ["rootz.so"],
+    sharer: ["sharer.sh"],
+    padrinoweb: ["b4ckd0orl.github.io"]
   };
   // The hosts this resolver reaches the file of without the browser, whatever the catalog says.
-  var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz"]);
+  // PadrinoWeb is not among them: its index names a host's page, which the console's browser has to
+  // open and pass (state/download-sources.js, padrinoweb).
+  var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "sharer"]);
   var isHost = (host2, domain) => host2 === domain || host2.endsWith(`.${domain}`);
   // Archive.org answers 401 for a restricted item and 403 for one taken down. Neither is a
   // check a browser can pass: a login there gives the app no access, it only stays in the
@@ -155,32 +158,151 @@ import { turnBegin, turnEnd } from './net-turn.js';
       const bytes = Number(head.headers?.["content-length"]);
       return { url: webURL(head.url || file).url, rejectHtml: true, ...Number.isSafeInteger(bytes) && bytes > 0 ? { expectedBytes: bytes } : {} };
     }
+    // sharer.sh hands its file out through a grant: POSTing its download-grants API with the page's
+    // own origin header answers a direct link at once (ready), asks to be asked again after a hint
+    // it gives (preparing), needs one new intent when its grant expired, or says the file is gone
+    // (not_found, retired), password-locked (locked, member_locked), paused or failed. No browser,
+    // no cookie and no check of any kind: the address it returns is the file itself, probed here
+    // like any other host's before the download starts.
+    var SHARER_ORIGIN = "https://sharer.sh";
+    var SHARER_GRANT = `${SHARER_ORIGIN}/api/v1/download-grants`;
+    var SHARER_HINT_MS = 2e3;
+    var SHARER_HINT_MAX_MS = 15e3;
+    // The site itself waits up to half an hour for a file this big to prepare. The queue has its
+    // own waits for a busy host, so this asks a few times, then fails as a host to retry later.
+    var SHARER_POLLS = 8;
+    // The intent id is a UUID v4 the app makes up: the console's runtime has no crypto.randomUUID.
+    function intentId() {
+      let hex = "";
+      for (let index = 0; index < 32; index++) hex += Math.floor(Math.random() * 16).toString(16);
+      const variant = (parseInt(hex[16], 16) % 4 + 8).toString(16);
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+    }
+    async function sharer(url, signal) {
+      const slug = /^\/([A-Za-z0-9]{4,32})(?:[/?#]|$)/.exec(webURL(url).path)?.[1];
+      if (!slug) throw new BrowserRequired(url);
+      console.log("[sources] sharer", slug, "- asking for its download grant");
+      let intent = intentId();
+      let renewed = false;
+      let polls = 0;
+      let hint = SHARER_HINT_MS;
+      for (;;) {
+        const response = await http.request(SHARER_GRANT, {
+          method: "POST",
+          signal,
+          maxBytes: 1024 * 1024,
+          headers: { "Content-Type": "application/json", origin: SHARER_ORIGIN, Referer: `${SHARER_ORIGIN}/${slug}` },
+          body: JSON.stringify({ slug, intentId: intent, ...polls ? { poll: true } : {} })
+        });
+        if (!response.ok) {
+          // A gone file is a dead link, a busy host a wait the queue makes on its own (429/5xx),
+          // and a refusal only the console's browser could pass.
+          if (response.status === 404 || response.status === 410) throw new Error(`Source unavailable: HTTP ${response.status}. Choose another source.`);
+          if (response.status === 400 || response.status === 403) throw new BrowserRequired(url);
+          if (response.status === 429 || response.status >= 500) throw new Error(`Sharer answered HTTP ${response.status}. Try again later.`);
+          throw new Error(`Provider HTTP ${response.status}.`);
+        }
+        const grant = await response.json().catch(() => null);
+        const state = grant?.state;
+        if (state === "ready" && grant.url) {
+          const file = webURL(grant.url).url;
+          console.log("[sources] sharer ready - checking the file it names");
+          const head = await request(file, { method: "HEAD", signal });
+          if (htmlResponse(head)) throw new BrowserRequired(url);
+          if (head.status >= 300) throw new BrowserRequired(url, "The final file redirects with custom headers. Choose another source.");
+          const bytes = Number(head.headers?.["content-length"]);
+          return { url: webURL(head.url || file).url, rejectHtml: true, ...Number.isSafeInteger(bytes) && bytes > 0 ? { expectedBytes: bytes } : {} };
+        }
+        if (state === "preparing") {
+          if (++polls > SHARER_POLLS) throw new Error("Sharer is still preparing the file. Try again later.");
+          const given = Number(grant.hintMs);
+          const wait = Number.isFinite(given) && given > 0 ? Math.min(given, SHARER_HINT_MAX_MS) : hint;
+          console.log("[sources] sharer preparing - waiting", wait, "ms and asking again");
+          await pause(wait, signal);
+          if (signal?.aborted) throw new Error("Cancelled.");
+          hint = Math.min(Math.round(wait * 1.5), SHARER_HINT_MAX_MS);
+          continue;
+        }
+        if (state === "expired") {
+          // One grant expires while it is being asked for: a new intent asks again, twice over is
+          // the link itself going away.
+          if (renewed) throw new Error("Source unavailable: Sharer has no file for this link. Choose another source.");
+          renewed = true;
+          intent = intentId();
+          console.log("[sources] sharer grant expired - asking once more with a new intent");
+          continue;
+        }
+        if (state === "locked" || state === "member_locked") throw new Error("Sharer needs this file's download password. Choose another source.");
+        if (state === "paused") throw new Error("Sharer's downloads are paused right now. Try again later.");
+        if (state === "not_found" || state === "retired") throw new Error("Source unavailable: Sharer has no file for this link. Choose another source.");
+        if (state === "failed") throw new Error("Sharer could not prepare this file. Choose another source.");
+        throw new Error("Source unavailable: Sharer has no file for this link. Choose another source.");
+      }
+    }
+    // PadrinoWeb's own page carries no link of its own: its index (datos/fuentes/<title-id>.json)
+    // names the sources of the game, and the first one this app can reach is resolved as the source
+    // it is — its host's own rules, its own group — so the row downloads by itself whatever the
+    // index says. An index naming PadrinoWeb again is passed over, and the depth stops one that
+    // does anyway: two hops is as far as this follows. The page itself has no file link to capture,
+    // so nothing is captured here: a source only the console's browser could open passes its
+    // BrowserRequired up unchanged, and the queue takes the job to the console's browser instead
+    // of failing it.
+    var PADRINOWEB_ORIGIN = "https://b4ckd0orl.github.io";
+    var PADRINOWEB_MAX_DEPTH = 2;
+    async function padrinoweb(url, signal, depth) {
+      const id = /^\/padrinoweb\/juego\/([A-Za-z0-9_-]+)\/?$/.exec(webURL(url).path)?.[1];
+      if (!id || depth >= PADRINOWEB_MAX_DEPTH) throw new Error("PadrinoWeb has no source for this game right now. Choose another source.");
+      console.log("[sources] padrinoweb", id, "- asking its index for a source");
+      const response = await request(`${PADRINOWEB_ORIGIN}/padrinoweb/datos/fuentes/${id}.json`, { signal });
+      const data = await response.json().catch(() => null);
+      const sources = Array.isArray(data?.sources) ? data.sources : [];
+      const chosen = sources.find((entry) => {
+        if (typeof entry?.url !== "string" || !entry.url) return false;
+        try {
+          return sourceKind({ url: entry.url }) !== "padrinoweb";
+        } catch {
+          return false;
+        }
+      });
+      if (!chosen) throw new Error("PadrinoWeb's index names no source this app can reach. Choose another source.");
+      console.log("[sources] padrinoweb", id, "-", chosen.provider || "its index's source", "- resolved from the index");
+      // The index's own flow names a plain file address as "direct"; every other row is a page
+      // its host's own rules take the file out of.
+      return await resolveCore({ url: chosen.url, requiresBrowser: chosen.flow !== "direct" }, { signal }, depth + 1);
+    }
     // Every request this makes holds the store's HTTP turn (state/net-turn.js): the native thread
     // runs one request at a time, so the player's link goes first and the background fetches wait
     // or give theirs up, whatever this resolution costs — a countdown, a retry, a redirect chain.
-    async function resolve2(release, { signal, directURL } = {}) {
+    async function resolveCore(release, { signal, directURL } = {}, depth = 0) {
+      if (directURL) return direct(directURL, signal);
+      const url = release.browserUrl || release.url;
+      const kind = sourceKind(release);
+      if (kind === "unavailable") throw new Error("Source unavailable: no download URL.");
+      if (kind === "direct") return { url: webURL(url).url, rejectHtml: true };
+      if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
+      // Buzzheavier's pages sit behind a Cloudflare check only a browser passes (403 to the app,
+      // 2026-10-17): its file link is captured from the console's browser, as Datanodes' is.
+      if (kind === "browser" || kind === "datanodes" || kind === "buzzheavier") throw new BrowserRequired(url);
+      if (kind === "padrinoweb") return padrinoweb(url, signal, depth);
+      if (kind === "filekeeper") return fileKeeper(url, signal);
+      if (kind === "rootz") return rootz(url, signal);
+      if (kind === "sharer") return sharer(url, signal);
+      // The catalog's link may carry a #fragment naming the file: it is cosmetic, never sent to
+      // the server that serves the page.
+      const response = await request(url.split("#")[0], { signal });
+      const base = response.url || url;
+      if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);
+      const html = await response.text();
+      let candidate;
+      if (kind === "mediafire") candidate = anchor(html, "downloadButton");
+      if (kind === "vikingfile") candidate = anchor(html, "download-link");
+      if (!candidate) throw new BrowserRequired(url);
+      return direct(absolute(candidate, base), signal);
+    }
+    async function resolve2(release, options = {}) {
       turnBegin();
       try {
-        if (directURL) return direct(directURL, signal);
-        const url = release.browserUrl || release.url;
-        const kind = sourceKind(release);
-        if (kind === "unavailable") throw new Error("Source unavailable: no download URL.");
-        if (kind === "direct") return { url: webURL(url).url, rejectHtml: true };
-        if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
-        // Buzzheavier's pages sit behind a Cloudflare check only a browser passes (403 to the app,
-        // 2026-10-17): its file link is captured from the console's browser, as Datanodes' is.
-        if (kind === "browser" || kind === "datanodes" || kind === "buzzheavier") throw new BrowserRequired(url);
-        if (kind === "filekeeper") return fileKeeper(url, signal);
-        if (kind === "rootz") return rootz(url, signal);
-        const response = await request(url, { signal });
-        const base = response.url || url;
-        if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);
-        const html = await response.text();
-        let candidate;
-        if (kind === "mediafire") candidate = anchor(html, "downloadButton");
-        if (kind === "vikingfile") candidate = anchor(html, "download-link");
-        if (!candidate) throw new BrowserRequired(url);
-        return direct(absolute(candidate, base), signal);
+        return await resolveCore(release, options, 0);
       } finally {
         turnEnd();
       }

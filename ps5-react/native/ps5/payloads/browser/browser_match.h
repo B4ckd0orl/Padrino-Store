@@ -30,11 +30,15 @@ typedef struct {
   unsigned near_misses;
   char url[PROBE_MATCH_MAX];
 } BrowserMatch;
-extern const char *const browser_capture_prefixes[2];
-extern const char *const browser_capture_page_prefixes[2];
+/* Vikingfile's three mirrors, each with its own /d/ and /f/ routes. */
+#define BROWSER_CAPTURE_MIRROR_COUNT 3
+extern const char *const browser_capture_prefixes[BROWSER_CAPTURE_MIRROR_COUNT];
+extern const char *const browser_capture_page_prefixes[BROWSER_CAPTURE_MIRROR_COUNT];
 bool browser_capture_page_url(const char *url);
 const char *browser_capture_prefix(const char *url);
 bool browser_capture_url(const char *filename, const char *url);
+/* Whether the address already names a file with a known extension. */
+bool browser_capture_file_token(const char *url);
 /* 0: not the file; BOUND: its name carries the anchor; UNBOUND: a file link that names no game
  * (a known host's free name, or a route with no name at all). */
 enum { BROWSER_CAPTURE_BOUND = 1, BROWSER_CAPTURE_UNBOUND = 2 };

@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/ButtonHints.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -14,7 +13,7 @@ import { px } from './scale.js';
     triangle: ["M12 6 18.5 17H5.5Z"],
     square: ["M6.5 6.5h11v11h-11Z"]
   };
-  var CAPS = { l1: ["L1"], r1: ["R1"], l2: ["L2"], r2: ["R2"], l1r1: ["L1", "R1"], l2r2: ["L2", "R2"] };
+  var CAPS = { l1: ["L1"], r1: ["R1"], l2: ["L2"], r2: ["R2"], l3: ["L3"], l1r1: ["L1", "R1"], l2r2: ["L2", "R2"] };
   function Face({ name, size }) {
     return /* @__PURE__ */ (0, jsxs)(Svg, { width: px(size), height: px(size), viewBox: "0 0 24 24", children: [
       /* @__PURE__ */ (0, jsx)(Path, { d: "M23 12a11 11 0 1 1-22 0a11 11 0 1 1 22 0", fill: colors.surface2 }),
@@ -24,7 +23,7 @@ import { px } from './scale.js';
     ] });
   }
   function Cap({ label, size }) {
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ alignItems: "center", justifyContent: "center", borderRadius: 6, backgroundColor: "#1e1e1e", paddingHorizontal: 9 }, { height: px(size) }], children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#eeeeee" }, children: label }) });
+    return /* @__PURE__ */ (0, jsx)(View, { style: [{ alignItems: "center", justifyContent: "center", borderRadius: 6, backgroundColor: "#26231f", paddingHorizontal: 9 }, { height: px(size) }], children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f5f1ea" }, children: label }) });
   }
   function ButtonGlyph({ button, size = 20 }) {
     if (FACES[button]) return /* @__PURE__ */ (0, jsx)(Face, { name: button, size });
@@ -35,7 +34,7 @@ import { px } from './scale.js';
     return /* @__PURE__ */ (0, jsx)(View, { style: { height: 60, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 30, paddingHorizontal: 48 }, children: hints.map(
       ({ button, label }) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 9 }, children: [
         /* @__PURE__ */ (0, jsx)(ButtonGlyph, { button, size: 16 }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#606060", lineHeight: 30 }, children: t2(label) })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: t2(label) })
       ] }, button)
     ) });
   }

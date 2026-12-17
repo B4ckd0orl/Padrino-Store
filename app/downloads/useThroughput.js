@@ -1,4 +1,3 @@
-// ../pub-game-store/native/downloads/useThroughput.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { useEffect, useState } from 'react';

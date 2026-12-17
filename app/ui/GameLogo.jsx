@@ -1,4 +1,3 @@
-// ../pub-game-store/native/ui/GameLogo.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
@@ -27,7 +26,7 @@ import { Image, Text } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsx)(
       Text,
       {
-        style: [{ fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 600, color: "#eeeeee", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 60, letterSpacing: -1.35 }, { width: px(width) }],
+        style: [{ fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 600, color: "#f5f1ea", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 60, letterSpacing: -1.35 }, { width: px(width) }],
         children: game.title
       }
     );

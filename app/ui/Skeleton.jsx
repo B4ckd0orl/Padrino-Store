@@ -1,10 +1,9 @@
-// ../pub-game-store/native/ui/Skeleton.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { jsx } from 'react/jsx-runtime';
 import { View, motion } from '@ps5-react/core';
 
-  var BLOCK = { backgroundColor: "#1e1e1e", borderRadius: 9 };
+  var BLOCK = { backgroundColor: "#26231f", borderRadius: 9 };
   var pulse = {
     initial: { opacity: 1 },
     animate: { opacity: 0.5 },

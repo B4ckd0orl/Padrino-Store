@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/downloads.js
 // reconstructed from the esbuild bundle in eboot.bin
 
 import { getGame } from './catalog.js';

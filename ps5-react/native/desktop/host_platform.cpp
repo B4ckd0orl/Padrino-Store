@@ -227,6 +227,12 @@ void keep_awake(bool enabled) {
   else SDL_EnableScreenSaver();
   std::printf("[power] keep awake %s\n", enabled ? "on" : "off");
 }
+
+// The preview never powers a machine off: the call is declined and says so.
+bool request_off() {
+  std::printf("[power] request off (not available on desktop)\n");
+  return false;
+}
 } // namespace host
 
 namespace {

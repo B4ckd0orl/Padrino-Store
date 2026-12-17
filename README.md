@@ -51,8 +51,8 @@ Padrino Store es una aplicación homebrew para PS5 que funciona como tienda de j
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <b>17 idiomas</b><br>
-      Español, English, Deutsch, Français, Português (Brasil y Portugal), русский, 日本語, 中文 (simplificado y tradicional), العربية, हिन्दी, Bahasa Indonesia, Italiano, فارسی, اردو y Bangla.
+      <b>28 idiomas</b><br>
+      Español, English, Deutsch, Français, Italiano, Nederlands, Polski, Português (Brasil y Portugal), русский, Türkçe, Čeština, Magyar, Română, Svenska, Norsk, Dansk, Ελληνικά, 日本語, 中文 (simplificado y tradicional), العربية, فارسی, اردو, हिन्दी, বাংলা, Bahasa Indonesia y Tiếng Việt.
     </td>
     <td width="50%" valign="top">
       <b>Actualización en-app</b><br>

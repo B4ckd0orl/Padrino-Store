@@ -1,11 +1,10 @@
-// ../pub-game-store/native/game/SourcePicker.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
 import { VersionFace } from './VersionSheet.jsx';
-import { describeSource, isOverdriveCdn, preferredRelease, sourceSections } from './sources.js';
+import { batchReleases, describeSource, isStoreCdn, preferredRelease, sourceSections } from './sources.js';
 import { useT } from '../i18n/index.js';
 import { CdnAura, CdnSpark } from '../ui/CdnAura.jsx';
 import { FocusRing } from '../ui/FocusRing.jsx';
@@ -40,8 +39,8 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       cdn ? /* @__PURE__ */ (0, jsx)(CdnSpark, { size: 18 }) : /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 18, color: ink2 }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#eeeeee" }, children: name }),
-          recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#fab283", paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#0a0a0a", lineHeight: 24 }, children: t2("sources.recommended") }) }) : null,
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1ea" }, children: name }),
+          recommended ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#e09f3e", paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#1a1408", lineHeight: 24 }, children: t2("sources.recommended") }) }) : null,
           // A row of the community ZSTD catalog, beside the host's name as the recommended mark is.
           zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: "ZSTD" }) }) : null
         ] }),
@@ -57,12 +56,12 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     const { title, icon, note } = SECTION[group];
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { marginBottom: 6, gap: 3, paddingHorizontal: 18 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#606060" }, children: `${t2(title)} \xB7 ${items.length}` }),
-        note ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 660, fontFamily: "Inter-Regular", fontSize: 21, color: "#606060", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: t2(note) }) : null
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#6e675e" }, children: `${t2(title)} \xB7 ${items.length}` }),
+        note ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 660, fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: t2(note) }) : null
       ] }),
       items.map(({ release, index }, row) => {
         const { name, detail: detail2, size, status, zstd, exfat } = describeSource(release);
-        return /* @__PURE__ */ (0, jsx)(View, { autoFocus: index === selected || revealed && row === 0, onPress: () => onPick(index), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: "#1e1e1e" } : null], children: /* @__PURE__ */ (0, jsx)(
+        return /* @__PURE__ */ (0, jsx)(View, { autoFocus: index === selected || revealed && row === 0, onPress: () => onPick(index), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: "#26231f" } : null], children: /* @__PURE__ */ (0, jsx)(
           RowFace,
           {
             icon,
@@ -71,7 +70,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
             size,
             status,
             zstd,
-            cdn: isOverdriveCdn(release.provider),
+            cdn: isStoreCdn(release.provider),
             // The recommended mark never sat on a browser row — the player opens a page for it —
             // except an exFAT image, which is the format this list puts first (sources.js).
             recommended: index === recommended && (group !== "browser" || exfat),
@@ -89,8 +88,24 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
       /* @__PURE__ */ (0, jsx)(Icon, { name: "external", size: 18, color: ink2 }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#eeeeee" }, children: t2("sources.showBrowser", { count }) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1ea" }, children: t2("sources.showBrowser", { count }) }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 570, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: t2("sources.browserNote") })
+      ] }),
+      /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronDown", size: 18, color: ink2 })
+    ] });
+  }
+  // The game + add-ons row: one press queues the game's source and every add-on behind it
+  // (sources.js batchReleases), instead of picking each out of the list one download at a time.
+  function AllFace() {
+    const t2 = useT();
+    const focused = useIsFocused();
+    const ink2 = focused ? colors.fg : colors.muted;
+    return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
+      /* @__PURE__ */ (0, jsx)(FocusRing, {}),
+      /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 18, color: ink2 }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1ea" }, children: t2("sources.downloadAll") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [{ width: 570, fontFamily: "Inter-Regular", fontSize: 21, numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, { color: ink2 }], children: t2("sources.downloadAllNote") })
       ] }),
       /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronDown", size: 18, color: ink2 })
     ] });
@@ -98,9 +113,9 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
   function Versions({ editions, current, onEdition }) {
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginBottom: 6, paddingHorizontal: 18, fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#606060" }, children: `${t2("sources.section.versions")} \xB7 ${editions.length}` }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginBottom: 6, paddingHorizontal: 18, fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#6e675e" }, children: `${t2("sources.section.versions")} \xB7 ${editions.length}` }),
       editions.map(
-        (edition2, index) => /* @__PURE__ */ (0, jsx)(View, { onPress: () => onEdition(edition2), style: (_state2) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state2.focused ? { backgroundColor: "#1e1e1e" } : null], children: /* @__PURE__ */ (0, jsx)(
+        (edition2, index) => /* @__PURE__ */ (0, jsx)(View, { onPress: () => onEdition(edition2), style: (_state2) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state2.focused ? { backgroundColor: "#26231f" } : null], children: /* @__PURE__ */ (0, jsx)(
           VersionFace,
           {
             edition: edition2,
@@ -112,10 +127,13 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       )
     ] });
   }
-  function SourcePicker({ title, releases, selected, submit, editions = [], current, onEdition, onClose }) {
+  function SourcePicker({ title, releases, selected, submit, submitAll, editions = [], current, onEdition, onClose }) {
     const recommended = preferredRelease(releases);
     const sections = sourceSections(releases);
     const count = (group) => sections.find((section) => section.group === group)?.items.length ?? 0;
+    // The game + add-ons press, with the game's source first and one source per add-on; nothing
+    // to batch (no add-on, or no live source of the game) leaves the row out of the sheet.
+    const batch = batchReleases(releases, selected);
     const [browser, setBrowser] = (0, useState)(() => !count("direct") && !count("page") || describeSource(releases[selected]).group === "browser");
     const [revealed, setRevealed] = (0, useState)(false);
     const pick2 = (index) => {
@@ -152,7 +170,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       !browser && count("browser") ? /* @__PURE__ */ (0, jsx)(View, { onPress: () => {
         setBrowser(true);
         setRevealed(true);
-      }, style: (_state3) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state3.focused ? { backgroundColor: "#1e1e1e" } : null], children: /* @__PURE__ */ (0, jsx)(RevealFace, { count: count("browser") }) }) : null,
+      }, style: (_state3) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state3.focused ? { backgroundColor: "#26231f" } : null], children: /* @__PURE__ */ (0, jsx)(RevealFace, { count: count("browser") }) }) : null,
       count("dlc") ? /* @__PURE__ */ (0, jsx)(
         Section2,
         {
@@ -163,7 +181,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
           revealed: false,
           onPick: pick2
         }
-      ) : null
+      ) : null,
+      batch.length > 1 && submitAll ? /* @__PURE__ */ (0, jsx)(View, { onPress: () => {
+        submitAll(batch);
+        onClose();
+      }, style: (_state4) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state4.focused ? { backgroundColor: "#26231f" } : null], children: /* @__PURE__ */ (0, jsx)(AllFace, {}) }) : null
     ] }) });
   }
 

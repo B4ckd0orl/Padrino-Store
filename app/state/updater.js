@@ -1,5 +1,7 @@
-// ../pub-game-store/native/state/updater.js
 // reconstructed from the esbuild bundle in eboot.bin
+// MODIFIED: install(update, onProgress, mode) takes "quick" (default) or "clean": the replaced
+// folder stays in workDir/previous as the rollback copy on a quick update, and a clean one removes
+// it. clear() spares that folder, so the copy survives the next update check.
 
 import { formatBytes } from './size.js';
 
@@ -171,7 +173,26 @@ import { formatBytes } from './size.js';
       log(`renamed over ${image}`);
     }
     async function clear() {
-      await fs.removeAsync(workDir);
+      // Everything in the work dir goes except the previous version's folder: a quick update keeps
+      // it as the rollback copy until the next update replaces it or a clean one removes it. A work
+      // dir that is not there yet has nothing to clear.
+      let leftovers;
+      try {
+        leftovers = fs.readDir(workDir);
+      } catch {
+        return;
+      }
+      for (const { name } of leftovers) {
+        if (name === "previous") continue;
+        await fs.removeAsync(`${workDir}/${name}`);
+      }
+    }
+    async function removePrevious() {
+      try {
+        await fs.removeAsync(`${workDir}/previous`);
+      } catch (error2) {
+        log(`previous folder kept: ${error2.message}`);
+      }
     }
     async function tidy() {
       try {
@@ -197,7 +218,7 @@ import { formatBytes } from './size.js';
       return extracted;
     }
     async function install(update, onProgress = () => {
-    }) {
+    }, mode = "quick") {
       const target = image ?? installDir;
       if (!fs.exists(target)) throw new Error(`The app is not installed at ${target}`);
       await cleaning;
@@ -214,6 +235,7 @@ import { formatBytes } from './size.js';
         throw error2;
       }
       if (image) {
+        if (mode === "clean") await removePrevious();
         await tidy();
         return { relaunch: false };
       }
@@ -222,8 +244,12 @@ import { formatBytes } from './size.js';
       await openUp(staged, pace);
       await pace.step();
       fs.chmod(installDir, 511);
+      // The folder going into the backup must be the version running right now, never a mix with an
+      // older copy a previous quick update left behind.
+      await removePrevious();
       await swap(staged, `${workDir}/previous`, pace);
       log(`v${update.version} moved into ${installDir}`);
+      if (mode === "clean") await removePrevious();
       await tidy();
       return { relaunch: true };
     }

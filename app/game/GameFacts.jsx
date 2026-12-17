@@ -1,4 +1,3 @@
-// ../pub-game-store/native/game/GameFacts.jsx
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: the fact labels stay in English; Title ID and the minimum firmware are added.
 
@@ -26,6 +25,12 @@ import { Text, View } from '@ps5-react/core';
     const firmware = preferred ? requiredFirmware(preferred) : null;
     const size = bytes ? [label("game.facts.downloadSize"), formatBytes(bytes)] : [label("game.facts.installSize"), game.sizeGb ? formatSize(game.sizeGb) : "\u2014"];
     const platform = /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: game.platforms });
+    // HowLongToBeat's estimate (state/catalog.js): the main story and the completionist run, in
+    // hours; a run the site has no figure for leaves its row out of the panel.
+    const estimate = game.playtime;
+    const hours = (seconds) => seconds < 10 * 3600 ? Math.round(seconds / 360) / 10 : Math.round(seconds / 3600);
+    const mainStory = !estimate || estimate[0] <= 0 ? null : t2("game.facts.hours", { n: hours(estimate[0]) });
+    const completion = !estimate || estimate[1] <= 0 ? null : t2("game.facts.hours", { n: hours(estimate[1]) });
     // A homebrew app has a developer, a version, a license and a sandbox verdict, not a publisher.
     const app = game.homebrew;
     const rows = app ? [
@@ -44,14 +49,16 @@ import { Text, View } from '@ps5-react/core';
       [label("game.facts.releaseDate"), formatDate3(game.releaseDate)],
       firmware === null ? null : [label("game.facts.firmware"), `${firmware}.xx`],
       preferred ? [label("game.facts.format"), formatDetail(inferFormat(preferred))] : null,
+      mainStory === null ? null : [label("game.facts.mainStory"), mainStory],
+      completion === null ? null : [label("game.facts.completion"), completion],
       size
     ].filter(Boolean);
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 432 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#eeeeee", lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, borderBottomWidth: 1, borderColor: "#fab28333" }, children: rows.map(
-        ([label, value]) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 24, borderTopWidth: 1, borderColor: "#fab28333", paddingVertical: 18 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#606060", lineHeight: 30 }, children: label }),
-          typeof value === "string" ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#eeeeee", textAlign: "end", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: value }) : value
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f5f1ea", lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, borderBottomWidth: 1, borderColor: "#e09f3e33" }, children: rows.map(
+        ([label, value]) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 24, borderTopWidth: 1, borderColor: "#e09f3e33", paddingVertical: 18 }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: label }),
+          typeof value === "string" ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ea", textAlign: "end", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: value }) : value
         ] }, label)
       ) })
     ] });
