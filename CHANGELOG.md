@@ -17,6 +17,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - Se ha añadido la opción de ocultar o destacar los juegos ya instalados, incluyendo su identificación en las tarjetas y el ordenamiento "instalados primero".
 - Botón "Todo + DLC": permite encolar el juego y sus complementos en el orden correcto.
 - Se permite pegar hasta 20 enlaces simultáneamente y se ha añadido la opción "Reemplazar enlace" en caso de que uno caduque mientras espera en la cola.
+- La tienda recupera paquetes incompletos de `/data/downloads/packages` después de un reinicio inesperado y muestra **Retomar** en Descargas y en la página del juego cuando identifica una única fuente del catálogo.
 - Se han incorporado filtros por formato (PKG, exFAT, FFPKG, etc.) y por región.
 - Vista de lista con estadísticas: la tecla L3 alterna entre la vista de cuadrícula y la de lista, mostrando la versión, la fecha y el tamaño.
 - Actualización rápida o limpia: la opción de actualización rápida conserva la carpeta anterior.
