@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional attribution term: see LICENSE-ATTRIBUTION.
 import assert from 'node:assert/strict';
-import {resolve} from 'node:path';
+import {posix} from 'node:path';
 import {test} from 'node:test';
 import {ClassError, createCompiler} from './compile.mjs';
 
@@ -161,7 +161,7 @@ test('theme overrides replace a scale; extend deep-merges into it', () => {
   const c = compiler(extend);
   const {base, imports} = c.parse('font-display font-bold');
   assert.deepEqual(c.finalize(base, base), {fontFamily: 'Display-Bold', fontWeight: 700});
-  assert.deepEqual(imports, [resolve(appDir, 'fonts/Display-Bold.ttf')]);
+  assert.deepEqual(imports, [posix.resolve(appDir, 'fonts/Display-Bold.ttf')]);
   assert.deepEqual(c.parse('p-1').imports, []);
   assert.throws(() => compiler({theme: {screens: {}}}), /unsupported theme key "screens"/);
 });

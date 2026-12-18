@@ -1691,10 +1691,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     }
     function armRetry(job2) {
       forgetRetry(job2);
-      const left = Math.max(0, (job2.retryAt || 0) - Date.now());
-      retryTimers.set(job2.id, setTimeout(() => {
+      const again = () => {
         retryTimers.delete(job2.id);
-        if (!jobs.includes(job2) || job2.state !== "queued" || (job2.retryAt || 0) > Date.now()) return;
+        if (!jobs.includes(job2) || job2.state !== "queued") return;
+        // The timer can land a hair before Date.now() reaches the job's clock (the two tick on
+        // different clocks). Dropping the wait then left the job queued with nothing to pump it,
+        // so it waited forever: wait out the rest and ask again only once the clock is really over.
+        const rest = Math.max(0, (job2.retryAt || 0) - Date.now());
+        if (rest > 0) {
+          retryTimers.set(job2.id, setTimeout(again, rest));
+          return;
+        }
         console.log(`[download-queue] ${job2.id}: its wait for the busy host is over; asking again`);
         try {
           change();
@@ -1703,7 +1710,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           emit2();
         }
         pump(job2);
-      }, left));
+      };
+      retryTimers.set(job2.id, setTimeout(again, Math.max(0, (job2.retryAt || 0) - Date.now())));
     }
     // The busy answer itself: how many waits this job has had decides the next one's length, and
     // past them all it fails as any other source does (the message stays the source's own).

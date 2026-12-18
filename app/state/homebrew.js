@@ -7,11 +7,18 @@
 // The catalog also signs its manifest (Ed25519), but Http hands JavaScript text and the signature is
 // 64 raw bytes, so HTTPS vouches for the lists here.
 //
+// The build also carries its own copy of the list and of every app's file (data/homebrew-snapshot.js,
+// tools/homebrew-snapshot.mjs): the last list read on the device and that copy are joined by id when
+// the section starts, and a page whose file the API does not answer opens from the copy, so the
+// section shows where the store is unreachable. The live API is still asked first everywhere, so a
+// new app or release shows without rebuilding.
+//
 // An app becomes an entry shaped like a catalog game, so its page, card, download and install are the
 // game's own; its id is "hb-" and the catalog's id, apart from any game's title id.
 
 import { useEffect, useState } from 'react';
 import { t } from '../i18n/core.js';
+import { homebrewSnapshot } from '../data/homebrew-snapshot.js';
 import { isRecord, readJSON } from './read-json.js';
 import { forgetHaystack } from './query.js';
 import { FileSystem, Http } from '@ps5-react/core';
@@ -137,9 +144,14 @@ import { FileSystem, Http } from '@ps5-react/core';
     for (const id of details.keys()) if (!byId.has(id)) details.delete(id);
     return apps.length;
   }
-  // The last list read, so the section shows at once on the next launch, offline too.
+  // The last list read, so the section shows at once on the next launch, offline too; it is joined
+  // with the build's own copy (newest list first by id), so a list saved before an update cannot
+  // leave out an app the build already knows.
   var cached = readJSON(FileSystem, CACHE, null, isRecord, (message) => console.log(`[homebrew] cache: ${message}`));
-  if (cached) adopt(cached);
+  var saved = Array.isArray(cached?.apps) ? cached.apps : [];
+  var shipped = Array.isArray(homebrewSnapshot?.apps) ? homebrewSnapshot.apps : [];
+  var known = /* @__PURE__ */ new Set(saved.map((item) => item?.id));
+  adopt({ apps: [...saved, ...shipped.filter((item) => !known.has(item?.id))] });
   if (apps.length) status = "ready";
   var request = null;
   async function fetchJSON(path) {
@@ -179,30 +191,38 @@ import { FileSystem, Http } from '@ps5-react/core';
   var loading = /* @__PURE__ */ new Map();
   // An app's own file: its description, release notes, download and SHA-256. Checked against the list
   // (same title id, an installable format, a GitHub release file), else the page offers no download.
+  // The same check runs on the build's own copy of the file (data/homebrew-snapshot.js), which opens
+  // the page where the store's own answer does not come.
+  function adoptDetail(entry2, app) {
+    const artifact = https(app?.artifact_url);
+    if (!isRecord(app) || app.titleid !== entry2.titleId || app.status !== "available") throw new Error("the app's file does not match the list");
+    if (!artifact || !/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//i.test(artifact) || !SHA256.test(app.sha256 ?? "")) throw new Error("the app's download is not a pinned GitHub release file");
+    const format = text(app.format, 12).toLowerCase();
+    details.set(entry2.id, {
+      description: text(app.description, 4e3).trim(),
+      release_notes: text(app.release_notes, 8e3),
+      version: text(app.version, 60),
+      artifact_url: artifact,
+      sha256: app.sha256,
+      format: INSTALLABLE.has(format) ? format : entry2.homebrew.format,
+      size: bytes(app.size),
+      license: text(app.license, 60),
+      source_repo: https(app.source_repo)
+    });
+    entry2.hasDownloads = INSTALLABLE.has(format);
+    // The description is part of what the app is searched by (state/query.js), which was built
+    // without it while the file had not been read.
+    forgetHaystack(entry2);
+    return entry2;
+  }
   function loadDetails(entry2) {
     if (details.has(entry2.id)) return Promise.resolve(entry2);
     if (loading.has(entry2.id)) return loading.get(entry2.id);
-    const pending = fetchJSON(`apps/${encodeURIComponent(entry2.homebrew.apiId)}.json`).then((app) => {
-      const artifact = https(app?.artifact_url);
-      if (!isRecord(app) || app.titleid !== entry2.titleId || app.status !== "available") throw new Error("the app's file does not match the list");
-      if (!artifact || !/^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//i.test(artifact) || !SHA256.test(app.sha256 ?? "")) throw new Error("the app's download is not a pinned GitHub release file");
-      const format = text(app.format, 12).toLowerCase();
-      details.set(entry2.id, {
-        description: text(app.description, 4e3).trim(),
-        release_notes: text(app.release_notes, 8e3),
-        version: text(app.version, 60),
-        artifact_url: artifact,
-        sha256: app.sha256,
-        format: INSTALLABLE.has(format) ? format : entry2.homebrew.format,
-        size: bytes(app.size),
-        license: text(app.license, 60),
-        source_repo: https(app.source_repo)
-      });
-      entry2.hasDownloads = INSTALLABLE.has(format);
-      // The description is part of what the app is searched by (state/query.js), which was built
-      // without it while the file had not been read.
-      forgetHaystack(entry2);
-      return entry2;
+    const pending = fetchJSON(`apps/${encodeURIComponent(entry2.homebrew.apiId)}.json`).then((app) => adoptDetail(entry2, app)).catch((error) => {
+      const shipped = homebrewSnapshot.details?.[entry2.homebrew.apiId];
+      if (!shipped) throw error;
+      console.log(`[homebrew] ${entry2.titleId}: store unreachable (${error.message}); the build's own copy is used`);
+      return adoptDetail(entry2, shipped);
     }).finally(() => loading.delete(entry2.id));
     loading.set(entry2.id, pending);
     return pending;

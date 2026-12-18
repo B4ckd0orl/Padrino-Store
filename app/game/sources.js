@@ -230,4 +230,4 @@ import { formatBytes } from '../state/size.js';
     return [base, ...rest];
   }
 
-export { batchReleases, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, requiredFirmware, sourceSections };
+export { batchReleases, compare, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, ranked, requiredFirmware, sourceSections };

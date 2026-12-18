@@ -82,11 +82,32 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       if (pkg && mode === "ask") onRequestDialog({ kind: "stream", game, release, submit: (choice) => download.advance(choice) });
       else download.advance(mode === "app" ? "here" : mode === "console" ? "console" : void 0);
     };
+    // "Use the better alternative" in the tips dialog: the pick is remembered, the source changes,
+    // and once the re-render carries it the download starts with it — the same press the main
+    // button would do, one dialog sooner.
+    const pendingAlternative = (0, useRef)(null);
+    (0, useEffect)(() => {
+      if (pendingAlternative.current !== null && pendingAlternative.current === selected) {
+        pendingAlternative.current = null;
+        startNew();
+      }
+    }, [selected]);
     const begin = () => {
       if (stale) restart();
       else if (lacking) return;
       // A homebrew app has one source, its developer's GitHub release: the tips are about choosing hosts.
-      else if (status === "idle" && release && !game.homebrew) onRequestDialog({ kind: "tips", game, release, submit: startNew, changeSource: () => chooseSource() });
+      else if (status === "idle" && release && !game.homebrew) onRequestDialog({
+        kind: "tips",
+        game,
+        release,
+        submit: startNew,
+        changeSource: () => chooseSource(),
+        space: { need, free: free[storage] ?? null },
+        useAlternative: (other) => {
+          pendingAlternative.current = other;
+          pick2(other);
+        }
+      });
       else if (status === "idle") startNew();
       else download.advance();
     };

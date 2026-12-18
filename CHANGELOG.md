@@ -11,22 +11,15 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - ACTUALIZACIÓN OFICIAL — PADRINO STORE
-- Se han incorporado 287 juegos nuevos y 45 ediciones alternativas al catálogo, habiendo verificado cada enlace individualmente antes de su inclusión.
-- La función de búsqueda admite múltiples términos en cualquier orden, sin distinción de acentos, e incluye la búsqueda dentro de descripciones y categorías.
-- Se ha implementado la opción de guardar filtros: es posible asignar un nombre a una combinación de filtros para reutilizarla en cualquier momento.
-- Se ha añadido la opción de ocultar o destacar los juegos ya instalados, incluyendo su identificación en las tarjetas y el ordenamiento "instalados primero".
-- Botón "Todo + DLC": permite encolar el juego y sus complementos en el orden correcto.
-- Se permite pegar hasta 20 enlaces simultáneamente y se ha añadido la opción "Reemplazar enlace" en caso de que uno caduque mientras espera en la cola.
-- Se han incorporado filtros por formato (PKG, exFAT, FFPKG, etc.) y por región.
-- Vista de lista con estadísticas: la tecla L3 alterna entre la vista de cuadrícula y la de lista, mostrando la versión, la fecha y el tamaño.
-- Actualización rápida o limpia: la opción de actualización rápida conserva la carpeta anterior.
-- Se han integrado los tiempos de juego de HowLongToBeat en la ficha del juego y como nuevo filtro.
-- Se ha añadido una notificación al finalizar la cola de descargas y una opción de apagado automático de la consola.
-- Control desde el móvil: habilite esta función en Ajustes y acceda a la página desde el teléfono para pausar, reanudar o eliminar descargas, así como para pegar nuevos enlaces.
-- Se han añadido 9 idiomas nuevos: Türkçe, Ελληνικά, Čeština, Magyar, Română, Svenska, Norsk, Dansk y Tiếng Việt (28 en total).
-- Traducciones completadas: todos los idiomas incluyen ahora todas las cadenas de la interfaz.
-- ESTAS DNS SON LAS RECOMENDADAS OFICIALMENTE POR PADRINO STORE. CUALQUIER USO O RECOMENDACIÓN EN OTRA TIENDA NO CUENTA CON LA AUTORIZACIÓN DE ESTA AUTORIDAD.
-- DNS BLOQUEADOR DE ANUNCIOS RECOMENDADO: utilice 94.140.14.14 y 94.140.15.15 como DNS manual (Ajustes → Red → su conexión → DNS) para bloquear la publicidad al abrir enlaces de juegos en PADRINO STORE.
+- Nueva pantalla de bienvenida: agradecimiento a la comunidad, acceso directo al chat de la comunidad y al canal de soporte oficial, con la nueva ilustración, en los 28 idiomas de la tienda.
+- Phantom Blade Zero Deluxe Edition (PS5) vuelve al catálogo con 3 enlaces verificados, con ediciones para PS5 FAT/Slim y PS5 PRO: por fin se puede descargar.
+- 93 juegos y aplicaciones nuevos, con cada enlace comprobado uno por uno antes de entrar en la tienda. Se retiran 20 entradas que ya no tenían ningún enlace válido: el catálogo queda en 4.688 títulos y sin ningún enlace roto.
+- 6.139 enlaces nuevos o renovados en las fichas de descarga: 38.724 enlaces en total, frente a 32.585 de la actualización anterior.
+- Revisión completa de los enlaces de la tienda: 890 fichas de descarga actualizadas y más de 200 enlaces caducados sustituidos por enlaces vivos.
+- Recuperación del catálogo: 153 enlaces recuperados en 103 fichas que se habían quedado sin datos, y 83 fichas con su lista de proveedores completada.
+- 445 carátulas nuevas alojadas en el propio proyecto (6.096 en total), para que las fichas no dependan de servidores externos.
+- Filtros de formato ampliados: se pasa de 2.814 a 2.845 títulos con filtro, con más juegos por PKG, exFAT y homebrew.
+- Correcciones en fichas de juego, tiempos de juego, valoraciones y curaduría.
 
 ## Archivo
 
