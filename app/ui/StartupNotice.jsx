@@ -11,7 +11,7 @@
 
 import '../assets/Inter-Regular.ttf';
 import '../assets/JetBrainsMono-Regular.ttf';
-import artwork from '../assets/dlps.jpg';
+import artwork from '../assets/dlps.png';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useT } from '../i18n/index.js';
 import { Button2 } from './Button.jsx';
