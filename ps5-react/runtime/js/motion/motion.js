@@ -88,18 +88,27 @@ function useMotion(props) {
   let bound = null;
   let resolved = null;
   if (keys.size) {
-    self.values ??= new MotionValues(engine, screen.width / BASE_WIDTH);
-    const base = baseFromStyle(flat, self.values.scale);
-    resolved = pick(layers, keys, base);
-    if (!self.mounted) {
-      const initialDefinition = presence?.initial === false ? false
-        : initial !== undefined ? initial : parent?.initial;
-      const from = initialDefinition === false || initialDefinition === undefined ? resolved
-        : pick([{targets: resolve(initialDefinition, variants, 'initial', initial === undefined)}], keys, base);
-      for (const key of keys) self.values.ensure(key, from[key].value);
+    // The engine hands its values out of a fixed pool (ERUI_MAX_ANIM_VALUES). An element that finds
+    // it spent must degrade to a static one: throwing out of the render abandoned every element
+    // after it in the same commit and left the store unresponsive, with no pattern at all.
+    try {
+      self.values ??= new MotionValues(engine, screen.width / BASE_WIDTH);
+      const base = baseFromStyle(flat, self.values.scale);
+      resolved = pick(layers, keys, base);
+      if (!self.mounted) {
+        const initialDefinition = presence?.initial === false ? false
+          : initial !== undefined ? initial : parent?.initial;
+        const from = initialDefinition === false || initialDefinition === undefined ? resolved
+          : pick([{targets: resolve(initialDefinition, variants, 'initial', initial === undefined)}], keys, base);
+        for (const key of keys) self.values.ensure(key, from[key].value);
+      }
+      for (const key of keys) self.values.ensure(key, resolved[key].value);
+      bound = self.values.bound();
+    } catch (error) {
+      console.log(`[motion] animating nothing: ${error.message}`);
+      resolved = null;
+      bound = null;
     }
-    for (const key of keys) self.values.ensure(key, resolved[key].value);
-    bound = self.values.bound();
   }
 
   const labels = [

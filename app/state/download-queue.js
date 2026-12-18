@@ -94,6 +94,32 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       task.done.then(finish, finish);
     });
   }
+  // Diagnosis (2026-12-18): users report the browser capture staying on "loading" and never taking
+  // the link. Log exactly what each capture is armed with and what it sees, so the next report
+  // names the cause instead of guessing at it. No behaviour change, and no token or query string is
+  // ever printed: a log stays pasteable into an issue.
+  function armCapture(spec) {
+    console.log(`[browser-capture] armed prefix=${spec.prefix} suffix=${JSON.stringify(spec.suffix)} `
+      + `timeout=${spec.timeoutSeconds}s resume=${Boolean(spec.resume)} rejected=${spec.rejected?.length ?? 0}`);
+    return browserCapture.capture(spec);
+  }
+  // What a captured link looks like where the payload compares it: the host, the last path segment
+  // as the browser holds it (percent-encoding and all) and as it reads decoded. The two differ for
+  // a name with spaces, which is what makes a literal comparison fail.
+  function captureSeen(url) {
+    let host = "?", memory = "?", decoded = "?";
+    try {
+      const page = webURL(String(url).split("#")[0]);
+      host = page.host;
+      memory = page.path.split("?")[0].split("/").filter(Boolean).pop() ?? "";
+      try {
+        decoded = decodeURIComponent(memory.replace(/\+/g, " "));
+      } catch {
+        decoded = memory;
+      }
+    } catch {}
+    return `host=${host} inMemory=${JSON.stringify(memory)} decoded=${JSON.stringify(decoded)}`;
+  }
   // Which source opened the browser, for the log: its provider, and the vault or host it opens.
   function sourceForLog(source2, browserUrl) {
     let host = "?";
@@ -2135,7 +2161,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (linkPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
           // public metadata then names the file exactly, as a direct Vikingfile source's does.
-          session.task = browserCapture.capture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
+          session.task = armCapture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
         } else {
           console.log("[browser-capture] reading public file metadata");
           metadata = await describeVikingCapture(http, source2, session.cancel.signal);
@@ -2151,7 +2177,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             pump();
             return;
           }
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: 180 });
+          session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: 180 });
         }
         await armedCapture(session.task);
         if (!current()) return;
@@ -2169,7 +2195,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, resume: true });
+          session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, resume: true });
         }
         // A link the validation refuses (another file of the same game, an expired one) does not end
         // the session: it is handed back to the payload as already seen, which scans on past it, as
@@ -2177,6 +2203,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         let validated = null;
         while (!validated) {
           const result = await session.task.done;
+          console.log("[browser-capture] seen", captureSeen(result.url));
           if (!current()) return;
           job2.captureState = "validating";
           change();
@@ -2189,7 +2216,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             rejected.push(result.url);
             const seconds = Math.floor((deadline - Date.now()) / 1e3);
             if (seconds < 5) throw error2;
-            session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, rejected, resume: true });
+            session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, rejected, resume: true });
           }
         }
         if (!current()) return;
@@ -2209,6 +2236,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       } catch (error2) {
         if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) return;
         console.log("[browser-capture] failed:", error2.message);
+        // Diagnosis: what the capture was working from when it gave up.
+        console.log("[browser-capture] diagnosis:",
+          `anchor=${anchor || "(none)"}`,
+          `filename=${JSON.stringify(metadata?.filename ?? null)}`,
+          `suffix=${metadata ? JSON.stringify(fileSuffix()) : "(no metadata)"}`);
         session.cancel.cancel();
         session.task?.cancel();
         captures.delete(job2.id);
@@ -2260,7 +2292,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("Captured file failed validation or expired. Reopen the page and retry.");
           const resume = rejected.length > 0;
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
+          session.task = armCapture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
           if (!resume) {
             await armedCapture(session.task);
             if (!current()) return;
@@ -2270,6 +2302,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.captureState = "capturing";
           change();
           const result = await session.task.done;
+          console.log("[browser-capture] seen", captureSeen(result.url));
           if (!current()) return;
           job2.captureState = "validating";
           change();
