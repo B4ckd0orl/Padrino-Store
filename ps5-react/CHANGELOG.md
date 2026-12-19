@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — show durable download progress
+
+- Add `FileSystem.readBytes(path)` (ABI v26) for small binary files. Recovered downloads can read
+  the native range checkpoint and show completed bytes instead of resetting their progress to zero.
+
+## Unreleased — preserve adopted download checkpoints
+
+- Add `preservePartialOnMismatch` to native downloads (ABI v25). A recovered queue entry can try
+  to resume an existing `.part`/`.resume` pair without the worker deleting it if its checkpoint
+  belongs to another file or range layout. The player can then explicitly restart the download.
+
 ## Unreleased — the phone's page
 
 - Add `Remote` (ABI v24, `remote.start`, `remote.publish`, `remote.poll`, `remote.stop`): a small

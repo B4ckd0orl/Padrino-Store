@@ -12,6 +12,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 - ACTUALIZACIÓN OFICIAL — PADRINO STORE
 - Reparada la captura de enlaces, rota desde la v1.57: al pedirle a la consola que descargara, el fichero salía con un nombre que no era el suyo. Vuelve a funcionar.
+- La tienda recupera paquetes incompletos de `/data/downloads/packages` después de un reinicio inesperado y muestra **Retomar** en Descargas y en la página del juego cuando identifica una única fuente del catálogo.
 - "Actualizaciones" y "Parches" ya aparecen en la lista de fuentes de cada juego, cada uno en su apartado y debajo de los complementos. Antes no se veían en absoluto.
 - "Juego + complementos" siempre pone el juego en la cola, aunque tengas marcada una actualización. Antes podía colar una actualización en su lugar y quedarte sin nada que instalar.
 - El consejo "usar la alternativa mejor" ya no te lleva de un juego a su actualización: solo compara cosas del mismo tipo.
