@@ -62,6 +62,26 @@ test('a partial file whose job is gone is an orphan', () => {
   assert.equal(found.freedBytes, 1100);
 });
 
+test('startup keeps interrupted package pairs when recovery cannot pick a source', async () => {
+  const fs = fakeFs();
+  const dir = ROOT + '/downloads/packages';
+  fs.dirs.add(dir);
+  const pkg = dir + '/PPSA38500.pkg';
+  fs.files.set(pkg + '.part', 'data');
+  fs.files.set(pkg + '.resume', 'checkpoint');
+  fs.files.set(dir + '/gone.pkg.part', 'x');
+  fs.files.set(dir + '/other.pkg.resume', 'y');
+  fs.files.set(dir + '/done.pkg', 'complete');
+  fs.files.set(dir + '/done.pkg.part', 'x');
+  fs.files.set(dir + '/done.pkg.resume', 'y');
+  const done = await repair({ fs, dirs: [dir], preservePackagePairs: true });
+  assert.deepEqual(done.removed.sort(), [dir + '/done.pkg.part', dir + '/done.pkg.resume',
+    dir + '/gone.pkg.part', dir + '/other.pkg.resume']);
+  assert.equal(done.freedBytes, 4);
+  const manual = await repair({ fs, dirs: [dir] });
+  assert.deepEqual(manual.removed.sort(), [pkg + '.part', pkg + '.resume']);
+});
+
 test('every suffix a download writes beside its destination is swept', () => {
   // Written out longhand on purpose: asserting against the module's own list would only prove the
   // list agrees with itself.

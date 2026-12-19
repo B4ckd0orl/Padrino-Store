@@ -62,6 +62,27 @@ test('does not guess between multiple releases of the same title', () => {
   assert.equal(recoverPackageJobs(exact.input)[0].requestedId, release.id);
 });
 
+test('duplicate VikingFile listings for one package recover a single paused job', () => {
+  const page = 'https://vikingfile.com/f/Ab12345678';
+  const original = { ...release, url: page + '#Game.pkg', browserUrl: page + '#Game.pkg' };
+  const duplicate = { ...release, id: 'manual', url: page, browserUrl: page, sizeBytes: null };
+  for (const name of ['PPSA38500.pkg', release.filename]) {
+    const { input } = fixture([name + '.part']);
+    input.releasesOf = () => [duplicate, original];
+    const jobs = recoverPackageJobs(input);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].requestedId, original.id);
+    assert.equal(jobs[0].state, 'paused');
+    assert.equal(jobs[0].total, total);
+  }
+  const { input } = fixture();
+  for (const change of [{ url: page + '?other' }, { browserUrl: page + 'x' },
+    { sizeBytes: total + 1 }, { version: '02.000' }, { filename: 'Other.pkg' }]) {
+    input.releasesOf = () => [original, { ...duplicate, ...change }];
+    assert.deepEqual(recoverPackageJobs(input), []);
+  }
+});
+
 test('identifies a 16 MiB checkpoint from its range count', () => {
   const { files, input } = fixture();
   files.set(`${folder}/PPSA38500.pkg.resume`, { isFile: true,

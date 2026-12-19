@@ -1,6 +1,20 @@
 // Rebuild queue rows from native download sidecars after a power loss. The source is selected only
 // when its catalog match is unambiguous; the native worker validates the checkpoint on Resume.
 import { checkpointProgress } from './checkpoint-progress.js';
+import { vikingFilePage } from './viking-capture.js';
+
+function uniqueRelease(matches) {
+  if (matches.length < 2) return matches[0];
+  // Manual and imported listings can point to the same VikingFile page. Only the filename
+  // fragment is cosmetic. Keep the row with size metadata for the checkpoint fallback.
+  const release = matches.find(item => item.sizeBytes) || matches[0];
+  const page = String(release.browserUrl || release.url).split('#')[0];
+  if (!vikingFilePage(page)) return null;
+  return matches.every(item => item.filename === release.filename && item.format === release.format &&
+    item.version === release.version && item.category === release.category &&
+    (!item.sizeBytes || item.sizeBytes === release.sizeBytes) &&
+    [item.url, item.browserUrl].every(url => !url || String(url).split('#')[0] === page)) ? release : null;
+}
 
 export function refreshPackageJobs(fs, jobs) {
   let refreshed = false;
@@ -53,7 +67,7 @@ export function recoverPackageJobs({ fs, jobs, gameOf, releasesOf, formats }) {
     const candidates = releasesOf(game.id).filter(release => !release.parts && !release.unavailableReason &&
       ['pkg', 'fpkg'].includes(release.format) && (release.url || release.browserUrl));
     const exact = candidates.filter(release => release.filename === filename);
-    const release = exact.length === 1 ? exact[0] : candidates.length === 1 ? candidates[0] : null;
+    const release = uniqueRelease(exact.length ? exact : candidates);
     if (!release) continue;
     let artifact;
     try {

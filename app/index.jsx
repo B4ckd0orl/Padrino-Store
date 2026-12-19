@@ -144,7 +144,8 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
           owned = jobs.flatMap((job) =>
             [job.artifact?.destination, job.downloadDestination].filter(Boolean));
         } catch {}
-        const done = await repair({ fs: FileSystem, dirs, sets, owned, jobs, stateDir: `${roots[0]}/padrino-store` });
+        const done = await repair({ fs: FileSystem, dirs, sets, owned, jobs, preservePackagePairs: true,
+          stateDir: `${roots[0]}/padrino-store` });
         if (done.any) console.log(`[startup] swept ${done.removed.length} leftover file(s), ${done.freedBytes} bytes`);
       }, SWEEP_DELAY_MS);
       return () => {

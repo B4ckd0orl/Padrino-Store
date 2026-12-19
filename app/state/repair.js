@@ -40,7 +40,7 @@ function ownedOf(jobs) {
  * so its own `.part` is never touched however old it is.
  * @returns {{path: string, bytes: number}[]}
  */
-function orphanedPartials(fs, dirs, owned = []) {
+function orphanedPartials(fs, dirs, owned = [], preservePackagePairs = false) {
   const keep = new Set();
   for (const path of owned) {
     keep.add(path);
@@ -48,10 +48,17 @@ function orphanedPartials(fs, dirs, owned = []) {
   }
   const found = [];
   for (const dir of dirs) {
-    for (const name of entries(fs, dir)) {
+    const names = entries(fs, dir);
+    const packages = preservePackagePairs && dir === '/data/downloads/packages' ? new Set(names) : null;
+    for (const name of names) {
       const path = `${dir}/${name}`;
       if (keep.has(path)) continue;
       if (!PART_SUFFIXES.some((suffix) => name.endsWith(suffix))) continue;
+      // A lost queue row may be recoverable on a later launch if the catalog is ambiguous today.
+      if (packages && /\.pkg\.(part|resume)$/i.test(name)) {
+        const base = name.slice(0, name.lastIndexOf('.'));
+        if (!packages.has(base) && packages.has(base + '.part') && packages.has(base + '.resume')) continue;
+      }
       let info = null;
       try {
         info = fs.stat(path);
@@ -124,8 +131,8 @@ function unreadableState(fs, dir) {
  * work it never did -- and never could, since a caller outside the queue only ever gets copies of
  * the job list (2026-12-18).
  */
-function inspect({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir }) {
-  const orphaned = orphanedPartials(fs, dirs, [...owned, ...ownedOf(jobs)]);
+function inspect({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir, preservePackagePairs }) {
+  const orphaned = orphanedPartials(fs, dirs, [...owned, ...ownedOf(jobs)], preservePackagePairs);
   const staging = orphanedSets(fs, sets, [...owned, ...ownedOf(jobs)]);
   const unreadable = stateDir ? unreadableState(fs, stateDir) : [];
   const freedBytes = orphaned.reduce((sum, item) => sum + item.bytes, 0)
@@ -144,8 +151,9 @@ function inspect({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir }) 
  * `removed` is a file or folder on disk that is gone, so the count the UI shows counts one thing
  * only. A partial whose job is still in the queue is never here, so nothing in progress is lost.
  */
-async function repair({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir }) {
-  const found = inspect({ fs, dirs, sets, owned, jobs, stateDir });
+async function repair(options) {
+  const { fs } = options;
+  const found = inspect(options);
   const removed = [];
   for (const item of found.orphaned) {
     await fs.removeAsync(item.path);
