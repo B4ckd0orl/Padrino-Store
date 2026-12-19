@@ -111,3 +111,38 @@ test('the batch never queues a dead source', () => {
     'the dead base and the dead add-on drop out; one live add-on remains');
   assert.deepEqual(batchReleases([dead, dlcA1], 0), [], 'with no live game source there is no batch');
 });
+
+// "Game + add-ons" means the game, never an update or a patch of it. These two are named by the
+// scene in the same label field as everything else (state/release-kind.js).
+const upd = { id: 'u1', provider: 'AkiraBox', url: 'https://akirabox.com/f/update', label: 'UPDATE - AkiraBox' };
+const pat = { id: 'p1', provider: 'AkiraBox', url: 'https://akirabox.com/f/patch', label: 'PATCH - AkiraBox' };
+
+test('an update is never queued as if it were the game', () => {
+  // The update reaches the player sooner than the base game does, so it won the ranking and the
+  // press queued an update with nothing to put it on (2026-12-18).
+  const all = [g2, upd, dlcA1];
+  assert.deepEqual(batchReleases(all, 1), [0, 2],
+    'even with the update selected, the batch goes and gets the game');
+  assert.deepEqual(batchReleases(all, 0), [0, 2]);
+});
+
+test('a patch is never queued as if it were the game', () => {
+  const all = [g2, pat, dlcA1];
+  assert.deepEqual(batchReleases(all, 1), [0, 2]);
+});
+
+test('a game with only updates and add-ons has nothing to batch', () => {
+  assert.deepEqual(batchReleases([upd, dlcA1], 0), [],
+    'no game source, no batch: an update is not a game to hang add-ons on');
+});
+
+test('an update and a patch are listed under their own heading', () => {
+  // Until this was written the groups were built and then dropped on the floor, so every update and
+  // patch was missing from the sheet entirely (2026-12-18).
+  const sections = sourceSections([plain, upd, pat, dlcA1]);
+  const at = (group) => sections.find((section) => section.group === group).items.map((item) => item.index);
+  assert.deepEqual(at('direct'), [0], 'the game is under the game');
+  assert.deepEqual(at('update'), [1]);
+  assert.deepEqual(at('patch'), [2]);
+  assert.deepEqual(at('dlc'), [3]);
+});

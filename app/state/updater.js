@@ -26,8 +26,8 @@ import { formatBytes } from './size.js';
     async function check() {
       const installed = installedImage();
       if (installed) return installed;
-      // feed es una URL o una lista: la primera que responda con un release sirve; si todas
-      // fallan (DNS, límite de peticiones, caída) se propaga el último error y el caller reintenta.
+      // feed is a URL or a list: the first one to answer with a release is enough; if every one
+      // of them fails (DNS, rate limit, outage) the last error is passed on and the caller retries.
       const feeds = Array.isArray(feed) ? feed : [feed];
       let lastError = null;
       for (const url of feeds) {
@@ -48,10 +48,10 @@ import { formatBytes } from './size.js';
         const file = (release.assets || []).find((item) => item.name === asset);
         const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(file?.digest || "")?.[1];
         if (!file || !sha256) return null;
-        // El release publica la imagen suelta junto al zip (mismo archivo, mismo job de CI): su
-        // tamaño es la referencia con la que la instalación comprueba que la extracción rindió el
-        // archivo entero antes de sustituir la imagen instalada. Si el release no la publica, la
-        // referencia queda en null y la instalación sigue como siempre.
+        // The release publishes the image beside the zip (same file, same CI job): its size is the
+        // reference the install checks the extraction against, to know it yielded the whole file
+        // before replacing the installed image. If the release does not publish it, the reference
+        // stays null and the install goes on as always.
         const imageAsset = (release.assets || []).find((item) => item.name === "PadrinoStore.exfat");
         return { version: release.tag_name.replace(/^v/, ""), notes: release.body || "", url: file.browser_download_url, size: file.size, sha256, imageSize: imageAsset?.size ?? null };
       }
@@ -145,9 +145,9 @@ import { formatBytes } from './size.js';
       const [entry2] = entries2;
       if (entries2.length !== 1 || !entry2.isFile || !entry2.name.endsWith(".exfat") || entry2.size < MIN_IMAGE_BYTES || entry2.size % SECTOR)
         throw new Error(`The update holds ${entries2.map((item) => item.name).join(", ") || "nothing"} instead of one exFAT image`);
-      // La imagen extraída debe medir exactamente lo que el release publica: una extracción
-      // cortada (disco lleno, corte de alimentación) queda descartada aquí, con la imagen
-      // instalada todavía intacta, en vez de sustituirla por una incompleta.
+      // The extracted image must measure exactly what the release publishes: a cut-off extraction
+      // (full disk, power cut) is discarded here, leaving the installed image intact, rather than
+      // replacing it with an incomplete one.
       if (update.imageSize && entry2.size !== update.imageSize)
         throw new Error(`The extracted image is ${entry2.size} bytes; the release publishes ${update.imageSize}`);
       const file = `${extracted}/${entry2.name}`;

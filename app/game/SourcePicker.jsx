@@ -17,7 +17,9 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     direct: { title: "sources.section.direct", icon: "download" },
     page: { title: "sources.section.page", icon: "download", note: "sources.section.pageNote" },
     browser: { title: "sources.section.browser", icon: "external" },
-    dlc: { title: "sources.section.dlc", icon: "download", note: "sources.section.dlcNote" }
+    dlc: { title: "sources.section.dlc", icon: "download", note: "sources.section.dlcNote" },
+    update: { title: "sources.section.update", icon: "restart", note: "sources.section.updateNote" },
+    patch: { title: "sources.section.patch", icon: "download", note: "sources.section.patchNote" }
   };
   // Whether the source suits this console: a tinted icon and words, readable without the colour.
   function StatusLine({ status }) {
@@ -134,7 +136,10 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     // The game + add-ons press, with the game's source first and one source per add-on; nothing
     // to batch (no add-on, or no live source of the game) leaves the row out of the sheet.
     const batch = batchReleases(releases, selected);
-    const [browser, setBrowser] = (0, useState)(() => !count("direct") && !count("page") || describeSource(releases[selected]).group === "browser");
+    // The browser rows are a last resort, so they start open only when nothing can be had any other
+    // way. An update or a patch is a way: without counting them here a game whose only live source
+    // is one of those opened the sheet empty (2026-12-18).
+    const [browser, setBrowser] = (0, useState)(() => !count("direct") && !count("page") && !count("update") && !count("patch") || describeSource(releases[selected]).group === "browser");
     const [revealed, setRevealed] = (0, useState)(false);
     const pick2 = (index) => {
       submit(index);
@@ -176,6 +181,32 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
         {
           group: "dlc",
           items: sections.find(({ group }) => group === "dlc").items,
+          selected,
+          recommended: -1,
+          revealed: false,
+          onPick: pick2
+        }
+      ) : null,
+      // An update and a patch are not the game: they are listed under their own heading, below the
+      // add-ons and never marked as the one to get (state/release-kind.js). Until this was written
+      // the groups were built and then dropped on the floor, so every update and patch was missing
+      // from the sheet (2026-12-18).
+      count("update") ? /* @__PURE__ */ (0, jsx)(
+        Section2,
+        {
+          group: "update",
+          items: sections.find(({ group }) => group === "update").items,
+          selected,
+          recommended: -1,
+          revealed: false,
+          onPick: pick2
+        }
+      ) : null,
+      count("patch") ? /* @__PURE__ */ (0, jsx)(
+        Section2,
+        {
+          group: "patch",
+          items: sections.find(({ group }) => group === "patch").items,
           selected,
           recommended: -1,
           revealed: false,

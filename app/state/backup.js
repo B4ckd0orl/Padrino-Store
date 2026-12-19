@@ -1,5 +1,5 @@
-// Export / import de favoritos, recientes y búsquedas a un archivo JSON único.
-// Lógica pura: sin React ni contexts. El UI pasa fs/roots y aplica los resultados.
+// Export / import of favourites, recent games and searches to a single JSON file.
+// Pure logic: no React, no contexts. The UI passes fs/roots and applies the results.
 
 import { isStringList } from './read-json.js';
 

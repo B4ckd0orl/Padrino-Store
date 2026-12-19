@@ -6,7 +6,6 @@ import { KINDS } from './scan.js';
 import { useT } from '../i18n/index.js';
 import { formatBytes } from '../state/size.js';
 import { EASE_OUT } from '../ui/ease.js';
-import { HAIRLINE } from '../ui/tokens.js';
 import { px } from '../ui/scale.js';
 import { Text, View, motion } from '@ps5-react/core';
 

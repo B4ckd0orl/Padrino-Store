@@ -24,7 +24,7 @@ import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { autoPowerOff } from './auto-power-off.js';
 import { formatBytes } from './size.js';
-import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
+import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -250,6 +250,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       if (saved) {
         jobs = restore(saved);
         stored = path;
+        console.log(`[download-queue] restored ${jobs.length} job(s) from ${path}: `
+          + `${jobs.filter((job2) => job2.state === "queued").length} queued, `
+          + `${jobs.filter((job2) => job2.state === "paused").length} paused, `
+          + `${jobs.filter((job2) => job2.state === "failed").length} failed`);
         break;
       }
     }
@@ -261,7 +265,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     const queueFinished = () => {
       if (jobs.some((job2) => job2.state === "paused")) return;
       worked = false;
-      notifications.show(t("downloads.notice.queueDone"));
+      // The generic "queue done" notice said nothing when every download had just failed, which is
+      // what a player reported as "nothing downloads": carry the first failure's own words so the
+      // reason is on screen instead of behind a log nobody reads.
+      const failed = jobs.filter((job2) => job2.state === "failed");
+      const reason = failed[0]?.error || failed[0]?.title;
+      notifications.show(failed.length
+        ? `${t("downloads.notice.queueDone")} (${failed.length}): ${reason}`
+        : t("downloads.notice.queueDone"));
       if (!autoPowerOff() || typeof power?.requestOff !== "function") return;
       powerOffTimer = setTimeout(() => {
         powerOffTimer = null;
@@ -2151,12 +2162,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // exactly below, against the page's own, so a link for another file of the same game is
         // passed over and the scan goes on instead of stopping on it.
         const anchor = captureAnchor(job2.titleId);
-        const fileSuffix = () => {
-          // The title id only identifies the file when the page's own name carries it; a file named
-          // otherwise is taken by its name, encoded the way an address in memory spells it.
-          const named = anchor && String(metadata.filename || "").toUpperCase().includes(anchor);
-          return `/${named ? anchor : encodeURIComponent(metadata.filename)}`;
-        };
+        // The suffix is the file's own name: the payload compares it literally and a download route
+        // ends in the name, not in the title id. An id suffix matched nothing, so the capture never
+        // found the link. This is the v1.50 behaviour, lost in v1.57 and restored 2026-12-18.
         const rejected = [];
         if (linkPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
@@ -2177,7 +2185,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             pump();
             return;
           }
-          session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: 180 });
+          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
         }
         await armedCapture(session.task);
         if (!current()) return;
@@ -2195,7 +2203,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, resume: true });
+          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
         }
         // A link the validation refuses (another file of the same game, an expired one) does not end
         // the session: it is handed back to the payload as already seen, which scans on past it, as
@@ -2216,7 +2224,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             rejected.push(result.url);
             const seconds = Math.floor((deadline - Date.now()) / 1e3);
             if (seconds < 5) throw error2;
-            session.task = armCapture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, rejected, resume: true });
+            session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, rejected, resume: true });
           }
         }
         if (!current()) return;
@@ -2240,7 +2248,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         console.log("[browser-capture] diagnosis:",
           `anchor=${anchor || "(none)"}`,
           `filename=${JSON.stringify(metadata?.filename ?? null)}`,
-          `suffix=${metadata ? JSON.stringify(fileSuffix()) : "(no metadata)"}`);
+          `suffix=${metadata ? JSON.stringify("/" + metadata.filename) : "(no metadata)"}`);
         session.cancel.cancel();
         session.task?.cancel();
         captures.delete(job2.id);
@@ -2369,6 +2377,21 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     }
     return {
       snapshot,
+      // The queue's own list, at the moment it is asked for. Not a copy: a repair and a reset take
+      // jobs out of it with splice (state/repair.js, state/reset.js), and a copy would swallow those
+      // silently -- which is why they were called with `jobs: []` and never worked. Ask for it again
+      // each time rather than holding it: the queue rebuilds the list when it drops finished jobs.
+      jobs: () => jobs,
+      // Take some jobs out and keep the rest, saving at once. A caller that dropped jobs in memory
+      // and left the file for the next save would lose what it kept to a crash in between -- and one
+      // that deleted the file first would lose it the same way (state/reset.js, 2026-12-18).
+      prune(keep) {
+        const before = jobs.length;
+        jobs = jobs.filter((job) => keep(job));
+        const dropped = before - jobs.length;
+        if (dropped) save();
+        return dropped;
+      },
       subscribe(listener) {
         listeners4.add(listener);
         listener(snapshot());
@@ -2386,7 +2409,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (jobs.some((job2) => job2.artifact.destination === artifact2.destination)) throw new Error("Another queued release owns this filename.");
         const orphan = fs.exists(`${artifact2.destination}.part`);
         if (jobs.length === 32) jobs = jobs.filter((job2) => !COMPLETE.includes(job2.state));
-        if (jobs.length === 32) throw new Error("Queue has 32 unfinished downloads. Finish or remove one first.");
+        // A queue restored from disk can sit full of jobs that failed before a single byte was
+        // written. Nothing of the player's is in those, and their holding the queue meant no
+        // download could start at all -- reported as "nothing downloads". They go; anything with
+        // bytes written stays, so no partial download is ever lost.
+        if (jobs.length === 32) jobs = jobs.filter((job2) => !(job2.state === "failed" && !job2.written));
+        if (jobs.length === 32) {
+          const paused = jobs.filter((job2) => job2.state === "paused").length;
+          const failed = jobs.filter((job2) => job2.state === "failed").length;
+          console.log(`[download-queue] queue full: ${paused} paused, ${failed} failed, refusing ${id}`);
+          throw new Error(`Queue has 32 unfinished downloads (${paused} paused, ${failed} failed). Remove one from the downloads screen first.`);
+        }
         if (release.sizeBytes) {
           const pending2 = holding(root2);
           const held = orphan ? Math.min(fs.stat(`${artifact2.destination}.part`)?.size || 0, release.sizeBytes) : 0;

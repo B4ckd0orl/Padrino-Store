@@ -9,8 +9,8 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
 
   var TITLE = "PPSA99059";
   var FEED = "https://api.github.com/repos/B4ckd0orl/Padrino-Store/releases/latest";
-  // Espejo del mismo JSON del release, servido desde raw.githubusercontent: si api.github.com
-  // no responde desde la consola (DNS, límite de peticiones, caída), el check sigue teniendo dónde mirar.
+  // A mirror of the same release JSON, served from raw.githubusercontent: if api.github.com
+  // does not answer from the console (DNS, rate limit, outage) the check still has somewhere to look.
   var FEED_MIRROR = "https://raw.githubusercontent.com/B4ckd0orl/Padrino-Store/main/update-feed.json";
   var FEED_OVERRIDES = [`${FileSystem.dataDir}/padrino-store/update-feed`, `/data/ps5-react/${TITLE}/padrino-store/update-feed`];
   function location() {
@@ -55,9 +55,9 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
     });
   }
   var CHECK_DELAY_MS = 4e3;
-  // El check corre una sola vez al abrir; si el release se publica con la app ya abierta
-  // (o GitHub falla ese instante) la consola se entera tarde. Se reintenta solo:
-  // fallo -> backoff, y sin novedad -> otra pasada cada pocos minutos.
+  // The check runs once when the app opens; if a release is published while the app is already
+  // running (or GitHub fails at that moment) the console hears about it late. It retries on its
+  // own: a failure backs off, and no news means another pass every few minutes.
   var RETRY_MS = [15e3, 30e3, 60e3, 120e3, 300e3];
   var REFRESH_MS = 180e3;
   function useAvailableUpdate() {

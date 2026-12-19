@@ -16,6 +16,7 @@ import { RESOLVED_KINDS, sourceKind } from '../state/download-sources.js';
 import { consoleFirmware, fakePackagesInstall, isPs5Package } from '../state/firmware.js';
 import { useNavActions } from '../state/nav.jsx';
 import { isPatchOnly } from '../state/release-sets.js';
+import { kindOf } from '../state/release-kind.js';
 import { formatBytes } from '../state/size.js';
 import { MARGIN2 } from '../state/space.js';
 import { Button2 } from '../ui/Button.jsx';
@@ -142,11 +143,12 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     const releases = game.releases || [];
     const index = releases.findIndex((item) => item.id === release.id);
     // The chosen source's place among the game's sources, and the one worth jumping to: ranked
-    // above this one and the same thing to install (never an add-on or a patch file when the game
-    // was picked, never a fake PKG a console above 11.60 would refuse).
+    // above this one and the same thing to install. "The same thing" is what was missing -- an
+    // update of the game passed every check an add-on or a patch file failed, so the press could
+    // hand over an update in place of the game (state/release-kind.js, 2026-12-18).
     const order = releases.map((_, position) => position).sort((a, b) => compare(ranked(releases[a], a), ranked(releases[b], b)));
     const position = index >= 0 && releases.length > 1 ? order.indexOf(index) + 1 : null;
-    const alternative = position !== null && position > 1 && !isDlc(release) && !isPatchOnly(release) && typeof useAlternative === "function" ? order.find((other) => other !== index && !isDlc(releases[other]) && !isPatchOnly(releases[other]) && !releases[other].unavailableReason && (!isPs5Package(releases[other]) || fakePackagesInstall()) && compare(ranked(releases[other], other), ranked(releases[index], index)) < 0) ?? null : null;
+    const alternative = position !== null && position > 1 && !isDlc(release) && !isPatchOnly(release) && typeof useAlternative === "function" ? order.find((other) => other !== index && kindOf(releases[other]) === kindOf(releases[index]) && !isDlc(releases[other]) && !isPatchOnly(releases[other]) && !releases[other].unavailableReason && (!isPs5Package(releases[other]) || fakePackagesInstall()) && compare(ranked(releases[other], other), ranked(releases[index], index)) < 0) ?? null : null;
     // The chips under the source: its place, the health the checks left it in, and the drive's
     // room for it (the same margin the download itself waits for).
     const health = release.health === "ok" ? { tone: "ok", key: "tips.health.ok" } : release.health === "flaky" ? { tone: "warn", key: "tips.health.flaky" } : null;

@@ -1,7 +1,7 @@
 // MODIFIED: horizontal tabs under header, StorageBar in header, flat 72px rows.
 
 import '../assets/Inter-Regular.ttf';
-import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
+import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useMemo, useState } from 'react';
 import { FileRow } from './FileRow.jsx';
 import { StorageBar } from './StorageBar.jsx';
@@ -18,7 +18,7 @@ import { FocusRing } from '../ui/FocusRing.jsx';
 import { Icon } from '../ui/Icon.jsx';
 import { HINT } from '../ui/Legend.jsx';
 import { colors } from '../ui/colors.js';
-import { GUTTER, HAIRLINE, HAIRLINE_FOCUS, RADIUS_CARD, RADIUS_PILL, SEGMENT_H } from '../ui/tokens.js';
+import { GUTTER, HAIRLINE, RADIUS_PILL, SEGMENT_H } from '../ui/tokens.js';
 import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/core';
 
   var ARM_MS2 = 4e3;
