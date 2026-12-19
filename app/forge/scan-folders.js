@@ -1,4 +1,4 @@
-// The list Compresión offers: every folder on the drives the engine may touch, read straight
+// The list the Compress screen offers: every folder on the drives the engine may touch, read straight
 // from the disk. A finished download does not stay where it was extracted -- the queue moves it
 // to homebrew/<name>-app when it completes (download-queue.js) -- so both trees are read here.
 // A folder the console installed itself, an image, a patch, a backport or a plain file never

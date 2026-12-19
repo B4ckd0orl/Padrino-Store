@@ -1,18 +1,1 @@
-[
-  {
-    "id": "r-gtavi-vikingfile",
-    "format": "pkg",
-    "filename": "Grand Theft Auto VI [PPSA38500] [v01.002].pkg",
-    "url": "https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg",
-    "browserUrl": "https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg",
-    "requiresBrowser": true,
-    "sizeBytes": 205850000000,
-    "version": "01.002",
-    "category": "game",
-    "provider": "VikingFile",
-    "source": "vikingfile",
-    "flow": "vikingfile",
-    "label": "VikingFile (v01.002)",
-    "record": "viking-gtavi"
-  }
-]
+[{"id":"r-gtavi-vikingfile","format":"pkg","filename":"Grand Theft Auto VI [PPSA38500] [v01.002].pkg","url":"https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg","browserUrl":"https://vik1ngf1le.online/f/JbQIQC9EMm#Grand%20Theft%20Auto%20VI%20[PPSA38500]%20[v01.002].pkg","requiresBrowser":true,"sizeBytes":205850000000,"version":"01.002","category":"game","provider":"VikingFile","source":"vikingfile","flow":"vikingfile","label":"VikingFile (v01.002)","record":"viking-gtavi"},{"id":"r563cdbabd47b","format":"pkg","filename":"Grand Theft Auto VI [PPSA38500] [v01.002].pkg","url":"https://vik1ngf1le.online/f/JbQIQC9EMm","browserUrl":"https://vik1ngf1le.online/f/JbQIQC9EMm","requiresBrowser":true,"sizeBytes":null,"version":"01.002","category":"game","provider":"VikingFile","source":"manual","flow":"vikingfile","label":"Base v01.002 - VikingFile","platform":"ps5","record":"manual-PPSA38500-vikingfile"}]

@@ -3,7 +3,6 @@
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useMemo, useState } from 'react';
-import { BrowserCaptureDialog } from '../downloads/BrowserCaptureDialog.jsx';
 import { URLDialog } from '../downloads/URLDialog.jsx';
 import { DownloadTipsDialog } from './DownloadTipsDialog.jsx';
 import { StreamChoiceDialog } from './StreamChoiceDialog.jsx';
@@ -48,7 +47,6 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/
   }
   function GameScreen({ game, download, onBack, onOpenGame }) {
     const [dialog, setDialog] = (0, useState)(null);
-    const [captureJob, setCaptureJob] = (0, useState)(null);
     const [toast, setToast] = (0, useState)(null);
     const [viewing, setViewing] = (0, useState)(null);
     const { focusLater } = useNavActions();
@@ -76,7 +74,8 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/
       const queued = (jobs) => jobs.filter((job2) => job2.gameId === game.id).length;
       try {
         return downloadQueue().subscribe((jobs) => {
-          setCaptureJob(jobs.find((job2) => job2.gameId === game.id && job2.captureState) || null);
+          // The capture dialog is drawn app-wide now (downloads/CaptureLayer.jsx): this screen only
+          // counts its own downloads for the toast (2026-12-18).
           const count = queued(jobs);
           if (known !== void 0 && count > known) setToast("started");
           known = count;
@@ -109,7 +108,6 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/
         setViewing(null);
         focusLater(`game:shot:${index}`);
       } }),
-      captureJob ? /* @__PURE__ */ (0, jsx)(BrowserCaptureDialog, { job: captureJob }, captureJob.id) : null,
       dialog ? /* @__PURE__ */ (0, jsx)(Dialog, { ...dialog, onClose: () => {
         setDialog(null);
         focusLater(dialog.from ?? `download:${game.id}`);

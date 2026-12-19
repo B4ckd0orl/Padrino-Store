@@ -15,6 +15,8 @@ import { NO_FILTERS, getGame, mergeZstdNow, warmCovers } from './state/catalog.j
 import { fetchUpdate } from './state/catalog-update.js';
 import { cancellation } from './state/download-sources.js';
 import { backgroundHold, backgroundRelease } from './state/net-turn.js';
+import { downloadQueue, storageRoots } from './state/downloads.js';
+import { repair } from './state/repair.js';
 import { fetchZstdFeed } from './state/zstd-feed.js';
 import { forgeEngine } from './state/forge-live.js';
 import { isHomebrewId } from './state/homebrew.js';
@@ -26,6 +28,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
   import { UpdateDialog } from './ui/UpdateDialog.jsx';
+  import { CaptureLayer } from './downloads/CaptureLayer.jsx';
   import { StartupNotice } from './ui/StartupNotice.jsx';
   import { useInterfaceHaptics } from './ui/haptics.js';
   import { useInterfaceSounds } from './ui/sounds.js';
@@ -68,7 +71,12 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
     return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
   }
+  // When the store took its first breath, so its start is measured rather than guessed at: a change
+  // that makes it slower should show up in this line.
+  var STARTED = Date.now();
   var WARM_DELAY_MS = 1e4;
+  // The store's own tidy-up, once the screens are up (frente 5.1).
+  var SWEEP_DELAY_MS = 3e4;
   var UPDATE_DELAY_MS = 2e4;
   // A background fetch fired again after a resolution cancelled it (state/net-turn.js).
   var TURN_RETRY_MS = 3e3;
@@ -79,6 +87,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     useInterfaceHaptics();
     const { bumpFeed } = useStoreActions();
     (0, useEffect)(() => {
+      console.log(`[startup] first screen after ${Date.now() - STARTED} ms`);
       // The cover warm starts after the store has settled, so its background connections are not
       // competing with the first screens the player opens (state/catalog.js warmCovers).
       const id = setTimeout(warmCovers, WARM_DELAY_MS);
@@ -116,13 +125,35 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
         // the feed means nothing is redrawn.
         if (!signal.aborted && mergeZstdNow()) bumpFeed();
       }, UPDATE_DELAY_MS + 5e3);
+      // The store's own tidy-up (frente 5.1): partial files of downloads that are gone, and state the
+      // reader had to move aside (state/repair.js). It only touches what no job in the queue owns, so
+      // a download in progress keeps its files however old they are.
+      const sweep = background(async () => {
+        const roots = storageRoots();
+        const dirs = roots.flatMap((root) =>
+          ["downloads/files", "downloads/packages", "downloads/extracted"].map((sub) => `${root}/${sub}`));
+        // Where a split download stages its parts before they are assembled (state/repair.js). They
+        // are not in the folders above, so a sweep that knew only those left every dead set behind.
+        const sets = roots.map((root) => `${root}/downloads/sets`);
+        let owned = [];
+        let jobs = [];
+        try {
+          // The queue's own list, not a snapshot: a copy would swallow the jobs the repair takes out
+          // of it, which is why this used to pass `jobs: []` and clean half of nothing.
+          jobs = downloadQueue().jobs();
+          owned = jobs.flatMap((job) =>
+            [job.artifact?.destination, job.downloadDestination].filter(Boolean));
+        } catch {}
+        const done = await repair({ fs: FileSystem, dirs, sets, owned, jobs, stateDir: `${roots[0]}/padrino-store` });
+        if (done.any) console.log(`[startup] swept ${done.removed.length} leftover file(s), ${done.freedBytes} bytes`);
+      }, SWEEP_DELAY_MS);
       return () => {
         clearTimeout(id);
         update();
         zstd();
+        sweep();
       };
     }, []);
-    // The engine's jobs settle whether or not anyone is looking at the compression screen: the
     // poll gives back the original when the engine is done with it, keeps forge.json honest and
     // lets the console sleep again. The screen subscribes for its progress; this subscription is
     // what keeps that one loop running for as long as the store is open.
@@ -147,7 +178,10 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
             /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
           ),
           immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: side }),
-          /* @__PURE__ */ (0, jsx)(UpdateDialog, {})
+          /* @__PURE__ */ (0, jsx)(UpdateDialog, {}),
+          // The capture dialog is the app's, not the game page's: it follows the download across
+          // screens (downloads/CaptureLayer.jsx, 2026-12-18).
+          /* @__PURE__ */ (0, jsx)(CaptureLayer, {})
         ] })
       ] })
     );

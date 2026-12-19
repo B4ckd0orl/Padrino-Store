@@ -86,7 +86,7 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 36 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18 }, children: [
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 20, color: "#6e675e", letterSpacing: 3 }, children: label }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 66, fontWeight: 600, color: "#f5f1ea", letterSpacing: -1.65 }, children: `v${update.version}` }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 600, color: "#f5f1ea", letterSpacing: -1.35 }, children: `v${update.version}` }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 23, color: "#a39c92" }, children: `v${VERSION}  \u2192  v${update.version}` })
           ] }),
           state ? null : /* @__PURE__ */ (0, jsxs)(View, { style: { width: 700, gap: 18 }, children: [

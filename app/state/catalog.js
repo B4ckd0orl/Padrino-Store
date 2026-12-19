@@ -130,11 +130,11 @@ import { FileSystem, Image } from '@ps5-react/core';
       return this.id;
     }
   };
-  // paused-hosts: un juego con providers POBLADOS cuyos hosts están todos en pausa no se ofrece;
-  // providers vacío/ausente = las fuentes viven en data/releases/*.json (patrón PS4), y ese
-  // archivo decide. Un juego sin fuente viva en ninguno de los dos lados (los links muertos del
-  // catálogo) se oculta de las listas; un work con otra edición jugable se conserva (su botón la
-  // ofrece).
+  // paused-hosts: a game with providers POPULATED whose hosts are all paused is not offered;
+  // an empty or absent providers means the sources live in data/releases/*.json (the PS4
+  // pattern), and that file decides. A game with no live source on either side (the catalog's
+  // dead links) is hidden from the lists; a work with another playable edition is kept (its
+  // button offers it).
   var playable = (game) => game.providers?.length > 0 && !game.providers.every(pausedFilter);
   var playableWorks = new Set([...games, ...twins].filter((game) => playable(game) && game.work != null).map((game) => game.work));
   var liveRelease = (game) => {
@@ -145,7 +145,7 @@ import { FileSystem, Image } from '@ps5-react/core';
       return false;
     }
   };
-  // Un juego por venir (comingSoon) se enseña en las listas aunque todavía no tenga fuente viva.
+  // A game still to come (comingSoon) is shown in the lists even before it has a live source.
   var hidden = (game) => !game.comingSoon && !playable(game) && !playableWorks.has(game.work) && !liveRelease(game);
   for (const list of [games, twins])
     for (let index = list.length - 1; index >= 0; index--)

@@ -13,9 +13,12 @@
 const VIETNAMESE =
   "\u01A0\u01A1\u01AF\u01B0" +
   Array.from({ length: 0x1ef9 - 0x1ea0 + 1 }, (_, i) => String.fromCodePoint(0x1ea0 + i)).join("");
+// Latin Extended-B letters a catalog's own text carries: 'ǎ' in a developer name ("Zhēngqǐ
+// Manmǎn…") drew as '?' until it was baked here (2026-12-18).
+const LATIN_EXT_B = "\u01CE";
 export default {
   fonts: {
-    'Inter-Regular': { glyphs: 'european', extraGlyphs: '…' + VIETNAMESE },
-    'JetBrainsMono-Regular': { glyphs: 'european', extraGlyphs: '…' + VIETNAMESE },
+    'Inter-Regular': { glyphs: 'european', extraGlyphs: '…' + LATIN_EXT_B + VIETNAMESE },
+    'JetBrainsMono-Regular': { glyphs: 'european', extraGlyphs: '…' + LATIN_EXT_B + VIETNAMESE },
   },
 };

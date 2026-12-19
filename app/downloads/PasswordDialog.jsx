@@ -23,11 +23,17 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
   var dialogEnter = { type: "tween", duration: 0.3, ease: EASE_OUT };
   var keyTween = { type: "tween", duration: 0.1, ease: [0.4, 0, 0.2, 1] };
   var keyKey = (row, col) => `password:${row}:${col}`;
-  function KeyLabel({ label, size, accent }) {
+  // The key labels' sizes are module constants the font baker can fold: one arriving through a prop
+  // cannot be traced, so no size was baked for it and the text snapped to a neighbouring one. Both
+  // are sizes the baker already registers (36 and 27); 28 was not among them, so the bottom row
+  // drew a pixel off its design.
+  var KEY_TEXT = { fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 46 };
+  var KEY_TEXT_SMALL = { fontFamily: "Inter-Regular", fontSize: 27, lineHeight: 37 };
+  function KeyLabel({ label, small, accent }) {
     const focused = useIsFocused();
-    return jsx(Text, { style: { fontFamily: "Inter-Regular", fontSize: size, lineHeight: size + 10, color: focused ? "#1a1408" : accent ? "#e09f3e" : "#f5f1ea" }, children: label });
+    return jsx(Text, { style: [small ? KEY_TEXT_SMALL : KEY_TEXT, { color: focused ? "#1a1408" : accent ? "#e09f3e" : "#f5f1ea" }], children: label });
   }
-  function Key({ label, width = KEY_W, size = 36, accent = false, focusKey, autoFocus, onPress }) {
+  function Key({ label, width = KEY_W, small = false, accent = false, focusKey, autoFocus, onPress }) {
     return jsx(motion.View, {
       focusKey,
       autoFocus,
@@ -40,7 +46,7 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
         { width, height: KEY_H, alignItems: "center", justifyContent: "center", borderRadius: 9, backgroundColor: accent ? "#26231f" : "#1c1a17" },
         state.focused ? { backgroundColor: "#e09f3e" } : null
       ],
-      children: jsx(KeyLabel, { label, size, accent })
+      children: jsx(KeyLabel, { label, small, accent })
     });
   }
   function PasswordDialog({ title, detail, submit, onClose }) {
@@ -98,10 +104,10 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
       jsxs(View, { style: { gap: GAP }, children: [
         rows.map((row, r) => jsx(View, { style: { flexDirection: "row", gap: GAP, justifyContent: "center" }, children: row.split("").map((_, c) => jsx(Key, { label: charAt(r, c), focusKey: keyKey(r, c), autoFocus: r === 1 && c === 0, onPress: () => type(charAt(r, c)) }, c)) }, r)),
         jsxs(View, { style: { flexDirection: "row", gap: GAP, justifyContent: "center" }, children: [
-          jsx(Key, { label: shift ? "ABC" : "abc", width: 160, size: 28, accent: shift, focusKey: keyKey(4, 0), onPress: () => setShift(!shift) }),
-          jsx(Key, { label: symbols ? "123 abc" : "!@#()", width: 160, size: 28, accent: symbols, focusKey: keyKey(4, 1), onPress: () => toggleSymbols(false) }),
-          jsx(Key, { label: t2("keyboard.space"), width: 440, size: 28, focusKey: keyKey(4, 2), onPress: () => type(" ") }),
-          jsx(Key, { label: t2("passwordDialog.apply"), width: 300, size: 28, accent: true, focusKey: keyKey(4, 3), onPress: apply })
+          jsx(Key, { label: shift ? "ABC" : "abc", width: 160, small: true, accent: shift, focusKey: keyKey(4, 0), onPress: () => setShift(!shift) }),
+          jsx(Key, { label: symbols ? "123 abc" : "!@#()", width: 160, small: true, accent: symbols, focusKey: keyKey(4, 1), onPress: () => toggleSymbols(false) }),
+          jsx(Key, { label: t2("keyboard.space"), width: 440, small: true, focusKey: keyKey(4, 2), onPress: () => type(" ") }),
+          jsx(Key, { label: t2("passwordDialog.apply"), width: 300, small: true, accent: true, focusKey: keyKey(4, 3), onPress: apply })
         ] })
       ] }),
       jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#a39c92" }, children: t2("passwordDialog.controls") })

@@ -131,6 +131,49 @@ async function getJson(url) {
   }
 }
 
+// PlayStation's CDN answers 403 (Akamai "Access Denied") when the tumbler is
+// hit in a burst. Two guards: every tumbler call waits for a minimum gap so a
+// full run stays under the limit, and a persistent 403 aborts the run as
+// "rate limited" instead of letting each target record a false "no match".
+const PS_GAP_MS = 400;
+let psNextAt = 0;
+let psBlockedUntil = 0;
+let psBanned = false;
+class PsRateLimit extends Error {
+  constructor() {
+    super("playstation store rate-limited this run");
+    this.code = "PS_RATE_LIMITED";
+  }
+}
+async function psGate() {
+  // Once a target has burned its retries, every later target fails fast: the
+  // run drains in seconds instead of waiting out the cooldown 305 times.
+  if (psBanned) throw new PsRateLimit();
+  const wait = Math.max(0, psNextAt - Date.now(), psBlockedUntil - Date.now());
+  psNextAt = Date.now() + wait + PS_GAP_MS;
+  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+}
+async function getTumbler(url) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await psGate();
+    const { status, response } = await http(url);
+    if (status === 403 || status === 429 || status === 503) {
+      // Cooldown, then retry: a transient burst clears in under a minute, a
+      // real ban does not - only then does the run abort.
+      psBlockedUntil = Date.now() + 60000 * (attempt + 1);
+      continue;
+    }
+    if (status !== 200 || !response) return null;
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+  psBanned = true;
+  throw new PsRateLimit();
+}
+
 async function pool(items, size, task) {
   const out = new Array(items.length);
   let next = 0;
@@ -342,33 +385,57 @@ function mergeFeed(feed, other, target) {
   return merged;
 }
 
+// The tumbler answers 0 links for a literal title carrying punctuation or a
+// trailing number ("Oddworld: Soulstorm", "F1 22", "God of War (2018)"), while
+// the same words alone still hit ("Oddworld Soulstorm", "F1", "God of War").
+// Retry the query in simpler shapes until the store answers; the match below
+// stays exact, so a broader query only widens the candidate list.
+function queryCandidates(title) {
+  const candidates = [];
+  const add = (text) => {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (clean && !candidates.includes(clean)) candidates.push(clean);
+  };
+  add(title);
+  const words = String(title).replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
+  add(words.join(" "));
+  while (words.length > 1) {
+    words.pop();
+    add(words.join(" "));
+    if (candidates.length >= 5) break;
+  }
+  return candidates;
+}
+
 async function searchPlayStation(title, titleId) {
   const wanted = normalizeTitle(title);
   if (!wanted) return null;
   for (const region of ["us/en", "gb/en"]) {
-    for (let start = 0; start < 40; start += 20) {
-      const page = await getJson(`${PS_TUMBLER(region, title)}?start=${start}&size=20`);
-      if (!page) break;
-      const links = page.links || [];
-      if (!links.length) break;
-      const byId = links.find((link) => String(link.id || "").includes(titleId) && compatible(link.name, title));
-      const byName = links.find((link) => normalizeTitle(link.name) === wanted);
-      const match = byId || byName;
-      if (match) {
-        const metadata = (match && match.metadata) || {};
-        const read = (key) => (metadata[key] && metadata[key].values) || [];
-        return {
-          source: `ps:${region.split("/")[0]}`,
-          via: byId ? "title-id" : "name",
-          contentId: match.id,
-          name: match.name,
-          releaseDate: match.release_date || "",
-          genres: read("game_genre"),
-          subgenres: read("game_subgenre"),
-          images: match.images || []
-        };
+    for (const query of queryCandidates(title)) {
+      for (let start = 0; start < 40; start += 20) {
+        const page = await getTumbler(`${PS_TUMBLER(region, query)}?start=${start}&size=20`);
+        if (!page) break;
+        const links = page.links || [];
+        if (!links.length) break;
+        const byId = links.find((link) => String(link.id || "").includes(titleId) && compatible(link.name, title));
+        const byName = links.find((link) => normalizeTitle(link.name) === wanted);
+        const match = byId || byName;
+        if (match) {
+          const metadata = (match && match.metadata) || {};
+          const read = (key) => (metadata[key] && metadata[key].values) || [];
+          return {
+            source: `ps:${region.split("/")[0]}`,
+            via: byId ? "title-id" : "name",
+            contentId: match.id,
+            name: match.name,
+            releaseDate: match.release_date || "",
+            genres: read("game_genre"),
+            subgenres: read("game_subgenre"),
+            images: match.images || []
+          };
+        }
+        if (start + 20 >= (page.total_results || 0)) break;
       }
-      if (start + 20 >= (page.total_results || 0)) break;
     }
   }
   return null;
@@ -471,15 +538,24 @@ async function main() {
 
   const results = await pool(selected, 6, async (target) => {
     const cached = cache[target.id];
-    // A cached result predates the feed, so its fields are topped up every run.
-    const found = cached ? mergeFeed(searchFeed(target), cached, target) : await resolve(target);
-    if (!cached) cache[target.id] = found;
-    return { target, found };
+    if (cached) return { target, found: mergeFeed(searchFeed(target), cached, target) };
+    try {
+      const found = await resolve(target);
+      cache[target.id] = found;
+      return { target, found };
+    } catch (error) {
+      // A rate-limited target is neither a hit nor a miss: it keeps no cache
+      // entry (so the next run retries it) and never lands in `rejected`.
+      if (error && error.code === "PS_RATE_LIMITED") return { target, found: undefined, rateLimited: true };
+      throw error;
+    }
   });
 
   const plan = [];
   const rejected = [];
-  for (const { target, found } of results) {
+  let rateLimited = 0;
+  for (const { target, found, rateLimited: limited } of results) {
+    if (limited) { rateLimited++; continue; }
     if (!found) {
       rejected.push({ id: target.id, title: target.title, why: "no exact feed/store/steam match" });
       continue;
@@ -531,14 +607,14 @@ async function main() {
   const bySource = {};
   for (const item of plan) bySource[item.source] = (bySource[item.source] || 0) + 1;
 
-  console.log(`\nFillable: ${plan.length} | unmatched: ${rejected.length}`);
+  console.log(`\nFillable: ${plan.length} | unmatched: ${rejected.length}${rateLimited ? ` | rate-limited (retry next run): ${rateLimited}` : ""}`);
   console.log(`  art.cover  +${fills.cover}`);
   console.log(`  year       +${fills.year}`);
   console.log(`  releaseDate +${fills.date}`);
   console.log(`  genres     +${fills.genres}`);
   console.log(`  by source: ${JSON.stringify(bySource)}`);
 
-  const report = { generatedAt: new Date().toISOString(), apply: APPLY, plan, rejected, bySource, fills };
+  const report = { generatedAt: new Date().toISOString(), apply: APPLY, plan, rejected, bySource, fills, rateLimited };
   writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2), "utf8");
   console.log(`\nReport: ${REPORT_PATH}`);
 
@@ -582,7 +658,22 @@ async function resolve(target) {
 }
 
 async function resolveNetwork(target) {
-  const playStation = await searchPlayStation(target.title, target.id);
+  let playStation = null;
+  let psLimited = false;
+  try {
+    playStation = await searchPlayStation(target.title, target.id);
+  } catch (error) {
+    if (!error || error.code !== "PS_RATE_LIMITED") throw error;
+    psLimited = true;
+  }
+  // PlayStation banned mid-run: Steam can still answer, and a Steam hit is a
+  // real hit. Only when Steam also misses does the target stay unresolved -
+  // rethrow so it is retried next run instead of recorded as "no match".
+  if (!playStation && psLimited) {
+    const steam = await searchSteam(target.title);
+    if (steam) return steam;
+    throw new PsRateLimit();
+  }
   if (!playStation) return searchSteam(target.title);
   if (!target.needsGenres || mapGenres(playStation.genres).genres.length) return playStation;
 

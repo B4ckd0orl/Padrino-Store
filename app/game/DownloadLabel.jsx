@@ -3,7 +3,7 @@
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { hasStateLabel, stateLabel } from '../downloads/labels.js';
-import { CONTENT, DISABLED, contentFor } from './status-content.js';
+import { DISABLED, contentFor } from './status-content.js';
 import { t } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';

@@ -25,7 +25,7 @@ import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { autoPowerOff } from './auto-power-off.js';
 import { formatBytes } from './size.js';
-import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
+import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingFilePage, vikingLinkPage } from './viking-capture.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -78,22 +78,64 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
   var folderName = (release) => legacyFolderName({ filename: release.filename.replace(/[.](?:binary|bin)$/i, "") });
   // The payload's first pass, before the page opens, fingerprints the links the browser already
   // holds; the task turns "capturing" when it ends (or settles if it fails), and only then may the
-  // page open, so no link the page makes is counted as old.
+  // page open, so no link the page makes is counted as old. A task that never reports in (no ELF
+  // loader on the console, a payload that did not start) held this wait forever and the browser
+  // never opened: past ARM_TIMEOUT_MS the page opens anyway, and the capture fails over to the
+  // dialog's typed link when nothing is found (2026-12-18).
+  var ARM_TIMEOUT_MS = 20e3;
   function armedCapture(task) {
     return new Promise((resolve) => {
       let off = null, settled = false;
       const finish = () => {
         if (settled) return;
         settled = true;
+        clearTimeout(timer);
         off?.();
         resolve();
       };
+      const timer = setTimeout(() => {
+        console.log("[browser-capture] the payload did not report in; opening the browser anyway");
+        finish();
+      }, ARM_TIMEOUT_MS);
       off = task.subscribe((snapshot) => {
         if (snapshot.state !== "queued") finish();
       });
       if (settled) off();
       task.done.then(finish, finish);
     });
+  }
+  // A host that answers nothing must not hold the verification still: every page read, every
+  // one-byte probe and every wait on the payload's own task gets this long to answer before the
+  // capture fails over to the typed link (2026-12-18).
+  var FETCH_TIMEOUT_MS = 20e3;
+  function withDeadline(promise, ms = FETCH_TIMEOUT_MS, message = "The host did not answer in time. Retry or enter the final file link.") {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(message)), ms);
+      promise.then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      }, (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+  }
+  // What a captured link looks like where the payload compares it: the host, the last path segment
+  // as the browser holds it (percent-encoding and all) and as it reads decoded. The two differ for
+  // a name with spaces, which is what makes a literal comparison fail.
+  function captureSeen(url) {
+    let host = "?", memory = "?", decoded = "?";
+    try {
+      const page = webURL(String(url).split("#")[0]);
+      host = page.host;
+      memory = page.path.split("?")[0].split("/").filter(Boolean).pop() ?? "";
+      try {
+        decoded = decodeURIComponent(memory.replace(/\+/g, " "));
+      } catch {
+        decoded = memory;
+      }
+    } catch {}
+    return `host=${host} inMemory=${JSON.stringify(memory)} decoded=${JSON.stringify(decoded)}`;
   }
   // Which source opened the browser, for the log: its provider, and the vault or host it opens.
   function sourceForLog(source2, browserUrl) {
@@ -187,6 +229,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     const listeners4 = /* @__PURE__ */ new Set();
     sources ?? (sources = createSourceResolver({ http }));
     const captures = /* @__PURE__ */ new Map();
+    // Diagnosis (2026-12-18): users report the browser capture staying on "loading" and never taking
+    // the link. Log exactly what each capture is armed with and what it sees, so the next report
+    // names the cause instead of guessing at it. No token or query string is ever printed: a log
+    // stays pasteable into an issue. It lives inside the queue because the capture it wraps is the
+    // queue's own dependency -- a module-level wrapper named a name it could not see and every
+    // capture died on a ReferenceError the moment it was armed (2026-12-18).
+    function armCapture(spec) {
+      console.log(`[browser-capture] armed prefix=${spec.prefix} suffix=${JSON.stringify(spec.suffix)} `
+        + `timeout=${spec.timeoutSeconds}s resume=${Boolean(spec.resume)} rejected=${spec.rejected?.length ?? 0}`);
+      return browserCapture.capture(spec);
+    }
     // The packages this session serves to the console's own download: rest mode would suspend the app
     // and cut them, so the console stays awake while the app runs with one.
     const serving = /* @__PURE__ */ new Set();
@@ -226,6 +279,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       if (saved) {
         jobs = restore(saved);
         stored = path;
+        console.log(`[download-queue] restored ${jobs.length} job(s) from ${path}: `
+          + `${jobs.filter((job2) => job2.state === "queued").length} queued, `
+          + `${jobs.filter((job2) => job2.state === "paused").length} paused, `
+          + `${jobs.filter((job2) => job2.state === "failed").length} failed`);
         break;
       }
     }
@@ -237,7 +294,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     const queueFinished = () => {
       if (jobs.some((job2) => job2.state === "paused")) return;
       worked = false;
-      notifications.show(t("downloads.notice.queueDone"));
+      // The generic "queue done" notice said nothing when every download had just failed, which is
+      // what a player reported as "nothing downloads": carry the first failure's own words so the
+      // reason is on screen instead of behind a log nobody reads.
+      const failed = jobs.filter((job2) => job2.state === "failed");
+      const reason = failed[0]?.error || failed[0]?.title;
+      notifications.show(failed.length
+        ? `${t("downloads.notice.queueDone")} (${failed.length}): ${reason}`
+        : t("downloads.notice.queueDone"));
       if (!autoPowerOff() || typeof power?.requestOff !== "function") return;
       powerOffTimer = setTimeout(() => {
         powerOffTimer = null;
@@ -1710,10 +1774,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     }
     function armRetry(job2) {
       forgetRetry(job2);
-      const left = Math.max(0, (job2.retryAt || 0) - Date.now());
-      retryTimers.set(job2.id, setTimeout(() => {
+      const again = () => {
         retryTimers.delete(job2.id);
-        if (!jobs.includes(job2) || job2.state !== "queued" || (job2.retryAt || 0) > Date.now()) return;
+        if (!jobs.includes(job2) || job2.state !== "queued") return;
+        // The timer can land a hair before Date.now() reaches the job's clock (the two tick on
+        // different clocks). Dropping the wait then left the job queued with nothing to pump it,
+        // so it waited forever: wait out the rest and ask again only once the clock is really over.
+        const rest = Math.max(0, (job2.retryAt || 0) - Date.now());
+        if (rest > 0) {
+          retryTimers.set(job2.id, setTimeout(again, rest));
+          return;
+        }
         console.log(`[download-queue] ${job2.id}: its wait for the busy host is over; asking again`);
         try {
           change();
@@ -1722,7 +1793,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           emit2();
         }
         pump(job2);
-      }, left));
+      };
+      retryTimers.set(job2.id, setTimeout(again, Math.max(0, (job2.retryAt || 0) - Date.now())));
     }
     // The busy answer itself: how many waits this job has had decides the next one's length, and
     // past them all it fails as any other source does (the message stays the source's own).
@@ -2080,6 +2152,27 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       delete job2.captureMode;
       delete job2.captureFile;
     }
+    // A session whose flow has ended, whose job is gone or no longer waiting on the browser can
+    // never finish. Left in the map it made every later press of the same download return in
+    // silence and every other refuse with "Another download's verification is open." for good
+    // (2026-12-18). The dead ones are dropped before the map is consulted again.
+    function pruneCaptures() {
+      for (const [id, session] of [...captures]) {
+        const owner = jobs.find((item) => item.id === id);
+        const live = !session.done && owner && owner.state === "awaiting-browser" && !session.cancel.signal.aborted;
+        if (live) continue;
+        captures.delete(id);
+        session.cancel.cancel();
+        session.task?.cancel();
+        if (owner && owner.state === "awaiting-browser" && session.done) {
+          // The flow ended without handing a link over or saying why: the player gets the dialog's
+          // way out (the typed link) instead of a job that pretends to load for good.
+          owner.captureState = "failed";
+          owner.captureError = owner.captureError || "The verification stopped before it found a link. Enter the final file link.";
+          change();
+        }
+      }
+    }
     function continueJob(job2, url, verifiedOptions) {
       if (job2.state !== "awaiting-browser" || active2?.job === job2) return;
       webURL(url);
@@ -2111,7 +2204,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       const last = lastPart?.sources?.[job2.parts.at(-1)?.sourceIndex || 0];
       if (!last || vikingLinkPage(last) || !vikingFilePage(last.browserUrl || last.url)) return false;
       try {
-        const lastMetadata = await describeVikingCapture(http, last, signal);
+        const lastMetadata = await withDeadline(describeVikingCapture(http, last, signal));
         const [firstBytes, lastBytes] = [pageBytes(first), pageBytes(lastMetadata)];
         // The pages round sizes ("9.90 GB"): only a last volume shown at least as big as the first
         // counts as full, as all 30 cut sets found on 2026-10-18 were.
@@ -2124,32 +2217,34 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     async function captureBrowser(job2, source2, session) {
       const current = () => captures.get(job2.id) === session && jobs.includes(job2) && job2.state === "awaiting-browser";
       let handingOff = false;
+      // Declared before the try on purpose: the catch below names them in its diagnosis, and a
+      // name declared inside the try is not visible there -- the catch died on a ReferenceError
+      // before it could clean the session up, which left every later press on a phantom capture
+      // ("it loads the link and never takes it", 2026-12-18).
+      let metadata = null;
+      let anchor = "";
       try {
         const linkPage = vikingLinkPage(source2);
         console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl));
         const deadline = Date.now() + (linkPage ? LINK_CAPTURE_SECONDS : 180) * 1e3;
-        let metadata = null;
         // The payload's anchor mode takes the file link that carries the game's title id: a suffix
         // of the file's own name never matches it, because the link in browser memory is percent-
         // encoded (or cut at its first space) while the payload compares the two as they are
         // written, with no decode between them (issue #15). The name itself is still checked
         // exactly below, against the page's own, so a link for another file of the same game is
         // passed over and the scan goes on instead of stopping on it.
-        const anchor = captureAnchor(job2.titleId);
-        const fileSuffix = () => {
-          // The title id only identifies the file when the page's own name carries it; a file named
-          // otherwise is taken by its name, encoded the way an address in memory spells it.
-          const named = anchor && String(metadata.filename || "").toUpperCase().includes(anchor);
-          return `/${named ? anchor : encodeURIComponent(metadata.filename)}`;
-        };
+        anchor = captureAnchor(job2.titleId);
+        // The suffix is the file's own name: the payload compares it literally and a download route
+        // ends in the name, not in the title id. An id suffix matched nothing, so the capture never
+        // found the link. This is the v1.50 behaviour, lost in v1.57 and restored 2026-12-18.
         const rejected = [];
         if (linkPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
           // public metadata then names the file exactly, as a direct Vikingfile source's does.
-          session.task = browserCapture.capture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
+          session.task = armCapture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
         } else {
           console.log("[browser-capture] reading public file metadata");
-          metadata = await describeVikingCapture(http, source2, session.cancel.signal);
+          metadata = await withDeadline(describeVikingCapture(http, source2, session.cancel.signal));
           if (!current()) return;
           if (await lastVolumeIsFull(job2, metadata, session.cancel.signal)) {
             if (!current()) return;
@@ -2162,7 +2257,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             pump();
             return;
           }
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: 180 });
+          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
         }
         await armedCapture(session.task);
         if (!current()) return;
@@ -2171,36 +2266,39 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         console.log("[browser-capture] capture armed; opening browser");
         if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
         if (linkPage) {
-          const page = await session.task.done;
+          const page = await withDeadline(session.task.done, Math.max(5, Math.floor((deadline - Date.now()) / 1e3)) * 1e3,
+            "The verification ran out of time. Reopen the page and retry.");
           if (!current()) return;
           console.log("[browser-capture] the vault opened", page.url, "- reading its public file metadata");
-          metadata = await describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal);
+          metadata = await withDeadline(describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal));
           if (!current()) return;
           requirePart(linkPageMetadata(source2).part, metadata.filename);
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, resume: true });
+          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
         }
         // A link the validation refuses (another file of the same game, an expired one) does not end
         // the session: it is handed back to the payload as already seen, which scans on past it, as
         // the link-page capture does (Orbit Store 1.3.5 keeps six).
         let validated = null;
         while (!validated) {
-          const result = await session.task.done;
+          const result = await withDeadline(session.task.done, Math.max(5, Math.floor((deadline - Date.now()) / 1e3)) * 1e3,
+            "The verification ran out of time. Reopen the page and retry.");
+          console.log("[browser-capture] seen", captureSeen(result.url));
           if (!current()) return;
           job2.captureState = "validating";
           change();
           console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
           try {
-            validated = await validateVikingCapture(http, result.url, metadata, session.cancel.signal);
+            validated = await withDeadline(validateVikingCapture(http, result.url, metadata, session.cancel.signal));
           } catch (error2) {
             if (rejected.length >= 6) throw error2;
             console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
             rejected.push(result.url);
             const seconds = Math.floor((deadline - Date.now()) / 1e3);
             if (seconds < 5) throw error2;
-            session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: fileSuffix(), timeoutSeconds: seconds, rejected, resume: true });
+            session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, rejected, resume: true });
           }
         }
         if (!current()) return;
@@ -2220,6 +2318,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       } catch (error2) {
         if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) return;
         console.log("[browser-capture] failed:", error2.message);
+        // Diagnosis: what the capture was working from when it gave up.
+        console.log("[browser-capture] diagnosis:",
+          `anchor=${anchor || "(none)"}`,
+          `filename=${JSON.stringify(metadata?.filename ?? null)}`,
+          `suffix=${metadata ? JSON.stringify("/" + metadata.filename) : "(no metadata)"}`);
         session.cancel.cancel();
         session.task?.cancel();
         captures.delete(job2.id);
@@ -2233,11 +2336,20 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     // A file that names no game waits for the player's word, shown in the capture dialog.
     function confirmCapturedFile(job2, session, found) {
       return new Promise((resolve) => {
+        let timer = 0;
         session.decide = (accepted) => {
+          clearTimeout(timer);
           delete session.decide;
           delete job2.captureFile;
           resolve(accepted);
         };
+        // No word at all (a dialog nobody saw) held the scan for good: refused on its own once
+        // the capture's own window is over, and the scan goes on or gives up by its deadline
+        // (2026-12-18).
+        timer = setTimeout(() => {
+          console.log("[browser-capture] no word on the captured file; refusing it and scanning on");
+          session.decide?.(false);
+        }, LINK_CAPTURE_SECONDS * 1e3);
         session.cancel.signal.addEventListener("abort", () => session.decide?.(false));
         job2.captureState = "confirm";
         job2.captureFile = { name: found.filename, bytes: found.expectedBytes };
@@ -2271,7 +2383,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("Captured file failed validation or expired. Reopen the page and retry.");
           const resume = rejected.length > 0;
-          session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
+          session.task = armCapture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
           if (!resume) {
             await armedCapture(session.task);
             if (!current()) return;
@@ -2280,7 +2392,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           }
           job2.captureState = "capturing";
           change();
-          const result = await session.task.done;
+          const result = await withDeadline(session.task.done, Math.max(5, Math.floor((deadline - Date.now()) / 1e3)) * 1e3,
+            "The verification ran out of time. Reopen the page and retry.");
+          console.log("[browser-capture] seen", captureSeen(result.url));
           if (!current()) return;
           job2.captureState = "validating";
           change();
@@ -2293,7 +2407,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
           let found;
           try {
-            found = await validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes }, session.cancel.signal);
+            found = await withDeadline(validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes }, session.cancel.signal));
             // An AkiraBox set's parts are captured one by one, and the part before is still in the
             // browser's memory, on the same host and named for the same game: the file has to be the
             // part this source is.
@@ -2347,6 +2461,21 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     }
     return {
       snapshot,
+      // The queue's own list, at the moment it is asked for. Not a copy: a repair and a reset take
+      // jobs out of it with splice (state/repair.js, state/reset.js), and a copy would swallow those
+      // silently -- which is why they were called with `jobs: []` and never worked. Ask for it again
+      // each time rather than holding it: the queue rebuilds the list when it drops finished jobs.
+      jobs: () => jobs,
+      // Take some jobs out and keep the rest, saving at once. A caller that dropped jobs in memory
+      // and left the file for the next save would lose what it kept to a crash in between -- and one
+      // that deleted the file first would lose it the same way (state/reset.js, 2026-12-18).
+      prune(keep) {
+        const before = jobs.length;
+        jobs = jobs.filter((job) => keep(job));
+        const dropped = before - jobs.length;
+        if (dropped) save();
+        return dropped;
+      },
       subscribe(listener) {
         listeners4.add(listener);
         listener(snapshot());
@@ -2364,7 +2493,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (jobs.some((job2) => job2.artifact.destination === artifact2.destination)) throw new Error("Another queued release owns this filename.");
         const orphan = fs.exists(`${artifact2.destination}.part`);
         if (jobs.length === 32) jobs = jobs.filter((job2) => !COMPLETE.includes(job2.state));
-        if (jobs.length === 32) throw new Error("Queue has 32 unfinished downloads. Finish or remove one first.");
+        // A queue restored from disk can sit full of jobs that failed before a single byte was
+        // written. Nothing of the player's is in those, and their holding the queue meant no
+        // download could start at all -- reported as "nothing downloads". They go; anything with
+        // bytes written stays, so no partial download is ever lost.
+        if (jobs.length === 32) jobs = jobs.filter((job2) => !(job2.state === "failed" && !job2.written));
+        if (jobs.length === 32) {
+          const paused = jobs.filter((job2) => job2.state === "paused").length;
+          const failed = jobs.filter((job2) => job2.state === "failed").length;
+          console.log(`[download-queue] queue full: ${paused} paused, ${failed} failed, refusing ${id}`);
+          throw new Error(`Queue has 32 unfinished downloads (${paused} paused, ${failed} failed). Remove one from the downloads screen first.`);
+        }
         if (release.sizeBytes) {
           const pending2 = holding(root2);
           const held = orphan ? Math.min(fs.stat(`${artifact2.destination}.part`)?.size || 0, release.sizeBytes) : 0;
@@ -2538,6 +2677,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const viking = sourceKind(source2) === "vikingfile" || vikingLinkPage(source2);
         const anchor = viking ? "" : captureAnchor(job2.titleId);
         if (browserCapture && (viking || anchor)) {
+          // Before consulting the map: a dead session kept this press silent for good (2026-12-18).
+          pruneCaptures();
           if (captures.has(id)) return;
           // A verification may be done while another download runs: the captured link waits in the
           // queue for its turn, and if it expired by then the download asks for the check again. The
@@ -2551,8 +2692,24 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           if (viking && !vikingLinkPage(source2)) delete job2.captureMode;
           else job2.captureMode = "link";
           change();
-          if (viking) void captureBrowser(job2, source2, session);
-          else void captureBrowserLink(job2, source2, session);
+          // Whichever way the flow ends, the session is done: `pruneCaptures()` relies on it to
+          // tell a finished flow from one still working. A failure that escapes the flow's own
+          // catch used to leave the job loading for good; it gets the dialog's way out (the typed
+          // link) at once instead (2026-12-18).
+          const flow = viking ? captureBrowser(job2, source2, session) : captureBrowserLink(job2, source2, session);
+          void flow.catch((failure) => {
+            console.log("[browser-capture] the flow died unexpectedly:", failure.message);
+            if (captures.get(id) === session) {
+              captures.delete(id);
+              session.cancel.cancel();
+              session.task?.cancel();
+              job2.captureState = "failed";
+              job2.captureError = failure.message;
+              change();
+            }
+          }).finally(() => {
+            session.done = true;
+          });
           return;
         }
         if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Open this source on another device.");

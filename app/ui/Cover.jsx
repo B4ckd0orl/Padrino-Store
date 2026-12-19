@@ -55,8 +55,8 @@ import { Image, Text, View } from '@ps5-react/core';
     };
     const copies = [game.art.cover, ...game.art.coverFallbacks || []].filter((url) => url && !failed.includes(url));
     const uri = copies[0];
-    // El watchdog solo se arma cuando hay copias de respaldo: con una sola copia
-    // hay que esperar la carga, no degradar a caja de titulo a los 8 s (regresion v1.22).
+    // The watchdog is only armed when there are fallback copies: with a single copy
+    // the load has to be waited for, not degraded to a title box at 8 s (v1.22 regression).
     const last = copies.length < 2;
     (0, useEffect)(() => {
       // A deferred card loads nothing yet, so it has no stall to watch.

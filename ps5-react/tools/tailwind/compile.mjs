@@ -3,7 +3,7 @@
 // Additional attribution term: see LICENSE-ATTRIBUTION.
 // Class string → engine style objects, at build time. Utilities are logical pixels scaled by
 // render.width / baseWidth, so every value lands in the bundle as a literal.
-import {basename, resolve} from 'node:path';
+import {basename, posix, resolve} from 'node:path';
 import {addMotion, resolveMotion} from './motion.mjs';
 import {resolveTheme} from './theme.mjs';
 import {UtilityError, resolveUtility} from './utilities.mjs';
@@ -68,7 +68,9 @@ export function createCompiler({config = {}, renderWidth, renderHeight, appDir})
     px: value => Math.round(logical(value) * scale),
     font(family) {
       if (!/\.(ttf|otf)$/i.test(family)) return {fontFamily: family};
-      const path = resolve(appDir, family);
+      // The app dir is a POSIX root on the platforms we build for, and the font reaches the bundle
+      // as a module specifier: keep a POSIX app dir POSIX so that specifier stays host-independent.
+      const path = appDir.startsWith('/') ? posix.resolve(appDir, family) : resolve(appDir, family);
       imports.add(path);
       return {fontFamily: basename(path).replace(/\.[^.]+$/, '')};
     },

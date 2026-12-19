@@ -1,0 +1,35 @@
+// The capture dialog follows the download, not the screen it was started from. It used to be
+// drawn by the game page alone, so a verification that began there vanished the moment the player
+// went to Downloads or anywhere else: the job sat on "loading the link" with no dialog, no way out
+// and nothing happening (2026-12-18). This layer watches the queue from the app's root and draws
+// the dialog of whichever job is in the middle of a capture, whatever screen is on top.
+
+import '../assets/Inter-Regular.ttf';
+import { jsx } from 'react/jsx-runtime';
+import { useEffect, useState } from 'react';
+import { BrowserCaptureDialog } from './BrowserCaptureDialog.jsx';
+import { downloadQueue } from '../state/downloads.js';
+
+  // A capture the console is holding the browser for outranks a job waiting for a typed link: the
+  // live one is what the player has to see first.
+  var ACTIVE = ["preparing", "capturing", "validating", "confirm"];
+  function captureJobOf(jobs) {
+    for (const state of ACTIVE) {
+      const found = jobs.find((job) => job.captureState === state);
+      if (found) return found;
+    }
+    return jobs.find((job) => job.captureState) || null;
+  }
+  function CaptureLayer() {
+    const [job, setJob] = (0, useState)(null);
+    (0, useEffect)(() => {
+      try {
+        return downloadQueue().subscribe((jobs) => setJob(captureJobOf(jobs)));
+      } catch {
+        return void 0;
+      }
+    }, []);
+    return job ? /* @__PURE__ */ (0, jsx)(BrowserCaptureDialog, { job }, job.id) : null;
+  }
+
+export { CaptureLayer };

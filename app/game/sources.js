@@ -4,6 +4,7 @@ import { t } from '../i18n/core.js';
 import { sourceKind, webURL } from '../state/download-sources.js';
 import { isPs5Package } from '../state/firmware.js';
 import { isPatchOnly } from '../state/release-sets.js';
+import { kindOf } from '../state/release-kind.js';
 import { formatBytes } from '../state/size.js';
 
   // The format a source carries, shown before downloading ("FFPFSC", "EXFAT", "PKG", "ZIP"...).
@@ -178,10 +179,14 @@ import { formatBytes } from '../state/size.js';
     return releases.map(ranked).sort(compare)[0]?.index ?? 0;
   }
   function sourceSections(releases) {
-    const sections = ["direct", "page", "browser", "dlc", "unavailable"].map((group) => ({ group, items: [] }));
+    const sections = ["direct", "page", "browser", "dlc", "update", "patch", "unavailable"].map((group) => ({ group, items: [] }));
     releases.forEach((release, index) => {
       const { group } = describeSource(release);
-      const into = group !== "unavailable" && isDlc(release) ? "dlc" : group;
+      // What a row IS outranks how you get it: the game is listed by how its link opens, while an
+      // add-on, an update or a patch is listed under its own heading (state/release-kind.js).
+      const kind = kindOf(release);
+      const into = group === "unavailable" ? "unavailable" : isDlc(release) ? "dlc"
+        : kind === "update" ? "update" : kind === "patch" ? "patch" : group;
       sections.find((section) => section.group === into).items.push({ release, index });
     });
     const links = ({ release }) => release.parts?.length ?? 1;
@@ -205,7 +210,12 @@ import { formatBytes } from '../state/size.js';
     const addons = /* @__PURE__ */ new Map();
     releases.forEach((release, index) => {
       if (release.unavailableReason) return;
-      if (isDlc(release)) {
+      const kind = kindOf(release);
+      // "Game + add-ons" means exactly that. An update or a patch of the game is neither: being
+      // counted as the game meant one could be queued in its place, leaving the player with an
+      // update and no game to put it on (state/release-kind.js, 2026-12-18).
+      if (kind === "update" || kind === "patch") return;
+      if (kind === "dlc") {
         const key = String(release.label || "").replace(/\s+-\s+.*$/, "").trim().toLowerCase();
         const list = addons.get(key) ?? [];
         list.push({ release, index });
@@ -216,7 +226,7 @@ import { formatBytes } from '../state/size.js';
     });
     if (!game.length || !addons.size) return [];
     const picked = releases[selected];
-    const base = picked && !isDlc(picked) && !picked.unavailableReason ? selected : game[preferredRelease(game.map((item) => item.release))].index;
+    const base = picked && kindOf(picked) === "base" && !picked.unavailableReason ? selected : game[preferredRelease(game.map((item) => item.release))].index;
     // Two groups can still name the same file: a row queued once, its URL never queued twice.
     const seen = new Set([releases[base]?.url]);
     const rest = [...addons.values()]
@@ -230,4 +240,4 @@ import { formatBytes } from '../state/size.js';
     return [base, ...rest];
   }
 
-export { batchReleases, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, requiredFirmware, sourceSections };
+export { batchReleases, compare, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, ranked, requiredFirmware, sourceSections };

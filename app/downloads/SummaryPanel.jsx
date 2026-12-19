@@ -11,7 +11,7 @@ import { formatBytes } from '../state/size.js';
 import { useSpeedLimit } from '../state/speed-limit.js';
 import { FocusRing } from '../ui/FocusRing.jsx';
 import { colors } from '../ui/colors.js';
-import { HAIRLINE, HAIRLINE_FOCUS, RADIUS_CARD } from '../ui/tokens.js';
+import { HAIRLINE } from '../ui/tokens.js';
 import { FileSystem, Text, View, useIsFocused } from '@ps5-react/core';
 
   var PANEL_KEY = "downloads:panel";
