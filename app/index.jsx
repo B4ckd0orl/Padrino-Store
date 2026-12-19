@@ -28,6 +28,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
   import { UpdateDialog } from './ui/UpdateDialog.jsx';
+  import { CaptureLayer } from './downloads/CaptureLayer.jsx';
   import { StartupNotice } from './ui/StartupNotice.jsx';
   import { useInterfaceHaptics } from './ui/haptics.js';
   import { useInterfaceSounds } from './ui/sounds.js';
@@ -177,7 +178,10 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
             /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
           ),
           immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: side }),
-          /* @__PURE__ */ (0, jsx)(UpdateDialog, {})
+          /* @__PURE__ */ (0, jsx)(UpdateDialog, {}),
+          // The capture dialog is the app's, not the game page's: it follows the download across
+          // screens (downloads/CaptureLayer.jsx, 2026-12-18).
+          /* @__PURE__ */ (0, jsx)(CaptureLayer, {})
         ] })
       ] })
     );
