@@ -12,6 +12,7 @@
 import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
+import { turnBegin, turnEnd } from './net-turn.js';
 import { archivePassword } from './archive-password.js';
 import { refreshInstalled } from './installed.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
@@ -79,37 +80,53 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
   // holds; the task turns "capturing" when it ends (or settles if it fails), and only then may the
   // page open, so no link the page makes is counted as old. A task that never reports in (no ELF
   // loader on the console, a payload that did not start) held this wait forever and the browser
-  // never opened: past ARM_TIMEOUT_MS the page opens anyway, and the capture fails over to the
-  // dialog's typed link when nothing is found (2026-12-18).
-  var ARM_TIMEOUT_MS = 20e3;
+  // never opened: past ARM_TIMEOUT_MS the page opens anyway and the capture gives up on itself —
+  // without the fingerprint pass no capture can work, so the player gets the typed link right
+  // away instead of a scan that would come back empty (2026-12-19). The wait is long because a
+  // cold loader has been seen take tens of seconds; the two-second pass itself is quick.
+  var ARM_TIMEOUT_MS = 60e3;
   function armedCapture(task) {
     return new Promise((resolve) => {
       let off = null, settled = false;
-      const finish = () => {
+      const finish = (armed) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
         off?.();
-        resolve();
+        resolve(armed);
       };
       const timer = setTimeout(() => {
-        console.log("[browser-capture] the payload did not report in; opening the browser anyway");
-        finish();
+        console.log("[browser-capture] the payload did not report in; giving up on the capture");
+        finish(false);
       }, ARM_TIMEOUT_MS);
       off = task.subscribe((snapshot) => {
-        if (snapshot.state !== "queued") finish();
+        if (snapshot.state !== "queued") finish(true);
       });
       if (settled) off();
-      task.done.then(finish, finish);
+      task.done.then(() => finish(true), () => finish(true));
     });
+  }
+  // Every request the capture makes holds the store's HTTP turn (state/net-turn.js) the same way a
+  // link resolution does: the native thread runs one request at a time, and a background fetch
+  // waiting in front of the capture's own read pushed it past its deadline — the browser never
+  // opened (2026-12-19). The turn is taken before the read is fired (a promise already started
+  // would queue behind the background fetches the turn cancels) and released when it settles.
+  function onTurn(work) {
+    turnBegin();
+    return new Promise((resolve) => resolve(work())).finally(turnEnd);
   }
   // A host that answers nothing must not hold the verification still: every page read, every
   // one-byte probe and every wait on the payload's own task gets this long to answer before the
-  // capture fails over to the typed link (2026-12-18).
+  // capture fails over to the typed link (2026-12-18). The error is marked `timeout` so a wait
+  // that ran out is never counted as a host's refusal (2026-12-19).
   var FETCH_TIMEOUT_MS = 20e3;
   function withDeadline(promise, ms = FETCH_TIMEOUT_MS, message = "The host did not answer in time. Retry or enter the final file link.") {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(message)), ms);
+      const timer = setTimeout(() => {
+        const failure = new Error(message);
+        failure.timeout = true;
+        reject(failure);
+      }, ms);
       promise.then((value) => {
         clearTimeout(timer);
         resolve(value);
@@ -2185,7 +2202,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       const last = lastPart?.sources?.[job2.parts.at(-1)?.sourceIndex || 0];
       if (!last || vikingLinkPage(last) || !vikingFilePage(last.browserUrl || last.url)) return false;
       try {
-        const lastMetadata = await withDeadline(describeVikingCapture(http, last, signal));
+        const lastMetadata = await onTurn(() => withDeadline(describeVikingCapture(http, last, signal)));
         const [firstBytes, lastBytes] = [pageBytes(first), pageBytes(lastMetadata)];
         // The pages round sizes ("9.90 GB"): only a last volume shown at least as big as the first
         // counts as full, as all 30 cut sets found on 2026-10-18 were.
@@ -2225,7 +2242,16 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           session.task = armCapture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
         } else {
           console.log("[browser-capture] reading public file metadata");
-          metadata = await withDeadline(describeVikingCapture(http, source2, session.cancel.signal));
+          try {
+            metadata = await onTurn(() => withDeadline(describeVikingCapture(http, source2, session.cancel.signal)));
+          } catch (failure) {
+            // The file's own page only names the link exactly; when it cannot be read the download
+            // must still reach its page: the browser opens and the player types the link by hand
+            // (2026-12-19, "al querer descargar no abre el enlace").
+            console.log("[browser-capture] the file's page did not answer:", failure.message);
+            linking?.openURL(webURL(job2.browserUrl).url);
+            throw failure;
+          }
           if (!current()) return;
           if (await lastVolumeIsFull(job2, metadata, session.cancel.signal)) {
             if (!current()) return;
@@ -2240,8 +2266,15 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           }
           session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
         }
-        await armedCapture(session.task);
+        const armed = await armedCapture(session.task);
         if (!current()) return;
+        if (!armed) {
+          // No fingerprint pass, no capture: the page opens and the player enters the link by
+          // hand instead of waiting on a scan that would come back empty (2026-12-19).
+          console.log("[browser-capture] the capture gave up; opening the page for a typed link");
+          linking?.openURL(webURL(job2.browserUrl).url);
+          throw new Error("The capture could not start. Enter the final file link.");
+        }
         job2.captureState = "capturing";
         change();
         console.log("[browser-capture] capture armed; opening browser");
@@ -2251,7 +2284,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             "The verification ran out of time. Reopen the page and retry.");
           if (!current()) return;
           console.log("[browser-capture] the vault opened", page.url, "- reading its public file metadata");
-          metadata = await withDeadline(describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal));
+          metadata = await onTurn(() => withDeadline(describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal)));
           if (!current()) return;
           requirePart(linkPageMetadata(source2).part, metadata.filename);
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
@@ -2272,13 +2305,20 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           change();
           console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
           try {
-            validated = await withDeadline(validateVikingCapture(http, result.url, metadata, session.cancel.signal));
+            validated = await onTurn(() => withDeadline(validateVikingCapture(http, result.url, metadata, session.cancel.signal)));
           } catch (error2) {
             if (rejected.length >= 6) throw error2;
-            console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
-            rejected.push(result.url);
             const seconds = Math.floor((deadline - Date.now()) / 1e3);
             if (seconds < 5) throw error2;
+            if (error2.timeout) {
+              // A wait that ran out is the network's silence, never a host's answer: it spends no
+              // refusal of the six, and the link is tried again when the scan comes back to it
+              // (2026-12-19).
+              console.log("[browser-capture] validation timed out on", linkForLog(result.url), "- scanning on");
+            } else {
+              console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
+              rejected.push(result.url);
+            }
             session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, rejected, resume: true });
           }
         }
@@ -2359,15 +2399,25 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // restart resumes from the first pass's fingerprints, so the links that appeared since stay new.
         const deadline = Date.now() + LINK_CAPTURE_SECONDS * 1e3;
         const rejected = [];
+        // Rearming resumes from the first pass's fingerprints once one has run: a fresh pass would
+        // stamp the link the page already made as old and the capture would never fire (2026-12-19).
+        let armed = false;
         let validated = null;
         while (!validated) {
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("Captured file failed validation or expired. Reopen the page and retry.");
-          const resume = rejected.length > 0;
+          const resume = armed;
           session.task = armCapture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
           if (!resume) {
-            await armedCapture(session.task);
+            armed = await armedCapture(session.task);
             if (!current()) return;
+            if (!armed) {
+              // No fingerprint pass, no capture: the page opens and the player enters the link by
+              // hand instead of waiting on a scan that would come back empty (2026-12-19).
+              console.log("[browser-capture] the capture gave up; opening the page for a typed link");
+              linking?.openURL(webURL(job2.browserUrl).url);
+              throw new Error("The capture could not start. Enter the final file link.");
+            }
             console.log("[browser-capture] capture armed; opening browser");
             if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           }
@@ -2388,15 +2438,22 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
           let found;
           try {
-            found = await withDeadline(validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes }, session.cancel.signal));
+            found = await onTurn(() => withDeadline(validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes }, session.cancel.signal)));
             // An AkiraBox set's parts are captured one by one, and the part before is still in the
             // browser's memory, on the same host and named for the same game: the file has to be the
             // part this source is.
             if (akiraPart) requirePart(akiraPart, found.filename);
           } catch (error2) {
             if (!current() || rejected.length >= 6) throw error2;
-            console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
-            rejected.push(result.url);
+            if (error2.timeout) {
+              // A wait that ran out is the network's silence, never a host's answer: it spends no
+              // refusal of the six, and the link is tried again when the scan comes back to it
+              // (2026-12-19).
+              console.log("[browser-capture] validation timed out on", linkForLog(result.url), "- scanning on");
+            } else {
+              console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
+              rejected.push(result.url);
+            }
             continue;
           }
           if (found.unbound) {

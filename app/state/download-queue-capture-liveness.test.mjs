@@ -177,6 +177,22 @@ test('the captured-file question answers itself if nobody does', () => {
   assert.match(body, /setTimeout/, 'a question left open must not hold every later capture');
 });
 
+test('a wait that runs out never spends a refusal', () => {
+  // 2026-12-19: a network silence was counted like a host's answer and burned the six refusals.
+  assert.match(text, /failure\.timeout = true/, 'withDeadline marks its own error');
+  assert.match(text, /if \(error2\.timeout\) \{[\s\S]{0,200}?spends no[\s\S]{0,60}?refusal/, 'timeouts are told apart from refusals');
+});
+
+test('the capture holds the HTTP turn, and the browser opens whatever the reads say', () => {
+  // 2026-12-19: background fetches starved the capture's reads past their deadline and the flow
+  // aborted before linking.openURL — the link never opened at all.
+  assert.match(text, /function onTurn\(work\)/, 'the capture takes the store HTTP turn');
+  assert.match(text, /function onTurn\(work\) \{[\s\S]{0,80}?turnBegin\(\)/, 'the turn is taken before the read is fired');
+  assert.ok((text.match(/onTurn\(\(\) => withDeadline/g) || []).length >= 5, 'every capture read holds the turn');
+  const opens = (text.match(/linking\?\.openURL/g) || []).length;
+  assert.ok(opens >= 5, 'each capture path still reaches openURL');
+});
+
 test('the capture dialog follows the download across screens', () => {
   assert.match(readFileSync(LAYER, 'utf8'), /export \{ CaptureLayer \}/);
   assert.match(readFileSync(APP, 'utf8'), /CaptureLayer/, 'the layer is mounted app-wide');

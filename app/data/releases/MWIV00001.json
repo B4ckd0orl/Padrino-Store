@@ -1,0 +1,21 @@
+[
+  {
+    "id": "r4d1a7b93c8e2",
+    "format": "pkg",
+    "filename": "CallOfDutyModernWarfare4_PPSA01649[Padrino-Store].pkg",
+    "url": "https://vikingfile.com/f/sb02WTnHpt",
+    "browserUrl": "https://vikingfile.com/f/sb02WTnHpt",
+    "requiresBrowser": true,
+    "sizeBytes": 66220000000,
+    "version": "01.113",
+    "category": "game",
+    "provider": "VikingFile",
+    "source": "link-import",
+    "flow": "vikingfile",
+    "label": "USA v01.113 - VikingFile",
+    "platform": "ps5",
+    "record": "link-import",
+    "titleId": "PPSA01649",
+    "health": "ok"
+  }
+]
