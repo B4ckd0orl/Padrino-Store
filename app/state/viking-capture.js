@@ -76,9 +76,11 @@ import { sourceKind, webURL } from './download-sources.js';
   function transferURL(url) {
     const parsed = webURL(url);
     // Vikingfile hands each file to one of its own servers (ar., am., zo. ... .vikingfile.com, seen
-    // 2026-10-18): any of its subdomains is its own.
+    // 2026-10-18): any of its subdomains is its own. Its files also sit on OVH S3 in whichever
+    // region Vikingfile serves from (bhs until 2026-12-20, sbg after): the bucket's region is
+    // Vikingfile's own choice, so any io.cloud.ovh.net host serves its file.
     const own = ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"].some((domain) => parsed.host === domain || parsed.host.endsWith(`.${domain}`));
-    if (!url.startsWith("https://") || parsed.origin !== `https://${parsed.host}` || parsed.path.includes("#") || !(own || parsed.host.endsWith(".s3.bhs.io.cloud.ovh.net") || parsed.host.endsWith(".r2.cloudflarestorage.com"))) {
+    if (!url.startsWith("https://") || parsed.origin !== `https://${parsed.host}` || parsed.path.includes("#") || !(own || parsed.host.endsWith(".io.cloud.ovh.net") || parsed.host.endsWith(".r2.cloudflarestorage.com"))) {
       // The host only, never the path or query: those carry the file's signed token.
       console.log("[browser-capture] download host refused:", parsed.origin);
       throw new Error("Captured file redirected to an unsupported download host.");
