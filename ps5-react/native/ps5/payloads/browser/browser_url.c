@@ -38,7 +38,7 @@ bool browser_capture_page_url(const char *url) {
 // itself is not here: a vault page lists mirrors, it never serves the file.
 static const char *const browser_capture_hosts[] = {
   "akirabox.com", "akirabox.to", "buzzheavier.com", "datanodes.co", "datanodes.to",
-  "datavaults.co", "fileditchfiles.st", "filekeeper.net", "mediafire.com", "rootz.so",
+  "datavaults.co", "fileditchfiles.st", "filekeeper.net", "gofile.io", "mediafire.com", "rootz.so",
   "vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online", "bhs.io.cloud.ovh.net", "r2.cloudflarestorage.com"};
 // Archives and console images only: a page's .php/.html/.js can never be the download itself.
 static const char *const browser_capture_extensions[] = {

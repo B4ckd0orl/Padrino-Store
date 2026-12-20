@@ -7,7 +7,7 @@ import { webURL } from './download-sources.js';
   var LINK_PREFIX = "https://";
   var FILE_HOSTS = [
     "akirabox.com", "akirabox.to", "buzzheavier.com", "datanodes.co", "datanodes.to",
-    "datavaults.co", "fileditchfiles.st", "filekeeper.net", "mediafire.com", "rootz.so",
+    "datavaults.co", "fileditchfiles.st", "filekeeper.net", "gofile.io", "mediafire.com", "rootz.so",
     "vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online", "bhs.io.cloud.ovh.net", "r2.cloudflarestorage.com"
   ];
   var FILE_EXTENSIONS = /\.(?:7z|rar|zip|pkg|exfat|ffpkg|ffpfsc|ffpfs|bin|iso|img)(?=[?#&/]|$)/i;

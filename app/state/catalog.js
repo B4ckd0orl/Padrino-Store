@@ -201,23 +201,9 @@ import { FileSystem, Image } from '@ps5-react/core';
   // A game the console already holds (state/installed.js): its own title id (the entry's getter
   // returns the id itself) or any edition's, so installing a game's PS5 edition marks its PS4
   // entry too. A homebrew app has no editions, only its real title id behind the "hb-" one.
-  // The "installed" sort asks this per comparison, and building a game's editions every time made
-  // one sort of the catalog allocate tens of thousands of arrays: the store's lag while browsing
-  // (2026-12-20). Answered once per game per installed set; a set the console refreshes is a new
-  // one, so the answers turn over with it.
-  var installedAnswers = new WeakMap(), answeredFor = null;
   var isInstalledGame = (game) => {
     const set = installedIds();
-    if (answeredFor !== set) {
-      answeredFor = set;
-      installedAnswers = new WeakMap();
-    }
-    let answer = installedAnswers.get(game);
-    if (answer === undefined) {
-      answer = set.size > 0 && (set.has(game.titleId) || (game.work != null && editionsOf(game).some((edition2) => set.has(edition2.titleId))));
-      installedAnswers.set(game, answer);
-    }
-    return answer;
+    return set.size > 0 && (set.has(game.titleId) || (game.work != null && editionsOf(game).some((edition2) => set.has(edition2.titleId))));
   };
   // Downloads art to the disk cache ahead of the screens that show it. The homebrew icons go first: the
   // Homebrew page shows about twenty at once, from a host that answers in about 400 ms. One call: the

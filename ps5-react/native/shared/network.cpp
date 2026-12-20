@@ -101,11 +101,6 @@ const char* terminal_state(const Job& job) {
   return "completed";
 }
 
-// DNS-over-HTTPS resolvers for a lookup the console's own DNS cannot answer: IP literals, so the
-// DoH request itself needs no DNS. A network that blocks the first gets the second — the same
-// pair image_loader.cpp resolves its pictures through (2026-12-19).
-constexpr const char* kDohURLs[] = {"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"};
-
 struct Block { char* data = nullptr; };
 class Service;
 struct Transfer {
@@ -123,11 +118,6 @@ struct Transfer {
   // `attempt` counts this span's tries: the parts of a split range each get their own.
   unsigned piece = 0, source = 0, retry_after = 0, window = 0, attempt = 0;
   unsigned mirror = 0; // 0 is the primary URL, n is Job::mirrors[n-1]
-  // 0 asks the console's own resolver; 1 and 2 fall back to DNS-over-HTTPS (kDohURLs), the way
-  // image_loader.cpp resolves its pictures. A user whose DNS cannot answer the file hosts (or whose
-  // ISP blocks them) downloads all the same (2026-12-19). It never steps back down: a resolver that
-  // failed one host is not trusted again for the rest of the job, whatever mirror or piece asks.
-  unsigned doh = 0;
   long status = 0;
   std::string etag, last_modified, encoding, error, content_type, html_prefix, sample;
   // A probe requests these bytes; only a sample check keeps them (in `sample`).
@@ -1053,10 +1043,6 @@ bool Service::configure(Transfer& t) {
   if (ranged && !t.probe && !validator.empty()) add("If-Range: " + validator);
   // Custom application headers must never be forwarded to an unrelated redirect origin.
   if (!configure_transport(t.curl, url, job.request.follow_redirects && job.request.headers.empty())) ok = false;
-  // The console's own resolver comes first for every job; past a lookup it could not answer the
-  // transfer falls back to DNS-over-HTTPS (kDohURLs, IP literals that need no resolver of their
-  // own), as image_loader.cpp does for its pictures (2026-12-19).
-  if (t.doh) set(CURLOPT_DOH_URL, kDohURLs[t.doh-1]);
   // body() copies each callback into one block, so curl must never hand over more than a block. Smaller
   // still: older curl gives every one of the 64 transfers its own buffer, out of the title's heap.
   set(CURLOPT_BUFFERSIZE, 64L * 1024);
@@ -1117,13 +1103,6 @@ bool Service::probe_source(Job& job, unsigned source_index) {
     if (!configure(probe)) { job.fail(probe.error); return false; }
     result = perform_probe(probe); probe.result = result;
     if (job.cancelled) return false;
-    // A lookup the console's DNS could not answer steps to DNS-over-HTTPS (kDohURLs) before it
-    // spends its tries on the same broken resolver (2026-12-19).
-    if (result == CURLE_COULDNT_RESOLVE_HOST && probe.doh < sizeof(kDohURLs) / sizeof(*kDohURLs)) {
-      ++probe.doh;
-      ++job.retries;
-      continue;
-    }
     if (attempt >= std::min(6u, attempt_limit(probe))) break;
     ++job.retries;
     const auto retry_at = Clock::now()+retry_delay(probe, attempt);
@@ -1519,9 +1498,6 @@ void Service::run_job(const std::shared_ptr<Job>& job) {
   for (Transfer& t : transfers_) {
     t.job = job; t.active = false; t.draining = false; t.probe = false; t.source = 0; t.mirror = 0;
     t.accepted = 0; t.written = 0; t.pending = 0;
-    // The console's own resolver is tried again for every job: a lookup one host could not answer
-    // is not held against the next one (2026-12-19).
-    t.doh = 0;
   }
   { std::lock_guard lock(job->mutex); job->snapshot.state = "connecting"; }
   const bool file = !job->request.destination.empty();
@@ -1627,21 +1603,12 @@ void Service::run_job(const std::shared_ptr<Job>& job) {
             log_failure(t, attempt);
             if (refused_connection(t)) windows[t.window].refuse(now);
             if (job->request.adaptive && congested(t)) windows[t.window].shrink(now, t.retry_after);
-            // A lookup the console's DNS could not answer steps to DNS-over-HTTPS before it spends
-            // its retries on the same broken resolver (kDohURLs; 2026-12-19). It costs no attempt:
-            // the same range is tried again, only the resolver changes.
-            if (t.result == CURLE_COULDNT_RESOLVE_HOST && t.doh < sizeof(kDohURLs) / sizeof(*kDohURLs)) {
-              ++t.doh;
-              ++job->retries;
-              requeue(t, attempt-1, now + std::chrono::milliseconds(250));
-            } else {
-              unsigned allowed_attempts = attempt_limit(t);
-              if (forget_mirror(*job, t)) allowed_attempts = std::max(allowed_attempts, 4u);
-              else if (forget_redirect(*job, t, attempt)) allowed_attempts = std::max(allowed_attempts, 4u);
-              if (attempt >= allowed_attempts) { job->fail(describe(t)); break; }
-              ++job->retries;
-              requeue(t, attempt, now+retry_delay(t, attempt));
-            }
+            unsigned allowed_attempts = attempt_limit(t);
+            if (forget_mirror(*job, t)) allowed_attempts = std::max(allowed_attempts, 4u);
+            else if (forget_redirect(*job, t, attempt)) allowed_attempts = std::max(allowed_attempts, 4u);
+            if (attempt >= allowed_attempts) { job->fail(describe(t)); break; }
+            ++job->retries;
+            requeue(t, attempt, now+retry_delay(t, attempt));
           }
         }
         if (t.active && t.gated && t.status) {
