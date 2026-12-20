@@ -6,9 +6,21 @@ import { sourceKind, webURL } from './download-sources.js';
   // The file page a LinkVault vault opens; the capture's page mode returns it.
   var VIKING_PAGE_PREFIX = "https://vikingfile.com/f/";
   var VIKING_PREFIXES = [VIKING_PREFIX, "https://vik1ngfile.site/d/", "https://vik1ngf1le.online/d/"];
+  // Vikingfile hands each file to one of its own servers (ar., am., zo. ... .vikingfile.com, seen
+  // 2026-10-18): a route on any of their subdomains is their own. A link a download node served
+  // matched none of the /d/ prefixes above and was refused as another file's -- which node serves a
+  // file is Vikingfile's own choice, so some files captured and their twins never did (2026-12-20).
+  var VIKING_HOSTS = ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"];
+  var vikingHost = (host) => VIKING_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
   var vikingPath = (url) => {
     const prefix = VIKING_PREFIXES.find((item) => url.startsWith(item));
-    return prefix ? url.slice(prefix.length) : "";
+    if (prefix) return url.slice(prefix.length);
+    try {
+      const { host, path } = webURL(url);
+      return vikingHost(host) && path.startsWith("/d/") ? path.slice(3) : "";
+    } catch {
+      return "";
+    }
   };
   function entity(text) {
     return text.replace(/&(?:amp|quot|apos|lt|gt|#39|#(\d+)|#x([a-f0-9]+));/gi, (all, decimal, hex) => {
@@ -115,7 +127,7 @@ import { sourceKind, webURL } from './download-sources.js';
     // address the page is read from.
     const url = (release.browserUrl || release.url || "").split("#")[0];
     const page2 = webURL(url);
-    if (!["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"].includes(page2.host) || !/^\/f\/[a-z0-9]{10}$/i.test(page2.path))
+    if (!vikingHost(page2.host) || !/^\/f\/[a-z0-9]{10}$/i.test(page2.path))
       throw new Error("Unsupported Vikingfile page. Enter the final file link.");
     const response = await http.request(url, { signal, maxBytes: 1024 * 1024 });
     if (!response.ok) throw new Error(`Vikingfile metadata HTTP ${response.status}. Enter the final file link.`);
@@ -126,7 +138,7 @@ import { sourceKind, webURL } from './download-sources.js';
   function vikingFilePage(url) {
     try {
       const page2 = webURL(String(url || "").split("#")[0]);
-      return ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"].includes(page2.host) && /^\/f\/[a-z0-9]{10}$/i.test(page2.path);
+      return vikingHost(page2.host) && /^\/f\/[a-z0-9]{10}$/i.test(page2.path);
     } catch {
       return false;
     }

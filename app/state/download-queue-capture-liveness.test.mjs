@@ -217,6 +217,15 @@ test('a source that is already a file page is never a vault', () => {
   assert.match(text, /job2\.vaultPage/, 'the page a vault opened is kept for the next press');
 });
 
+test("a file whose name carries the game's id is captured by that id", () => {
+  // 2026-12-20: Vikingfile serves each file from a node of its own (ar., am., zo.) and those match
+  // none of the /d/ prefixes -- a file a node served could never be captured ("it does not grab the
+  // URL"). Anchor mode takes the file on whatever server it comes from, as long as its name carries
+  // the game's title id; the exact name is still checked after the capture.
+  assert.match(text, /const named = anchor && metadata\.filename\.toUpperCase\(\)\.includes\(anchor\)/);
+  assert.match(text, /\{ prefix: "https:\/\/", suffix: `\/\$\{anchor\}`, timeoutSeconds: seconds \}/);
+});
+
 test('a download service is asked before the browser is', () => {
   // 2026-12-20: the capture is the fallback now, not the only route -- a service the player set up
   // (Real-Debrid, TorBox, Premiumize) prepares the link on its own servers (state/link-resolvers.js).

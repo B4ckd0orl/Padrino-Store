@@ -145,3 +145,29 @@ test('a Vikingfile file page is recognized on every mirror', () => {
   assert.equal(vikingFilePage('https://link-vault.org/c/oeSJ8lHw#VikingFile'), false, 'a vault is not the page it opens');
   assert.equal(vikingFilePage(''), false, 'no url is no page');
 });
+
+// Vikingfile hands each file to one of its own servers (ar., am., zo. ... .vikingfile.com, seen
+// 2026-10-18): a link a download node served matched none of the /d/ prefixes and was refused as
+// another file's, so whichever node served a file decided whether it could be captured at all
+// (2026-12-20). A node's own address is Vikingfile's own now, encoded or not.
+test("a download node's file link is accepted like the host's own", async () => {
+  const metadata = {filename, expectedBytes: null, displaySize: {value: 205.85, precision: 2, unit: 'GB'}, catalogBytes: bytes};
+  const probe = {
+    request: async () => ({
+      status: 206, ok: true, url: '', headers: {
+        'content-range': `bytes 0-0/${bytes}`, 'content-length': '1',
+        'content-type': 'application/octet-stream', etag: '"test"',
+      }, text: async () => 'x',
+    }),
+  };
+  const routes = [
+    `https://vikingfile.com/d/Ab01234567/${encodeURIComponent(filename)}`,
+    `https://ar.vikingfile.com/d/Ab01234567/${encodeURIComponent(filename)}`,
+    `https://zo.vikingfile.com/d/Ab01234567/${filename.replace(/ /g, '+')}`,
+  ];
+  for (const route of routes) {
+    await assert.doesNotReject(() => validateVikingCapture(probe, route, metadata, {aborted: false, addEventListener() {}, removeEventListener() {}}), route);
+  }
+  await assert.rejects(() => validateVikingCapture(probe, `https://evil.example/d/Ab01234567/${filename}`, metadata, {aborted: false, addEventListener() {}, removeEventListener() {}}),
+    /does not match/, "another host's link is still refused");
+});

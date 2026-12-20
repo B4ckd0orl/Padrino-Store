@@ -759,7 +759,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       for (let hop = 0; hop < 5; hop++) {
         // 4 MiB, the engine's own ceiling: the page hiding the file is bigger than the 64 KB a PKG
         // head needs, and a body cut short fails as "response exceeds maxBytes" before it can be read.
-        const response = await http.request(url, { headers: { Range: `bytes=0-${PKG_PROBE_BYTES - 1}` }, maxBytes: 4 * 1024 * 1024, signal });
+        // Bounded like every read (state/deadline.js): a host that answers nothing must not leave the
+        // job on "loading" for good (2026-12-20).
+        const response = await withDeadline(http.request(url, { headers: { Range: `bytes=0-${PKG_PROBE_BYTES - 1}` }, maxBytes: 4 * 1024 * 1024, signal }));
         const location = response.headers.location;
         if (response.status >= 300 && response.status < 400 && /^https?:\/\//i.test(location || "")) {
           url = location;
@@ -772,7 +774,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     async function pkgLink(job2, signal) {
       let url = job2.options.url;
       for (let hop = 0; hop < 5; hop++) {
-        const response = await http.request(url, { headers: { Range: `bytes=0-${PKG_PROBE_BYTES - 1}` }, maxBytes: 64 * 1024, signal });
+        const response = await withDeadline(http.request(url, { headers: { Range: `bytes=0-${PKG_PROBE_BYTES - 1}` }, maxBytes: 64 * 1024, signal }));
         const location = response.headers.location;
         if (response.status >= 300 && response.status < 400 && /^https?:\/\//i.test(location || "")) {
           url = location;
@@ -868,12 +870,12 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     var describeHost = async (job2, url) => {
       const header = (response, key) => String(response?.headers?.[key] ?? "-").slice(0, 70);
       try {
-        const response = await http.request(url, { headers: { Range: "bytes=0-0" }, maxBytes: 8 * 1024 });
+        const response = await withDeadline(http.request(url, { headers: { Range: "bytes=0-0" }, maxBytes: 8 * 1024 }));
         console.log(`[download-queue] ${job2.id}: the host answers ${response.status} to a one-byte range, ${header(response, "content-type")}, ${header(response, "content-range") || header(response, "content-length")} bytes, ${header(response, "content-disposition")}`);
         // A HEAD is what a downloader may ask before it fetches, and a pre-signed URL signs the method
         // it was made for: a 403 here would be a refusal no shape of the link can cure (2026-10-25).
         try {
-          const head = await http.request(url, { method: "HEAD", maxBytes: 8 * 1024 });
+          const head = await withDeadline(http.request(url, { method: "HEAD", maxBytes: 8 * 1024 }));
           console.log(`[download-queue] ${job2.id}: the host answers ${head.status} to a HEAD, ${header(head, "content-length") || header(head, "content-range")} bytes, ${header(head, "etag")}`);
         } catch (error2) {
           console.log(`[download-queue] ${job2.id}: the HEAD failed: ${error2.message}`);
@@ -1052,7 +1054,7 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         if (job2.routing) finishRouting(job2);
         if (!job2.options) {
           if (job2.release.manifestUrl) {
-            const response = await http.request(job2.release.manifestUrl, { maxBytes: 4 * 1024 * 1024, signal });
+            const response = await withDeadline(http.request(job2.release.manifestUrl, { maxBytes: 4 * 1024 * 1024, signal }));
             if (!response.ok) throw new Error(`Manifest HTTP ${response.status}. Choose another source or retry.`);
             job2.options = formats.manifest(await response.json());
           } else {
@@ -2217,7 +2219,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
     // never fatal, since the browser capture stays the fallback it always was (2026-12-20).
     async function preparedLink(source2, session) {
       try {
-        return await unrestricted(source2, loadResolver(), { http, signal: session.cancel.signal });
+        // Bounded like every read (state/deadline.js): a service that hangs costs no more than its
+        // minute, and the capture takes the download back (2026-12-20).
+        return await withDeadline(unrestricted(source2, loadResolver(), { http, signal: session.cancel.signal }), 60e3);
       } catch (failure) {
         console.log("[link-resolver]", failure.message, "- falling back to the browser capture");
         return null;
@@ -2295,7 +2299,16 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             return;
           }
           const seconds = Math.max(5, Math.floor((deadline - Date.now()) / 1e3));
-          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds });
+          // The name carries the game's title id: the capture names that id instead (anchor mode),
+          // which takes the file on whatever server Vikingfile serves it from -- the download nodes
+          // (ar., am., zo.) match none of the /d/ prefixes, so a file a node served could never be
+          // captured (2026-12-20). The exact name is still checked after the capture, so a link for
+          // another file of the same game is passed over. A name without an id matches by its own
+          // spelling, as before.
+          const named = anchor && metadata.filename.toUpperCase().includes(anchor);
+          session.task = armCapture(named
+            ? { prefix: "https://", suffix: `/${anchor}`, timeoutSeconds: seconds }
+            : { prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds });
         }
         const armed = await armedCapture(session.task);
         if (!current()) return;

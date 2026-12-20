@@ -2,6 +2,7 @@
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 
 import { turnBegin, turnEnd } from './net-turn.js';
+import { withDeadline } from './deadline.js';
 
 
   function webURL(value) {
@@ -86,10 +87,24 @@ import { turnBegin, turnEnd } from './net-turn.js';
   // Rootz answers a burst of asks with 429 (a set's parts resolve one after another), so one waits
   // and asks once more before its check goes to the browser.
   var ROOTZ_RETRY_MS = 3e3;
-  function createSourceResolver({ http }) {
+  function createSourceResolver({ http, readMs = 30e3 }) {
     async function request(url, options = {}) {
       webURL(url);
-      const response = await http.request(url, { maxBytes: 1024 * 1024, ...options });
+      // Every read has a deadline (state/deadline.js): a host that answers nothing used to hold the
+      // job on "loading the link" for good, with no error anywhere -- the reported "it does not
+      // grab the URL" (2026-12-20). A read that runs out goes to the browser like a refused one,
+      // so the player always has a way on.
+      let response;
+      try {
+        response = await withDeadline(http.request(url, { maxBytes: 1024 * 1024, ...options }), readMs,
+          "The host did not answer in time.");
+      } catch (error) {
+        if (error.timeout) {
+          console.log("[source-resolver]", webURL(url).host, "answered nothing in", readMs / 1e3, "s; the browser takes it");
+          throw new BrowserRequired(url);
+        }
+        throw error;
+      }
       if (response.status === 404 || response.status === 410) throw new Error(`Source unavailable: HTTP ${response.status}. Choose another source.`);
       if ([401, 403, 429].includes(response.status)) throw new BrowserRequired(url);
       if (!response.ok && !(response.status >= 300 && response.status < 400)) throw new Error(`Provider HTTP ${response.status}.`);
@@ -138,7 +153,7 @@ import { turnBegin, turnEnd } from './net-turn.js';
     async function rootz(url, signal) {
       const id = /^\/d\/([A-Za-z0-9_-]{4,32})(?:[/?#]|$)/.exec(webURL(url).path)?.[1];
       if (!id) throw new BrowserRequired(url);
-      const ask = () => http.request(`https://www.rootz.so/api/files/proxy-download/${id}`, { maxBytes: 1024 * 1024, signal, followRedirects: false, headers: { Referer: url } });
+      const ask = () => withDeadline(http.request(`https://www.rootz.so/api/files/proxy-download/${id}`, { maxBytes: 1024 * 1024, signal, followRedirects: false, headers: { Referer: url } }));
       let next = await ask();
       if (next.status === 429) {
         console.log("[sources] rootz rate-limited (429); waiting 3 s and asking once more");
@@ -187,13 +202,13 @@ import { turnBegin, turnEnd } from './net-turn.js';
       let polls = 0;
       let hint = SHARER_HINT_MS;
       for (;;) {
-        const response = await http.request(SHARER_GRANT, {
+        const response = await withDeadline(http.request(SHARER_GRANT, {
           method: "POST",
           signal,
           maxBytes: 1024 * 1024,
           headers: { "Content-Type": "application/json", origin: SHARER_ORIGIN, Referer: `${SHARER_ORIGIN}/${slug}` },
           body: JSON.stringify({ slug, intentId: intent, ...polls ? { poll: true } : {} })
-        });
+        }));
         if (!response.ok) {
           // A gone file is a dead link, a busy host a wait the queue makes on its own (429/5xx),
           // and a refusal only the console's browser could pass.
