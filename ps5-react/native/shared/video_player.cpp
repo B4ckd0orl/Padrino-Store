@@ -942,7 +942,12 @@ int Player::add_subtitle_file(const std::string& url, const std::string& languag
 
 void Player::update(std::int64_t now_us, std::int64_t frame_us) {
   std::erase_if(retired_, [&](const auto& entry) { return entry.second <= now_us; });
-  std::unique_lock lock(mutex_);
+  // The frame path never waits its turn for long: a decode holding the lock held the render
+  // thread here and the whole interface went with it -- the store's "the music plays but nothing
+  // answers" (2026-12-20). A frame that cannot have the lock skips this turn and updates on the
+  // next one instead.
+  std::unique_lock lock(mutex_, std::defer_lock);
+  if (!lock.try_lock_for(std::chrono::milliseconds(2))) return;
   if (status_.state == State::failed) return;
   const std::uint64_t serial = serial_;
   const bool first = shown_serial_ != serial;
@@ -954,7 +959,9 @@ void Player::update(std::int64_t now_us, std::int64_t frame_us) {
       (filling->buffered_us() >= kAudioPrerollUs || filling->ended.load())) {
     lock.unlock();
     route(filling, now_us);
-    lock.lock();
+    // The frame path keeps its promise after the handoff too: a decode that took the lock while
+    // the audio was routed loses this frame's update, never the interface (2026-12-20).
+    if (!lock.try_lock_for(std::chrono::milliseconds(2))) return;
   }
   const bool audio_heard = clock_ring_ && clock_ring_->serial == serial && clock_ring_->start_us.load() != kNoPts;
   // Sound that ends before the picture leaves the clock to the wall clock, from where it stopped.
@@ -1064,8 +1071,20 @@ void Player::update(std::int64_t now_us, std::int64_t frame_us) {
 }
 
 Status Player::status() const {
-  std::lock_guard lock(mutex_);
-  return status_;
+  // The status is read every frame (the player's own poll) and by every summary: waiting its turn
+  // behind a decode held the interface thread exactly as update() did (2026-12-20). A read that
+  // cannot have the lock answers from the last one taken, so the interface is never held. The two
+  // locks are never taken at once, so there is no order to keep between them.
+  std::unique_lock lock(mutex_, std::defer_lock);
+  if (lock.try_lock_for(std::chrono::milliseconds(2))) {
+    Status copy = status_;
+    lock.unlock();
+    std::lock_guard cached(status_cache_mutex_);
+    status_cache_ = copy;
+    return copy;
+  }
+  std::lock_guard cached(status_cache_mutex_);
+  return status_cache_;
 }
 
 } // namespace video

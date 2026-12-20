@@ -11,12 +11,13 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - ACTUALIZACIÓN OFICIAL — PADRINO STORE
-- Arreglado el fallo de "al querer descargar no se abre el enlace": la verificación ya no puede agotar su tiempo esperando y abortar antes de abrir la página. El enlace del juego se abre siempre, y si algo falla se abre igual para que pegues el enlace a mano.
-- Arreglado el fallo de "a veces no se captura el enlace": el margen para que aparezca el fichero sube de 20 a 60 segundos, y un escaneo que se reinicia ya no empieza de cero, que era lo que daba por viejo el enlace y lo dejaba fuera para siempre.
-- Una red lenta ya no desbarata la captura: los avisos de "tiempo agotado" ya no se cuentan como rechazos que la cancelaban antes de tiempo.
-- La verificación de enlaces pasa por el turno de red de la tienda: las descargas que van en segundo plano ya no la dejan sin leer hasta que se le agote el tiempo.
-- Si el DNS de tu red no encuentra los servidores de descarga, la tienda los resuelve sola por DNS alternativo (DNS-over-HTTPS), igual que ya hacía con las imágenes: la descarga arranca en vez de quedarse en el intento.
-- Call of Duty: Modern Warfare 4 (PS5) ya está en la tienda, con su portada oficial, su sinopsis y su descarga por navegador con enlace de Vikingfile.
+- Arreglado el fallo que dejaba las descargas sin enlace: una espera que se agotaba mientras la captura arrancaba cancelaba la descarga entera. Ahora la página se abre y el escaneo sigue, aunque la consola tarde en arrancar la captura.
+- La captura del enlace dispone ahora de 5 minutos en todas las rutas (antes 3 en una de ellas): la página puede tardar en mostrar su botón de descarga. Y si se agota el tiempo, se avisa de que la página puede seguir con su cuenta atrás.
+- Un segundo intento de descarga ya encuentra la página del juego: un enlace que la tienda ya había visto se daba por viejo, y ningún reintento volvía a empezar.
+- Nuevo "Servicio de descarga" en Ajustes: conecta tu cuenta de Real-Debrid, TorBox o Premiumize y los enlaces bloqueados se preparan en los servidores del servicio. La descarga empieza sin abrir el navegador ni esperar la captura.
+- La tienda ya no se retrasa al moverte por las listas: ordenar por juegos instalados hacía un trabajo enorme por cada comparación sobre los 4.688 títulos.
+- Cuando la interfaz se detiene, el registro guarda ahora cuánto estuvo parada: sirve para decir qué la frena y arreglarlo de una vez.
+- La interfaz ya no se queda detenida detrás del reproductor de vídeo: cada fotograma esperaba su turno en el candado del reproductor, y una decodificación ocupada lo retenía todo. Un fotograma o una lectura de estado que no puede entrar, salta y sigue al siguiente.
 
 ## Archivo
 

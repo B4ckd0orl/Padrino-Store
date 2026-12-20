@@ -129,11 +129,16 @@ private:
   const Options options_;
   bool loop_ = false;
 
-  // Shared with the threads, under mutex_.
-  mutable std::mutex mutex_;
-  std::condition_variable wake_;
+  // Shared with the threads, under mutex_. A timed one: the frame path and the status read never
+  // wait their turn for long (2026-12-20).
+  mutable std::timed_mutex mutex_;
+  std::condition_variable_any wake_;
   std::atomic<bool> quit_{false};
   Status status_;
+  // The last status answered, so a read that cannot get the lock answers from here instead of
+  // holding the interface thread behind a decode.
+  mutable std::mutex status_cache_mutex_;
+  mutable Status status_cache_;
   PacketQueue video_packets_, audio_packets_;
   std::size_t queued_bytes_ = 0;
   std::deque<Frame> frames_;

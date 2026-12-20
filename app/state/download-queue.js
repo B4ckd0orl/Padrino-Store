@@ -13,6 +13,7 @@ import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
 import { turnBegin, turnEnd } from './net-turn.js';
+import { loadResolver, unrestricted } from './link-resolvers.js';
 import { archivePassword } from './archive-password.js';
 import { refreshInstalled } from './installed.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
@@ -2212,6 +2213,16 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         return false;
       }
     }
+    // The link a download service prepares (state/link-resolvers.js) when the player set one up:
+    // never fatal, since the browser capture stays the fallback it always was (2026-12-20).
+    async function preparedLink(source2, session) {
+      try {
+        return await unrestricted(source2, loadResolver(), { http, signal: session.cancel.signal });
+      } catch (failure) {
+        console.log("[link-resolver]", failure.message, "- falling back to the browser capture");
+        return null;
+      }
+    }
     async function captureBrowser(job2, source2, session) {
       const current = () => captures.get(job2.id) === session && jobs.includes(job2) && job2.state === "awaiting-browser";
       let handingOff = false;
@@ -2222,9 +2233,28 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       let metadata = null;
       let anchor = "";
       try {
-        const linkPage = vikingLinkPage(source2);
+        // A download service the player set up (Real-Debrid, TorBox, Premiumize) prepares the link
+        // on its own servers: its direct URL needs no browser and no capture at all (2026-12-20).
+        const prepared = await preparedLink(source2, session);
+        if (!current()) return;
+        if (prepared) {
+          console.log("[browser-capture] the service prepared the file; handing to the queue");
+          handingOff = true;
+          continueJob(job2, prepared.url, { url: prepared.url, expectedBytes: prepared.sizeBytes || void 0, sha256: source2.sha256 || void 0, rejectHtml: true });
+          return;
+        }
+        const sourceURL = source2.browserUrl || source2.url;
+        // A source whose link already is a Vikingfile file page is never a vault: its page needs no
+        // discovering. A vault hides which page it opens, so that one is captured first (2026-12-20).
+        const linkPage = vikingLinkPage(source2) && !vikingFilePage(sourceURL);
+        // The page a vault opened, kept on the job: the next press used to capture that page again
+        // and could not (the first pass stamps a page it saw before as old), so no retry ever
+        // started a download (2026-12-20).
+        const knownPage = linkPage && vikingFilePage(job2.vaultPage) ? job2.vaultPage : "";
         console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl));
-        const deadline = Date.now() + (linkPage ? LINK_CAPTURE_SECONDS : 180) * 1e3;
+        // One window for both routes, as long as the link route's: a page's own countdown can eat
+        // minutes before its Download button appears (2026-12-20).
+        const deadline = Date.now() + LINK_CAPTURE_SECONDS * 1e3;
         // The payload's anchor mode takes the file link that carries the game's title id: a suffix
         // of the file's own name never matches it, because the link in browser memory is percent-
         // encoded (or cut at its first space) while the payload compares the two as they are
@@ -2236,20 +2266,20 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         // ends in the name, not in the title id. An id suffix matched nothing, so the capture never
         // found the link. This is the v1.50 behaviour, lost in v1.57 and restored 2026-12-18.
         const rejected = [];
-        if (linkPage) {
+        if (linkPage && !knownPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
           // public metadata then names the file exactly, as a direct Vikingfile source's does.
           session.task = armCapture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
         } else {
           console.log("[browser-capture] reading public file metadata");
           try {
-            metadata = await onTurn(() => withDeadline(describeVikingCapture(http, source2, session.cancel.signal)));
+            metadata = await onTurn(() => withDeadline(describeVikingCapture(http, knownPage ? { ...source2, url: knownPage, browserUrl: knownPage } : source2, session.cancel.signal)));
           } catch (failure) {
             // The file's own page only names the link exactly; when it cannot be read the download
             // must still reach its page: the browser opens and the player types the link by hand
             // (2026-12-19, "al querer descargar no abre el enlace").
             console.log("[browser-capture] the file's page did not answer:", failure.message);
-            linking?.openURL(webURL(job2.browserUrl).url);
+            linking?.openURL(webURL(knownPage || job2.browserUrl).url);
             throw failure;
           }
           if (!current()) return;
@@ -2264,26 +2294,30 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             pump();
             return;
           }
-          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
+          const seconds = Math.max(5, Math.floor((deadline - Date.now()) / 1e3));
+          session.task = armCapture({ prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds });
         }
         const armed = await armedCapture(session.task);
         if (!current()) return;
         if (!armed) {
-          // No fingerprint pass, no capture: the page opens and the player enters the link by
-          // hand instead of waiting on a scan that would come back empty (2026-12-19).
-          console.log("[browser-capture] the capture gave up; opening the page for a typed link");
-          linking?.openURL(webURL(job2.browserUrl).url);
-          throw new Error("The capture could not start. Enter the final file link.");
+          // The payload has not reported in yet (a cold loader takes its time). The browser opens
+          // and the scan goes on anyway: a link that carries this game's file is accepted however
+          // old, so a slow start costs a slow start. Aborting here instead cost the whole download
+          // (2026-12-20).
+          console.log("[browser-capture] the payload has not reported in; opening the browser anyway");
         }
         job2.captureState = "capturing";
         change();
         console.log("[browser-capture] capture armed; opening browser");
-        if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
-        if (linkPage) {
+        if (!linking?.openURL(webURL(knownPage || job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
+        if (linkPage && !knownPage) {
           const page = await withDeadline(session.task.done, Math.max(5, Math.floor((deadline - Date.now()) / 1e3)) * 1e3,
             "The verification ran out of time. Reopen the page and retry.");
           if (!current()) return;
           console.log("[browser-capture] the vault opened", page.url, "- reading its public file metadata");
+          // Kept on the job: the next press opens this page straight away instead of capturing it
+          // again, which it could not do (a page seen before is stamped old, 2026-12-20).
+          job2.vaultPage = page.url;
           metadata = await onTurn(() => withDeadline(describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal)));
           if (!current()) return;
           requirePart(linkPageMetadata(source2).part, metadata.filename);
@@ -2298,7 +2332,9 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
         let validated = null;
         while (!validated) {
           const result = await withDeadline(session.task.done, Math.max(5, Math.floor((deadline - Date.now()) / 1e3)) * 1e3,
-            "The verification ran out of time. Reopen the page and retry.");
+            metadata
+              ? "The page's download link did not appear before the time ran out. The page may still be counting down: wait for its Download button, then verify again."
+              : "The verification ran out of time. Reopen the page and retry.");
           console.log("[browser-capture] seen", captureSeen(result.url));
           if (!current()) return;
           job2.captureState = "validating";
@@ -2386,6 +2422,16 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       const current = () => captures.get(job2.id) === session && jobs.includes(job2) && job2.state === "awaiting-browser";
       let handingOff = false;
       try {
+        // A download service the player set up (Real-Debrid, TorBox, Premiumize) prepares the link
+        // on its own servers: its direct URL needs no browser and no capture at all (2026-12-20).
+        const prepared = await preparedLink(source2, session);
+        if (!current()) return;
+        if (prepared) {
+          console.log("[browser-capture] the service prepared the file; handing to the queue");
+          handingOff = true;
+          continueJob(job2, prepared.url, { url: prepared.url, expectedBytes: prepared.sizeBytes || void 0, sha256: source2.sha256 || void 0, rejectHtml: true });
+          return;
+        }
         const anchor = captureAnchor(job2.titleId);
         console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl), "- watching any file link carrying", anchor);
         // A LinkVault record's catalog size is the whole vault's, not the file's: compared with the
@@ -2409,15 +2455,16 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
           const resume = armed;
           session.task = armCapture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
           if (!resume) {
-            armed = await armedCapture(session.task);
+            const started = await armedCapture(session.task);
             if (!current()) return;
-            if (!armed) {
-              // No fingerprint pass, no capture: the page opens and the player enters the link by
-              // hand instead of waiting on a scan that would come back empty (2026-12-19).
-              console.log("[browser-capture] the capture gave up; opening the page for a typed link");
-              linking?.openURL(webURL(job2.browserUrl).url);
-              throw new Error("The capture could not start. Enter the final file link.");
+            if (!started) {
+              // The payload has not reported in yet: the page opens and the scan goes on anyway —
+              // a link that carries this game's title id is accepted however old (2026-12-20).
+              console.log("[browser-capture] the payload has not reported in; opening the browser anyway");
             }
+            // The page is open either way, so a rearm resumes from what the scans have seen instead
+            // of stamping the link the page makes as old (2026-12-19).
+            armed = true;
             console.log("[browser-capture] capture armed; opening browser");
             if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           }

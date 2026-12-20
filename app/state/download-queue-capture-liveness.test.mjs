@@ -190,7 +190,42 @@ test('the capture holds the HTTP turn, and the browser opens whatever the reads 
   assert.match(text, /function onTurn\(work\) \{[\s\S]{0,80}?turnBegin\(\)/, 'the turn is taken before the read is fired');
   assert.ok((text.match(/onTurn\(\(\) => withDeadline/g) || []).length >= 5, 'every capture read holds the turn');
   const opens = (text.match(/linking\?\.openURL/g) || []).length;
-  assert.ok(opens >= 5, 'each capture path still reaches openURL');
+  assert.ok(opens >= 4, 'each capture path still reaches openURL');
+});
+
+test('a payload that starts slowly never costs the download', () => {
+  // 2026-12-20: a hard give-up aborted the download when the capture payload was slow to report in
+  // ("it does not grab the URL"). A link that carries this game's file is accepted however old, so
+  // a slow start may cost time, never the download.
+  assert.doesNotMatch(text, /The capture could not start/, 'a slow payload must not fail the flow');
+  assert.match(text, /the payload has not reported in; opening the browser anyway/,
+    'the page opens and the scan goes on');
+});
+
+test('both capture routes share the long window', () => {
+  // 2026-12-20: the direct Vikingfile route ran out at 180 s while a page's own countdown (with its
+  // rate-limit backoff) can eat minutes before its Download button appears.
+  assert.doesNotMatch(text, /timeoutSeconds: 180/, "the direct route keeps the link route's window");
+  assert.match(text, /const deadline = Date\.now\(\) \+ LINK_CAPTURE_SECONDS \* 1e3;/, 'one window for both routes');
+  assert.match(text, /still be counting down/, 'a window that runs out says what the page may be doing');
+});
+
+test('a source that is already a file page is never a vault', () => {
+  // 2026-12-20: capturing the /f/ page a source already names could never fire again on a retry
+  // (a page seen before is stamped old), so no retry ever started the download.
+  assert.match(text, /vikingLinkPage\(source2\) && !vikingFilePage\(sourceURL\)/, 'a /f/ page needs no discovering');
+  assert.match(text, /job2\.vaultPage/, 'the page a vault opened is kept for the next press');
+});
+
+test('a download service is asked before the browser is', () => {
+  // 2026-12-20: the capture is the fallback now, not the only route -- a service the player set up
+  // (Real-Debrid, TorBox, Premiumize) prepares the link on its own servers (state/link-resolvers.js).
+  assert.match(text, /from '\.\/link-resolvers\.js'/, 'the queue knows the services');
+  assert.ok((text.match(/await preparedLink\(source2, session\)/g) || []).length >= 2,
+    'both capture routes try the service first');
+  assert.match(text, /falling back to the browser capture/, 'a refused service never costs the capture');
+  assert.ok((text.match(/continueJob\(job2, prepared\.url[\s\S]{0,200}?sha256: source2\.sha256/g) || []).length >= 2,
+    'a prepared link is handed over with the release\'s own checksum');
 });
 
 test('the capture dialog follows the download across screens', () => {

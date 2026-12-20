@@ -17,6 +17,7 @@ import { cancellation } from './state/download-sources.js';
 import { backgroundHold, backgroundRelease } from './state/net-turn.js';
 import { downloadQueue, storageRoots } from './state/downloads.js';
 import { repair } from './state/repair.js';
+import { watchPerf } from './state/perf-watch.js';
 import { fetchZstdFeed } from './state/zstd-feed.js';
 import { forgeEngine } from './state/forge-live.js';
 import { isHomebrewId } from './state/homebrew.js';
@@ -116,6 +117,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
         arm(delay);
         return () => clearTimeout(timer);
       };
+      watchPerf();
       const update = background((signal) => fetchUpdate(signal), UPDATE_DELAY_MS);
       const zstd = background(async (signal) => {
         await fetchZstdFeed(signal);
