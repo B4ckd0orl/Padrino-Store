@@ -193,7 +193,29 @@ int browser_capture_anchor_url(const char *anchor, const char *url) {
     named++;
   }
   name[named] = 0;
-  if (named && browser_capture_file_token(name) && contains(name, anchor)) return BROWSER_CAPTURE_BOUND;
+  /* The link's name is percent-encoded as the page wrote it, while the app's anchor is the file's
+   * own spelling: decoded once, a name with brackets or spaces ("[Padrino-Store]", "%20") still
+   * carries the anchor. A literal '+' counts as the space a form encoding makes of it only where
+   * the app's own name has one, as the app's check reads it. */
+  char decoded[BROWSER_CAPTURE_NAME_MAX];
+  size_t out = 0;
+  const bool spaced = strchr(anchor, ' ') != NULL;
+  for (size_t i = 0; named && i < named && out + 1 < sizeof decoded; i++) {
+    unsigned char c = (unsigned char)name[i];
+    if (c == '%') {
+      const int high = i + 2 < named ? hex((unsigned char)name[i + 1]) : -1;
+      const int low = i + 2 < named ? hex((unsigned char)name[i + 2]) : -1;
+      if (high >= 0 && low >= 0) {
+        c = (unsigned char)(high * 16 + low);
+        i += 2;
+      }
+    } else if (c == '+' && spaced) c = ' ';
+    decoded[out++] = (char)c;
+  }
+  decoded[out] = 0;
+  if (named && (browser_capture_file_token(name) || browser_capture_file_token(decoded)) &&
+      (contains(name, anchor) || contains(decoded, anchor)))
+    return BROWSER_CAPTURE_BOUND;
   return file_host(host, length) && browser_capture_file_token(url) ? BROWSER_CAPTURE_UNBOUND : 0;
 }
 // An empty filename accepts any safe one: link pages don't tell which file they lead to.

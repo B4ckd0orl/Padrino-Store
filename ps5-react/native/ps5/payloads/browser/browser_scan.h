@@ -18,6 +18,11 @@
  * page adds its own check and a mirror before the host's, so the window is up to 300 s. */
 #define PROBE_READ_DELAY_NS 8000000L
 #define PROBE_SESSION_BUDGET (3ULL * 1024ULL * 1024ULL * 1024ULL)
+/* The baseline pass reads without the delay, so a full-speed burst through the network process
+ * while the page loads is the widest kernel-read window of the whole capture (MW4's panic, seen
+ * 2026-12-20): it is held to this much. A link it runs out of budget before is refused by the
+ * app's validation and passed over on the retry, so nothing it misses is taken as the file. */
+#define PROBE_BASELINE_BUDGET (512ULL * 1024ULL * 1024ULL)
 typedef struct {
     void *context;
     int (*read)(void *, uint64_t, void *, size_t);

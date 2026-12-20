@@ -118,6 +118,7 @@ int main(void) {
   else if (found == 1) {
     const time_t began = now();
     match.baseline = true; target.unpaced = true;
+    reader.remaining = PROBE_BASELINE_BUDGET;
     result = probe_target_scan(&target, &reader, prefix);
     match.baseline = false; target.unpaced = false;
     if (result != PROBE_ABSENT && result != PROBE_BUDGET) {

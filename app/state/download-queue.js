@@ -21,7 +21,7 @@ import { mountedImages, shadowRequest, within2 } from './shadowmount.js';
 import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { formatBytes } from './size.js';
-import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
+import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -2008,12 +2008,25 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
       try {
         const linkPage = vikingLinkPage(source2);
         console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl));
-        const deadline = Date.now() + (linkPage ? LINK_CAPTURE_SECONDS : 180) * 1e3;
+        const deadline = Date.now() + LINK_CAPTURE_SECONDS * 1e3;
         let metadata = null;
         if (linkPage) {
           // A vault hides which Vikingfile page it opens, so the capture first takes that page; its
           // public metadata then names the file exactly, as a direct Vikingfile source's does.
           session.task = browserCapture.capture({ prefix: VIKING_PAGE_PREFIX, suffix: "/", timeoutSeconds: LINK_CAPTURE_SECONDS });
+          await armedCapture(session.task);
+          if (!current()) return;
+          job2.captureState = "capturing";
+          change();
+          console.log("[browser-capture] capture armed; opening browser");
+          if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
+          const page = await session.task.done;
+          if (!current()) return;
+          console.log("[browser-capture] the vault opened", page.url, "- reading its public file metadata");
+          metadata = await describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal);
+          if (!current()) return;
+          requirePart(linkPageMetadata(source2).part, metadata.filename);
+          console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
         } else {
           console.log("[browser-capture] reading public file metadata");
           metadata = await describeVikingCapture(http, source2, session.cancel.signal);
@@ -2029,45 +2042,51 @@ import { VIKING_PAGE_PREFIX, VIKING_PREFIX, describeVikingCapture, linkPageMetad
             pump();
             return;
           }
-          // The file's name carries the game's title id: capture by that id (anchor mode), which
-          // takes the file from whatever server Vikingfile serves it from — the download nodes
-          // (ar., am., zo.) match none of the /d/ prefixes, so a node's link could never be
-          // captured (general for every game, 2026-12-20). The exact name is still checked after
-          // the capture. A name without the id matches by its own spelling.
-          const anchor = captureAnchor(job2.titleId);
-          const named = Boolean(anchor && metadata.filename.toUpperCase().includes(anchor));
-          session.task = browserCapture.capture(named
-            ? { prefix: "https://", suffix: `/${anchor}`, timeoutSeconds: 180 }
-            : { prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: 180 });
         }
-        await armedCapture(session.task);
-        if (!current()) return;
-        job2.captureState = "capturing";
-        change();
-        console.log("[browser-capture] capture armed; opening browser");
-        if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
-        if (linkPage) {
-          const page = await session.task.done;
-          if (!current()) return;
-          console.log("[browser-capture] the vault opened", page.url, "- reading its public file metadata");
-          metadata = await describeVikingCapture(http, { ...source2, url: page.url, browserUrl: page.url }, session.cancel.signal);
-          if (!current()) return;
-          requirePart(linkPageMetadata(source2).part, metadata.filename);
+        // The file's name carries the game's title id: capture by that id (anchor mode), which
+        // takes the file from whatever server Vikingfile serves it from — the download nodes
+        // (ar., am., zo.) match none of the /d/ prefixes, so a node's link could never be
+        // captured (general for every game, 2026-12-20). A name without the id anchors on its own
+        // whole spelling, which the payload decodes from the link's percent-encoding. The exact
+        // name is still checked after the capture.
+        const id = captureAnchor(job2.titleId);
+        const anchor = id && metadata.filename.toUpperCase().includes(id) ? id : metadata.filename;
+        // A link the probe takes and the check refuses (an expired route, another volume, another
+        // host's copy of the same file) does not end the session: the payload scans on past it
+        // until the deadline, up to six refusals, and a restart resumes from the fingerprints the
+        // fresh pass reported — so a link a previous attempt left in memory is never taken twice
+        // (the other hosts' route keeps the same list).
+        const rejected = [];
+        let validated = null;
+        while (!validated) {
           const seconds = Math.floor((deadline - Date.now()) / 1e3);
           if (seconds < 5) throw new Error("The verification ran out of time. Reopen the page and retry.");
-          console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
-          const anchor = captureAnchor(job2.titleId);
-          const named = Boolean(anchor && metadata.filename.toUpperCase().includes(anchor));
-          session.task = browserCapture.capture(named
-            ? { prefix: "https://", suffix: `/${anchor}`, timeoutSeconds: seconds, resume: true }
-            : { prefix: VIKING_PREFIX, suffix: `/${metadata.filename}`, timeoutSeconds: seconds, resume: true });
+          // The vault's page session already fingerprinted what memory held before it opened, so
+          // its file capture resumes from that; a direct source's first pass runs fresh, before
+          // the page opens, and only a refusal restarts it with the same fingerprints.
+          const resume = linkPage || rejected.length > 0;
+          session.task = browserCapture.capture({ prefix: "https://", suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
+          if (!resume) {
+            await armedCapture(session.task);
+            if (!current()) return;
+            console.log("[browser-capture] capture armed; opening browser");
+            if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
+          }
+          job2.captureState = "capturing";
+          change();
+          const result = await session.task.done;
+          if (!current()) return;
+          job2.captureState = "validating";
+          change();
+          console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
+          try {
+            validated = await validateVikingCapture(http, result.url, metadata, session.cancel.signal);
+          } catch (error2) {
+            if (!current() || rejected.length >= 6) throw error2;
+            console.log("[browser-capture] refused", linkForLog(result.url), "and scanning on:", error2.message);
+            rejected.push(result.url);
+          }
         }
-        const result = await session.task.done;
-        if (!current()) return;
-        job2.captureState = "validating";
-        change();
-        console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
-        const validated = await validateVikingCapture(http, result.url, metadata, session.cancel.signal);
         if (!current()) return;
         if (metadata.filename) job2.fileName = metadata.filename;
         source2.sizeBytes = validated.expectedBytes;
