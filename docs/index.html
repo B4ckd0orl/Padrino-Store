@@ -124,8 +124,10 @@
     </div>
     <div class="card">
       <h3>Live game sources</h3>
-      <p>Reads PSPKG, DLPSGame and SuperPSX PS5 pages. Click a mirror, the download starts right
-        away — no browser check, no captcha page. Jobs stay in the app's Downloads screen.</p>
+      <p>Reads PSPKG, DLPSGame and SuperPSX PS5 pages and queues the file when you press a mirror —
+        no browser window inside the app. Some hosts put a Cloudflare check or return 403; the app
+        then tries the next mirror and tells you when none works. Jobs stay in the Downloads
+        screen.</p>
     </div>
     <div class="card">
       <h3>PS4-style sounds</h3>
@@ -162,13 +164,14 @@
   </ol>
 
   <div class="note">
-    <strong>Status:</strong> build10 has <strong>not</strong> been verified on a console yet. Build8
+    <strong>Status:</strong> build11 has <strong>not</strong> been verified on a console yet. Build8
     of the store worked on the owner's PS5 (FW 14.23). Build9 did not start: its eboot moved past
     the <code>0x08000000</code> VA limit, and the installed copy had lost its <code>pic0.dds</code> /
-    <code>pic1.dds</code>. Build10 fixes both (smaller RGB565 art, valid DDS files, 63.8 MB eboot)
-    and passes <code>verify.py</code>. The console later went to Safe Mode after remote
-    helper/home-screen restart commands, not from the app. Test on a spare console first and never
-    use a "restart home screen" command on 14.23.
+    <code>pic1.dds</code>. The rebuild fixes both (smaller RGB565 art, valid DDS files, 65.5 MB
+    eboot, 1.35 MB below the limit), passes <code>verify.py</code> and restores the app shell that an
+    earlier draft had lost. The console later went to Safe Mode after remote helper/home-screen
+    restart commands, not from the app. Test on a spare console first and never use a "restart home
+    screen" command on 14.23.
   </div>
 
   <h2>Built on the <span>shoulders</span> of</h2>

@@ -22,6 +22,7 @@ import { View } from '@ps5-react/core';
     game: [HINT.select, HINT.back, HINT.favorite, HINT.sections],
     homebrew: [HINT.select, HINT.back, HINT.favorite, HINT.sections],
     web: [HINT.select, HINT.back, HINT.sections],
+    cheats: [HINT.select, HINT.back, HINT.sections],
     search: [HINT.select, HINT.favorite, HINT.clear, HINT.back, HINT.sections],
     settings: [HINT.select, HINT.back]
   };

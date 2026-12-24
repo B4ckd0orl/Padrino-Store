@@ -55,9 +55,16 @@ branding, the UI, the online sources, the sounds and adds Mods & Cheats.
   - `https://pspkg.com/ps5/`
   - `https://dlpsgame.com/category/ps5/`
   - `https://www.superpsx.com/category/ps5/`
-- **One click, no verification**: pressing Download on a mirror resolves the page on the console and
-  puts the job straight into the download queue. No browser window, no captcha page, no capture
-  dialog. Mirrors and direct links are tried in order.
+- **One click, no verification step in the app**: pressing Download on a mirror puts the job
+  straight into the download queue. The queue resolves the page on the console itself, tries the
+  row's other mirrors in order, and never opens the console browser for a web job.
+- **What to expect from the sites (checked 2026-12-24)**: the lists and game pages of all three
+  sites load fine, but the file hosts are often gated. PSPKG download pages answered with a
+  Cloudflare Turnstile check, DLPSGame's `downloadgameps3.net` links returned HTTP 403, and in the
+  sampled SuperPSX rows the MoCha / 1fichier pages gave no direct link, Viki returned 403 and the
+  FileKeeper mirror returned 404. In those cases the job ends as **failed** with a short message
+  (`downloads.webVerify`); it never opens a browser. A mirror that works without a browser
+  downloads normally.
 - Web downloads show in the app's **Downloads** screen like catalog downloads; `.pkg` / `.fpkg`
   packages are handed to the console's Downloads/installer as before.
 
@@ -137,7 +144,7 @@ new build from this repo:
 
 ## Status & known issues
 
-Be honest with testers: **build10** (the build of this source) has **not** been verified on a console.
+Be honest with testers: **build11** (the build of this source) has **not** been verified on a console.
 
 - **build8** (an earlier build of this fork) worked on the owner's PS5 (firmware 14.23): it opened,
   downloaded and ran for hours.
@@ -150,15 +157,19 @@ Be honest with testers: **build10** (the build of this source) has **not** been 
   followed remote **helper-stop / payload-restore / home-screen-restart** commands sent by the
   assistant, not anything in the store app. On 14.23, killing the home screen (`SceShellUI`) leaves
   the console without a home screen. Never use `home/restart` there.
-- **build10** fixes those two defects:
+- **build10** fixed the size and DDS defects, but its bundle had a broken `app/index.jsx`: the
+  `App` shell was missing, so the loading screen would have handed over to an undefined `App`.
+  **build11** restores the shell from upstream (with the Web and Mods & Cheats screens wired in)
+  and carries these fixes:
   - `galaxy-bg.png` and `loading-bg.png` are resized to 1600x900, and the five large images
     (`galaxy-bg`, `loading-bg`, `ascii-dial`, `hero`, `cdn-card`) are baked as RGB565 instead of
     ARGB8888 (`app/assets.config.js`). `logo.png` keeps its alpha channel.
   - `sce_sys/pic0.dds` and `sce_sys/pic1.dds` now carry a valid DDS header (same fields as a
     stock PS5 store DDS) and are included in the build again.
   - Background music is removed from the bundle, so no `assets/bgm` folder ships.
-  - Result: `eboot.bin` is 63.8 MB (build9: 77.7 MB, build8: 63.1 MB); the last LOAD segment ends
-    at `0x7d0f48`, below `0x08000000` with about 3 MB of margin. `tools/verify.py` passes.
+  - Result: `eboot.bin` is 65.5 MB (build9: 77.7 MB, build8: 63.1 MB); the bundle contains `App`,
+    `BrowseLayer`, `CheatsScreen` and the loading-screen gate. The last LOAD segment ends at
+    `0x7ea71f8`, below `0x08000000` with about 1.35 MB of margin. `tools/verify.py` passes.
   - **On-console launch is still untested.** Install it on a spare console first and check
     `/data/ps5-react/PPSA99059/app.log` for a new session. If a folder install still hangs, make
     sure `sce_sys/pic0.dds` and `sce_sys/pic1.dds` exist under `/data/homebrew/PPSA99059/sce_sys/`.

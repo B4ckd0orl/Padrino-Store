@@ -28,10 +28,11 @@ import { Sidebar, SIDEBAR_W } from './ui/Sidebar.jsx';
 import { SettingsScreen } from './ui/SettingsScreen.jsx';
   import { Legend } from './ui/Legend.jsx';
   import { Ambient } from './ui/Ambient.jsx';
-  import { UpdateDialog } from './ui/UpdateDialog.jsx';
-  import { CaptureLayer } from './downloads/CaptureLayer.jsx';
   import { LaunchScreen } from './ui/LaunchScreen.jsx';
   import galaxyBg from './assets/galaxy-bg.png';
+  import { colors } from './ui/colors.js';
+  import { UpdateDialog } from './ui/UpdateDialog.jsx';
+  import { CaptureLayer } from './downloads/CaptureLayer.jsx';
   import { useInterfaceHaptics } from './ui/haptics.js';
   import { useInterfaceSounds } from './ui/sounds.js';
   import { useShowLibrary } from './ui/useSections.js';
@@ -84,7 +85,110 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   var UPDATE_DELAY_MS = 2e4;
   // A background fetch fired again after a resolution cancelled it (state/net-turn.js).
   var TURN_RETRY_MS = 3e3;
-  // The startup notice's marker: the version that saw it, in its own file under /data.
+  function App() {
+    useInterfaceSounds();
+    useInterfaceHaptics();
+    const { bumpFeed } = useStoreActions();
+    (0, useEffect)(() => {
+      console.log(`[startup] first screen after ${Date.now() - STARTED} ms`);
+      // The cover warm starts after the store has settled, so its background connections are not
+      // competing with the first screens the player opens (state/catalog.js warmCovers).
+      const id = setTimeout(warmCovers, WARM_DELAY_MS);
+      // The catalog's update for the next launch, read once the app has settled: no list changes
+      // under the player. The ZSTD feed comes after it, so the two requests never overlap (native
+      // network_api.cpp refuses a burst). Both take their turn (state/net-turn.js): fired late
+      // while a link resolution runs, and cancelled to be fired again if one starts mid-request,
+      // so a download the player begins never queues behind them.
+      const background = (run, delay) => {
+        let timer = 0;
+        const arm = (ms) => {
+          timer = setTimeout(fire, ms);
+        };
+        const fire = async () => {
+          const { signal, cancel } = cancellation();
+          if (!backgroundHold(cancel)) return arm(TURN_RETRY_MS);
+          try {
+            await run(signal);
+          } catch {
+            // The fetch logs its own failure; only an abort fires it again.
+          } finally {
+            backgroundRelease(cancel);
+          }
+          if (signal.aborted) arm(TURN_RETRY_MS);
+        };
+        arm(delay);
+        return () => clearTimeout(timer);
+      };
+      const update = background((signal) => fetchUpdate(signal), UPDATE_DELAY_MS);
+      const zstd = background(async (signal) => {
+        await fetchZstdFeed(signal);
+        // The feed kept for the next launch joins this session's lists too: whatever it changed
+        // (state/catalog.js mergeZstdNow) is announced with the store's feed tick, and every list
+        // that reads the store's state draws the rows, chips and games it gained. Nothing new in
+        // the feed means nothing is redrawn.
+        if (!signal.aborted && mergeZstdNow()) bumpFeed();
+      }, UPDATE_DELAY_MS + 5e3);
+      // The store's own tidy-up (frente 5.1): partial files of downloads that are gone, and state the
+      // reader had to move aside (state/repair.js). It only touches what no job in the queue owns, so
+      // a download in progress keeps its files however old they are.
+      const sweep = background(async () => {
+        const roots = storageRoots();
+        const dirs = roots.flatMap((root) =>
+          ["downloads/files", "downloads/packages", "downloads/extracted"].map((sub) => `${root}/${sub}`));
+        // Where a split download stages its parts before they are assembled (state/repair.js). They
+        // are not in the folders above, so a sweep that knew only those left every dead set behind.
+        const sets = roots.map((root) => `${root}/downloads/sets`);
+        let owned = [];
+        let jobs = [];
+        try {
+          // The queue's own list, not a snapshot: a copy would swallow the jobs the repair takes out
+          // of it, which is why this used to pass `jobs: []` and clean half of nothing.
+          jobs = downloadQueue().jobs();
+          owned = jobs.flatMap((job) =>
+            [job.artifact?.destination, job.downloadDestination].filter(Boolean));
+        } catch {}
+        const done = await repair({ fs: FileSystem, dirs, sets, owned, jobs, stateDir: `${roots[0]}/padrino-store` });
+        if (done.any) console.log(`[startup] swept ${done.removed.length} leftover file(s), ${done.freedBytes} bytes`);
+      }, SWEEP_DELAY_MS);
+      return () => {
+        clearTimeout(id);
+        update();
+        zstd();
+        sweep();
+      };
+    }, []);
+    // poll gives back the original when the engine is done with it, keeps forge.json honest and
+    // lets the console sleep again. The screen subscribes for its progress; this subscription is
+    // what keeps that one loop running for as long as the store is open.
+    (0, useEffect)(() => forgeEngine().subscribe(() => {}), []);
+    const { stack, top } = useNavState();
+    const onBrowse = top.name === "browse";
+    const onHomebrew = top.name === "homebrew";
+    const keepHomebrew = stack.some((screen2) => screen2.name === "homebrew");
+    const key = top.name === "game" ? `game:${top.id}` : top.name;
+    const immersive = useIsImmersive();
+    const { rtl } = useLocale();
+    const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
+    return (
+      // Arabic and Urdu mirror every row and right-align every paragraph from here.
+      /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: colors.canvas }, { direction: rtl ? "rtl" : "ltr" }], children: [
+        /* @__PURE__ */ (0, jsxs)(Sidebar, { children: [
+          /* @__PURE__ */ (0, jsx)(BrowseLayer, { shown: onBrowse }),
+          keepHomebrew ? /* @__PURE__ */ (0, jsx)(HomebrewLayer, { shown: onHomebrew }) : null,
+          onBrowse || onHomebrew ? null : (
+            // No background of its own: the root's canvas shows through, so a screen change does not
+            // fill the whole screen twice. `screen` lets the sidebar's Into return to where it was left.
+            /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
+          ),
+          immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: side }),
+          /* @__PURE__ */ (0, jsx)(UpdateDialog, {}),
+          // The capture dialog is the app's, not the game page's: it follows the download across
+          // screens (downloads/CaptureLayer.jsx, 2026-12-18).
+          /* @__PURE__ */ (0, jsx)(CaptureLayer, {})
+        ] })
+      ] })
+    );
+  }
   // The loading screen stands before the store itself: it runs once per launch and mounts the app
   // when its bar is full (ui/LaunchScreen.jsx).
   function Gate() {
@@ -94,7 +198,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   // The console shows sce_sys/pic1 while the app starts; this is the first frame: the blue galaxy
   // behind every screen, the idle ambience above the Gate, and then the loading screen.
   function Boot() {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: "#070b22" }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: colors.canvas }, children: [
       /* @__PURE__ */ (0, jsx)(Image, { source: galaxyBg, resizeMode: "cover", style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } }),
       /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "#070b2273" } }),
       // The idle ambience lives above the Gate (ui/Ambient.jsx): it starts after a few seconds without
