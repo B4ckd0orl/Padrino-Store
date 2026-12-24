@@ -80,8 +80,8 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
         ...focusEnd(rtl, focusKey),
         ...focusStart(rtl, focusKey),
         style: (state) => [
-          { height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 20, borderRadius: 12, backgroundColor: "#1c1a17", padding: 12 },
-          state.focused ? { backgroundColor: "#302c27" } : null
+          { height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 20, borderRadius: 12, backgroundColor: "#0e1637", padding: 12 },
+          state.focused ? { backgroundColor: "#22306a" } : null
         ],
         children: [
           (0, jsx)(Cover, { game, style: { width: px(THUMB_WIDTH), height: px(THUMB_HEIGHT), borderRadius: px(8) } }),
@@ -89,7 +89,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
             // A child of the focusable row, so useIsFocused reads this row's focus and not the
             // page's: the title brightens while the row sits under the cursor.
             (0, jsx)(ListRowTitle, { game }),
-            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
+            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#9fb2e2", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
           ] }),
           // The console already holds it (state/installed.js, as the cards' badge): at the row's far
           // edge, so rows with and without it keep their text aligned.
@@ -101,7 +101,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
   function ListRowTitle({ game }) {
     const { rtl } = useLocale();
     const focused = (0, useIsFocused)();
-    return (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1eae6", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: latin(rtl, game.title) });
+    return (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#eef3ffe6", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#eef3ff" } : null], children: latin(rtl, game.title) });
   }
   var Grid = (0, memo)(function Grid2({ games: games2, enter: enter3, list }) {
     const { openGame } = useNavActions();
@@ -158,8 +158,8 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ead9", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: t2("filters.title") }),
-      count > 0 && /* @__PURE__ */ (0, jsx)(View, { style: { height: 30, minWidth: 30, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#e09f3e", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#1a1408", lineHeight: 24 }, children: String(count) }) }),
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#eef3ffd9", lineHeight: 30 }, focused ? { color: "#eef3ff" } : null], children: t2("filters.title") }),
+      count > 0 && /* @__PURE__ */ (0, jsx)(View, { style: { height: 30, minWidth: 30, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#ffc43d", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#1a1408", lineHeight: 24 }, children: String(count) }) }),
       /* @__PURE__ */ (0, jsx)(ButtonGlyph, { button: "triangle", size: 18 })
     ] });
   }
@@ -187,14 +187,14 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a1408" : "#f5f1ead9", lineHeight: 30 }, focused && !current ? { color: "#f5f1ea" } : null], children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a140899" : "#a39c92", lineHeight: 30 }, children: String(count) })
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a1408" : "#eef3ffd9", lineHeight: 30 }, focused && !current ? { color: "#eef3ff" } : null], children: label }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a140899" : "#9fb2e2", lineHeight: 30 }, children: String(count) })
     ] });
   }
   function KindChip({ id, label, count, current, onPress }) {
     return /* @__PURE__ */ (0, jsx)(View, { focusKey: `favorites-kind:${id}`, onPress, style: (state) => [
-      { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, paddingHorizontal: 24, backgroundColor: current ? "#e09f3e" : "#1c1a17" },
-      state.focused && !current ? { backgroundColor: "#302c27" } : null
+      { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, paddingHorizontal: 24, backgroundColor: current ? "#ffc43d" : "#0e1637" },
+      state.focused && !current ? { backgroundColor: "#22306a" } : null
     ], children: /* @__PURE__ */ (0, jsx)(KindLabel, { label, count, current }) });
   }
   function Catalog({ onOpenFilters }) {
@@ -241,17 +241,17 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     };
     return /* @__PURE__ */ (0, jsx)(FocusScope, { restoreFocus: false, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
-        /* @__PURE__ */ (0, jsx)(View, { style: { width: 4, height: 26, borderRadius: 14999, backgroundColor: "#e09f3e" } }),
-        /* @__PURE__ */ (0, jsxs)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f5f1ea", lineHeight: 42, letterSpacing: -0.75 }, children: [
+        /* @__PURE__ */ (0, jsx)(View, { style: { width: 4, height: 26, borderRadius: 14999, backgroundColor: "#ffc43d" } }),
+        /* @__PURE__ */ (0, jsxs)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#eef3ff", lineHeight: 42, letterSpacing: -0.75 }, children: [
           fitBytes(title, SPAN_MAX),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#6e675e" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#5f72a8" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { zIndex: 10, marginTop: 24, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(View, { focusKey: "catalog:filters", onPress: onOpenFilters, style: (_state) => [
-          { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, backgroundColor: "#1c1a17" },
+          { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, backgroundColor: "#0e1637" },
           rtl ? { paddingRight: 24, paddingLeft: 18 } : { paddingLeft: 24, paddingRight: 18 },
-          _state.focused ? { backgroundColor: "#302c27" } : null
+          _state.focused ? { backgroundColor: "#22306a" } : null
         ], children: /* @__PURE__ */ (0, jsx)(FiltersLabel, { count: filtersCount }) }),
         /* @__PURE__ */ (0, jsx)(SortSelect, {}),
         /* @__PURE__ */ (0, jsx)(ActiveFilters, {})

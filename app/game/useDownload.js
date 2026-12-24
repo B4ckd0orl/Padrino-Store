@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fractionOf } from '../downloads/useQueue.js';
 import { BUSY } from '../state/download-queue.js';
 import { downloadQueue } from '../state/downloads.js';
+import { filesForTitle, installCheats, modsWithGame, titleIdOf } from '../state/cheats.js';
 import { sameRelease } from '../state/release-sets.js';
 
   function useDownload(game, release, root2) {
@@ -34,6 +35,18 @@ import { sameRelease } from '../state/release-sets.js';
       } catch {
       }
     }, [job2?.id]);
+    // "Download mods & cheats along with the game" (state/cheats.js): when that setting is on and
+    // the game's title id has cheat files, copy them to the console's etaHEN cheat folder in the
+    // background. A cheat failure never holds back or fails the game download that started it.
+    const startMods = () => {
+      try {
+        if (!modsWithGame()) return;
+        const titleId = titleIdOf(game);
+        if (!titleId || !filesForTitle(titleId).length) return;
+        void installCheats(titleId).catch(() => {});
+      } catch {
+      }
+    };
     // `streamMode` for a new download: "console" or "here" (pkg-mode.js), none to try the console first.
     const advance = (streamMode) => {
       try {
@@ -43,6 +56,7 @@ import { sameRelease } from '../state/release-sets.js';
           if (release) {
             started.current = true;
             queue.enqueue(game, release, root2, { streamMode });
+            startMods();
           }
         } else if (BUSY.includes(job2.state) && job2.state !== "pausing" && job2.state !== "installing") queue.pause(job2.id);
         else if (job2.state === "installer-required") queue.install(job2.id);
@@ -87,13 +101,16 @@ import { sameRelease } from '../state/release-sets.js';
       setError("");
       let refusal = "";
       const queue = downloadQueue();
+      let queued = 0;
       for (const item of list) {
         try {
           queue.enqueue(game, item, root2, { streamMode });
+          queued += 1;
         } catch (failure) {
           if (!refusal) refusal = failure.message;
         }
       }
+      if (queued > 0) startMods();
       if (refusal) setError(refusal);
     };
     return {

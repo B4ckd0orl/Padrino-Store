@@ -7,8 +7,8 @@
   async function locateInstall({ http, fs, roots, title }) {
     const found = await registeredInstall({ http, title });
     const install = found ? fromShadowMount(found) : inHomebrew({ fs, roots, title });
-    if (install.installDir && !fs.exists(`${install.installDir}/eboot.bin`)) throw new Error(`Padrino Store's install folder ${install.installDir} has no eboot.bin`);
-    if (install.image && !fs.exists(install.image)) throw new Error(`Padrino Store's image ${install.image} is missing`);
+    if (install.installDir && !fs.exists(`${install.installDir}/eboot.bin`)) throw new Error(`EL NIÑO's install folder ${install.installDir} has no eboot.bin`);
+    if (install.image && !fs.exists(install.image)) throw new Error(`EL NIÑO's image ${install.image} is missing`);
     const path = install.installDir ?? install.image;
     const root2 = STORAGE_ROOT.exec(path)?.[1] ?? path.replace(/\/[^/]+\/[^/]+$/, "");
     return { ...install, workDir: `${root2}/padrino-update` };
@@ -31,7 +31,7 @@
   function fromShadowMount({ path, type }) {
     if (type === "folder") return { installDir: path };
     if (type === "image" && path.endsWith(".exfat")) return { image: path };
-    throw new Error(`ShadowMount runs Padrino Store from ${path}, an install of type ${type}`);
+    throw new Error(`ShadowMount runs EL NIÑO from ${path}, an install of type ${type}`);
   }
   // PadrinoStore.exfat as released, or PadrinoStore-PPSA99059….exfat from before the rename.
   var imagesIn = ({ fs, dir: dir2, title }) => fs.exists(dir2) ? fs.readDir(dir2).filter((entry2) => !entry2.isDirectory && new RegExp(`^PadrinoStore(?:-${title})?\\b.*\\.exfat$`, "i").test(entry2.name)).map((entry2) => ({ image: `${dir2}/${entry2.name}` })) : [];
@@ -40,7 +40,7 @@
       ...fs.exists(`${root2}/homebrew/${title}/eboot.bin`) ? [{ installDir: `${root2}/homebrew/${title}` }] : [],
       ...imagesIn({ fs, dir: `${root2}/homebrew`, title })
     ]);
-    if (found.length !== 1) throw new Error(found.length ? `Padrino Store is installed twice: ${found.map((item) => item.installDir ?? item.image).join(" and ")}` : "Padrino Store's install was not found");
+    if (found.length !== 1) throw new Error(found.length ? `EL NIÑO is installed twice: ${found.map((item) => item.installDir ?? item.image).join(" and ")}` : "EL NIÑO's install was not found");
     return found[0];
   }
 

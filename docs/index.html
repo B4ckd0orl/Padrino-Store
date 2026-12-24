@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EL NIÑO STORE — PS5 Homebrew Store</title>
+<meta name="description" content="EL NIÑO STORE — a blue-galaxy PS5 homebrew game store: live download sources, PS4-style sounds, Mods &amp; Cheats.">
+<style>
+  :root {
+    --navy: #070b22;
+    --navy-2: #0c153a;
+    --card: #0c1433;
+    --line: #1d2b5e;
+    --fg: #eef3ff;
+    --muted: #b6c4ea;
+    --gold: #ffc43d;
+    --ice: #7fd7ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 700px at 15% -10%, #1a2a6b 0%, transparent 60%),
+                radial-gradient(900px 600px at 100% 0%, #2a1e5c 0%, transparent 55%),
+                radial-gradient(700px 500px at 70% 100%, #0d2b52 0%, transparent 60%),
+                var(--navy);
+    color: var(--fg);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  a { color: var(--ice); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 22px; }
+  header.hero {
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+  }
+  header.hero img.banner {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.38; filter: saturate(1.05);
+  }
+  header.hero .inner {
+    position: relative; padding: 72px 22px 64px;
+    max-width: 980px; margin: 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img { width: 92px; height: 92px; border-radius: 50%; border: 2px solid rgba(255,196,61,.65); background: #0a1130; }
+  .brand h1 {
+    margin: 0; font-size: 44px; letter-spacing: 1px; line-height: 1.05;
+    color: #fff; text-shadow: 0 2px 18px rgba(127,215,255,.35);
+  }
+  .brand p { margin: 4px 0 0; color: var(--gold); font-weight: 600; letter-spacing: .5px; }
+  .tag { margin: 26px 0 0; max-width: 700px; font-size: 19px; color: var(--muted); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 12px;
+    font-weight: 700; letter-spacing: .3px; border: 1px solid transparent;
+  }
+  .btn.primary { background: var(--gold); color: #14130a; }
+  .btn.ghost { border-color: var(--ice); color: var(--ice); background: rgba(127,215,255,.06); }
+  main { padding: 46px 0 30px; }
+  h2 { font-size: 24px; margin: 0 0 16px; color: #fff; }
+  h2 span { color: var(--gold); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 42px; }
+  .card {
+    background: linear-gradient(180deg, rgba(16,26,66,.92), rgba(10,17,48,.92));
+    border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 18px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 17px; color: var(--ice); }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .steps { counter-reset: step; margin: 0 0 42px; padding: 0; list-style: none; }
+  .steps li { position: relative; padding: 0 0 14px 42px; color: var(--muted); }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(255,196,61,.14); border: 1px solid rgba(255,196,61,.55); color: var(--gold);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;
+  }
+  .steps strong { color: var(--fg); }
+  .note {
+    background: rgba(127,215,255,.07); border: 1px solid rgba(127,215,255,.35);
+    border-radius: 14px; padding: 16px 18px; color: var(--muted); margin-bottom: 42px; font-size: 15px;
+  }
+  .note strong { color: var(--ice); }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: #8fa2d6; font-size: 13.5px; }
+  footer p { margin: 6px 0; }
+  code { background: rgba(127,215,255,.1); padding: 1px 6px; border-radius: 6px; color: var(--ice); }
+  @media (max-width: 560px) {
+    .brand h1 { font-size: 32px; }
+    .brand img { width: 68px; height: 68px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img class="banner" src="hero.png" alt="">
+  <div class="inner">
+    <div class="brand">
+      <img src="logo.png" alt="EL NIÑO logo">
+      <div>
+        <h1>EL NIÑO STORE</h1>
+        <p>PS5 Homebrew Store · Title ID PPSA99059</p>
+      </div>
+    </div>
+    <p class="tag">A blue-galaxy game store for a jailbroken PS5. Live download sources,
+      one-click downloads, PS4-style sounds, and a Mods &amp; Cheats section.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/crazycoco1002-star/EL-NINO-STORE">Open the GitHub repo</a>
+      <a class="btn ghost" href="https://github.com/crazycoco1002-star/EL-NINO-STORE#readme">Read the README</a>
+      <a class="btn ghost" href="https://github.com/crazycoco1002-star/EL-NINO-STORE/releases">Releases</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2>What's <span>inside</span></h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Blue-galaxy look</h3>
+      <p>Dark navy canvas, gold and ice-blue accents, round EL NIÑO logo top-left, winter-photo
+        loading screen, and matching PS5 home-screen icon, name and backgrounds.</p>
+    </div>
+    <div class="card">
+      <h3>Live game sources</h3>
+      <p>Reads PSPKG, DLPSGame and SuperPSX PS5 pages. Click a mirror, the download starts right
+        away — no browser check, no captcha page. Jobs stay in the app's Downloads screen.</p>
+    </div>
+    <div class="card">
+      <h3>PS4-style sounds</h3>
+      <p>Soft move tick, click, back and page sounds, plus a quiet home-screen idle tone.
+        Background music is gone.</p>
+    </div>
+    <div class="card">
+      <h3>Mods &amp; Cheats</h3>
+      <p>Reads every game in the catalog and every game installed on the console, finds matching
+        cheat files by title ID and version, and installs them to the etaHEN cheat folder — alone
+        or together with the game.</p>
+    </div>
+    <div class="card">
+      <h3>Downloads that stay put</h3>
+      <p>Catalog games, pasted links and web mirrors share one queue. Progress, speed and history
+        live in the Downloads screen; packages go to the PS5 Downloads section.</p>
+    </div>
+    <div class="card">
+      <h3>28 languages</h3>
+      <p>Settings, FTP server (port 2121), backup and restore, and the full upstream catalog of
+        2,400+ titles. Built on ps5-react.</p>
+    </div>
+  </div>
+
+  <h2>Install in <span>short</span></h2>
+  <ol class="steps">
+    <li><strong>Jailbreak your PS5</strong> (firmware 14.23 is the tested console) and run ShadowMount+.</li>
+    <li><strong>Download <code>PadrinoStore.exfat</code></strong> from the repo Releases and copy it to an
+      exFAT USB stick at <code>homebrew/PadrinoStore.exfat</code>.</li>
+    <li><strong>Plug the stick in.</strong> ShadowMount+ installs the app. Open <strong>EL NIÑO STORE</strong>
+      from the home screen.</li>
+    <li><strong>Or install by folder:</strong> unzip <code>update-app.zip</code> to
+      <code>/data/homebrew/PPSA99059</code> through FTP or PS5Upload.</li>
+  </ol>
+
+  <div class="note">
+    <strong>Status:</strong> build10 has <strong>not</strong> been verified on a console yet. Build8
+    of the store worked on the owner's PS5 (FW 14.23). Build9 did not start: its eboot moved past
+    the <code>0x08000000</code> VA limit, and the installed copy had lost its <code>pic0.dds</code> /
+    <code>pic1.dds</code>. Build10 fixes both (smaller RGB565 art, valid DDS files, 63.8 MB eboot)
+    and passes <code>verify.py</code>. The console later went to Safe Mode after remote
+    helper/home-screen restart commands, not from the app. Test on a spare console first and never
+    use a "restart home screen" command on 14.23.
+  </div>
+
+  <h2>Built on the <span>shoulders</span> of</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Padrino Store</h3>
+      <p>Upstream app by <a href="https://github.com/B4ckd0orl/Padrino-Store">B4ckd0orl</a>: catalog,
+        downloads, updater and 28 locales. Upstream self-update is disabled in this fork.</p>
+    </div>
+    <div class="card">
+      <h3>ps5-react</h3>
+      <p>Framework by <a href="https://github.com/half144/ps5-react">half144 and contributors</a>:
+        native PS5 host, embedded React runtime and build tools. GPL-3.0-or-later.</p>
+    </div>
+    <div class="card">
+      <h3>Cheat data</h3>
+      <p><a href="https://github.com/RDX-Sci01/HEN-PPSA-Cheats">RDX-Sci01/HEN-PPSA-Cheats</a> and
+        <a href="https://github.com/etaHEN/PS5_Cheats">etaHEN/PS5_Cheats</a>, with credit to the
+        GoldHEN cheat database and its authors.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>EL NIÑO STORE</strong> is a non-profit homebrew project for jailbroken consoles.
+      It hosts no game files and only links to sources already public on the internet.</p>
+    <p>PlayStation and PS5 are trademarks of Sony Interactive Entertainment. This project is not
+      affiliated with or endorsed by Sony.</p>
+  </div>
+</footer>
+
+</body>
+</html>

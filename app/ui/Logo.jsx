@@ -1,22 +1,21 @@
-// The store brand is sce_sys/icon0.png (the sticker), baked into the bundle like cdn-card.
+// The store brand: the round EL NIÑO badge (assets/logo.png, cut from the sticker art) beside the name.
 
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
-import brandIcon from '../sce_sys/icon0.png';
+import brandIcon from '../assets/logo.png';
 import { Text, View, Image } from '@ps5-react/core';
 import { colors } from './colors.js';
 import { px } from './scale.js';
 
-  var ICON = { width: px(30), height: px(30) };
-  // `compact` is the sticker on its own, at `size` px where it sits beside something else.
+  // `compact` is the round badge on its own, at `size` px where it sits beside something else.
   function Logo({ color = colors.fg, compact = false, size = 30 }) {
     if (compact) {
       const mark = { width: px(size), height: px(size) };
       return /* @__PURE__ */ (0, jsx)(Image, { source: brandIcon, resizeMode: "contain", style: mark });
     }
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
-      /* @__PURE__ */ (0, jsx)(Image, { source: brandIcon, resizeMode: "contain", style: ICON }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: [{ fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, letterSpacing: -0.85 }, { color }], children: "padrino" })
+      /* @__PURE__ */ (0, jsx)(Image, { source: brandIcon, resizeMode: "contain", style: { width: px(42), height: px(42) } }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: [{ fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, letterSpacing: -0.85 }, { color }], children: "EL NIÑO" })
     ] });
   }
 

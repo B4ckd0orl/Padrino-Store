@@ -7,7 +7,7 @@ import { loadList, saveList } from '../state/saved.js';
 import { Controller, Image } from '@ps5-react/core';
 
   var NEUTRAL = "#ffffff";
-  var OFF = "#000000";
+  var OFF = "#040820";
   var colors2 = /* @__PURE__ */ new Map();
   var owner = null;
   var lastLight = null;

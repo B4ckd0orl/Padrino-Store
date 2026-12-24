@@ -49,7 +49,7 @@ function buildBackup(data, now) {
   return {
     kind: BACKUP_KIND,
     version: BACKUP_VERSION,
-    app: 'Padrino Store',
+    app: 'EL NIÑO',
     titleId: 'PPSA99059',
     exportedAt: isoNow(now),
     data: {
@@ -112,7 +112,7 @@ function parseBackup(text) {
     throw new Error(`not valid JSON (${error.message})`);
   }
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not a backup object');
-  if (raw.kind !== BACKUP_KIND) throw new Error('not a Padrino Store backup');
+  if (raw.kind !== BACKUP_KIND) throw new Error('not an EL NIÑO backup');
   if (typeof raw.version !== 'number' || raw.version > BACKUP_VERSION) throw new Error(`backup version ${raw.version} is newer than this app`);
   const data = raw.data;
   if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error('missing data section');

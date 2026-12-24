@@ -7,6 +7,8 @@
 // MODIFIED: a source that answers HTTP 429 or 5xx (rate-limited or busy, not gone) is asked again by
 // itself, 3 minutes later and then 10, instead of failing at once; only a third refusal fails.
 // MODIFIED: a file under 1 KB is refused with what the source sent: no game ever comes that small.
+// MODIFIED: online game sources (release.web) download directly: the queue reads the page with its
+// own HTTP, tries the row's other mirrors by itself, and never waits on the console browser.
 
 import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
@@ -22,6 +24,7 @@ import { MARGIN2, spaceShortfall, stillNeeded } from './space.js';
 import { deletesPackages } from './package-cleanup.js';
 import { formatBytes } from './size.js';
 import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePart, validateVikingCapture, vikingLinkPage } from './viking-capture.js';
+import { fetchPage, isChallengePage, parseMirrorLinks, parsePspkgDownloadPage } from './web-games.js';
 
   var ACTIVE = ["resolving", "connecting", "downloading", "verifying", "extracting", "installing", "pausing"];
   var BUSY = ["queued", ...ACTIVE];
@@ -533,6 +536,118 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       job2.state = "queued";
       return true;
     }
+    // ---- Online game sources (web-games.js): direct downloads, no console browser ---------------
+    // The mirror of the row the player pressed is the job's first candidate; the row's other
+    // mirrors follow it. A file host (FileKeeper, Rootz, Vikingfile, MediaFire, Archive.org) is
+    // resolved by the source resolver; a page is read here with the app's own HTTP and the file /
+    // mirror links it holds are tried in turn. A verification page (Cloudflare, Turnstile) cannot
+    // be read without a browser: the next mirror is tried and, when none is left, the job fails
+    // with downloads.webVerify.
+    var WEB_FILE = /\.(?:pkg|fpkg|ffpkg|ffpfsc|ffpfs|exfat|rar|zip|7z|iso|img|bin)(?:[?#]|$)/i;
+    var WEB_RESOLVER_HOST = /(?:^|\.)(?:filekeeper\.net|rootz\.so|mediafire\.com|vikingfile\.com|vik1ngfile\.site|vik1ngf1le\.online|archive\.org|github\.com)$/i;
+    var WEB_RETRY = /opens a web page|not a game file|browser verification required|text\/html|HTML page/i;
+    function webMirrors(release) {
+      const list = [{ url: release.url, provider: release.provider || "Web" }];
+      const seen = new Set([release.url]);
+      for (const item of release.mirrors || []) {
+        const entry = typeof item === "string" ? { url: item } : (item || {});
+        if (!entry.url || seen.has(entry.url) || !/^https?:\/\//i.test(entry.url)) continue;
+        seen.add(entry.url);
+        list.push({ url: entry.url, provider: entry.provider || release.provider || "Web" });
+      }
+      return list;
+    }
+    function webReferer(host) {
+      if (/superpsx\.com$/i.test(host)) return "https://www.superpsx.com/";
+      if (/pspkg\.com$/i.test(host)) return "https://pspkg.com/";
+      if (/dlpsgame\.com$/i.test(host)) return "https://dlpsgame.com/";
+      return "https://www.google.com/";
+    }
+    function webVerifyMessage() {
+      const text = t("downloads.webVerify");
+      return text === "downloads.webVerify"
+        ? "This site asks for a browser check. The store cannot download from it directly. Pick another download button."
+        : text;
+    }
+    async function resolveWebLink(url, signal, depth, seen) {
+      const parsed = webURL(url);
+      seen.add(url);
+      // A file host the source resolver already knows: FileKeeper's form, Rootz's redirect,
+      // Vikingfile's /d/ link, MediaFire's button. One that needs a browser throws BrowserRequired.
+      if (WEB_RESOLVER_HOST.test(parsed.host)) return await sources.resolve({ url }, { signal });
+      const path = parsed.path.split("?")[0].split("#")[0];
+      if (WEB_FILE.test(path)) return { url: parsed.url, rejectHtml: true };
+      if (depth >= 2) throw new BrowserRequired(url);
+      let page;
+      try {
+        page = await fetchPage(http, url, webReferer(parsed.host));
+      } catch (error2) {
+        if (signal?.aborted) throw error2;
+        // A refusal (403/429/503) is the host's check standing in front of the page; anything else
+        // is a page that could not be read, and says so.
+        if (/HTTP (?:401|403|429|503)\b/i.test(error2.message || "")) throw new BrowserRequired(url);
+        throw new Error(`${parsed.host} could not be read (${error2.message})`);
+      }
+      if (isChallengePage(page.html)) {
+        console.log(`[download-queue] web page ${linkForLog(page.url)} is a verification page; no link to read`);
+        throw new BrowserRequired(page.url);
+      }
+      const links = /(?:^|\.)pspkg\.com$/i.test(parsed.host)
+        ? parsePspkgDownloadPage(page.html, page.url).links
+        : parseMirrorLinks(page.html, page.url);
+      let last = null;
+      for (const link of links) {
+        if (seen.has(link)) continue;
+        try {
+          return await resolveWebLink(link, signal, depth + 1, seen);
+        } catch (error2) {
+          if (signal?.aborted) throw error2;
+          last = error2;
+        }
+      }
+      throw last || new BrowserRequired(url);
+    }
+    async function resolveWeb(job2, signal) {
+      const candidates = webMirrors(job2.release);
+      if (!(job2.webIndex >= 0) || job2.webIndex >= candidates.length) job2.webIndex = 0;
+      let hardError = null;
+      for (; job2.webIndex < candidates.length; job2.webIndex++) {
+        const candidate = candidates[job2.webIndex];
+        try {
+          const resolved = await resolveWebLink(candidate.url, signal, 0, new Set());
+          job2.webProvider = candidate.provider;
+          console.log(`[download-queue] ${job2.id}: ${candidate.provider} resolved to ${linkForLog(resolved.url)}`);
+          return resolved;
+        } catch (error2) {
+          if (signal.aborted || job2.state === "pausing") throw error2;
+          // A page that needs a browser is not a failure of the row by itself: the next mirror is
+          // tried. Any other refusal is kept, and shown when no mirror works.
+          if (!(error2 instanceof BrowserRequired) && !hardError) hardError = error2;
+          console.log(`[download-queue] ${job2.id}: ${candidate.provider} ${linkForLog(candidate.url)} gave no file directly (${error2.message}); trying the next mirror`);
+        }
+      }
+      throw new Error(hardError ? hardError.message : webVerifyMessage());
+    }
+    // The resolved link did not download (a page came back, the link expired): the next mirror of
+    // the row takes over, from the start, as long as nothing has been written yet.
+    function retryNextWebMirror(job2) {
+      const candidates = webMirrors(job2.release);
+      if (!(job2.webIndex >= 0)) job2.webIndex = 0;
+      if (job2.webIndex + 1 >= candidates.length) {
+        job2.webIndex = candidates.length;
+        return false;
+      }
+      job2.webIndex += 1;
+      delete job2.options;
+      delete job2.capturedLink;
+      delete job2.directURL;
+      job2.written = 0;
+      job2.total = job2.release.sizeBytes || null;
+      job2.state = "queued";
+      job2.error = "";
+      console.log(`[download-queue] ${job2.id}: trying the next mirror: ${candidates[job2.webIndex].provider}`);
+      return true;
+    }
     // Deletes the PKGs the console installed, when settings ask it (on by default): the ones it refused
     // stay to be installed by hand. An archive's extraction folder goes whole once every package in it
     // is installed, its other files with it. Returns the bytes freed; a file that won't go stays.
@@ -685,7 +800,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     var linkShapes = (link) => {
       const shapes = [{ name: "as it came", url: link.url }];
       if ((helper || typeof packages?.proxy === "function") && link.total)
-        shapes.push({ name: "through Padrino Store", proxied: "url" }, { name: "through Padrino Store on 127.0.0.1", proxied: "localUrl" });
+        shapes.push({ name: "through EL NIÑO", proxied: "url" }, { name: "through EL NIÑO on 127.0.0.1", proxied: "localUrl" });
       return shapes;
     };
     // Padrino Store's own link to the package, or null when it cannot serve one. The helper first: its link
@@ -788,7 +903,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       }
       // The player asked for it in Padrino Store, with pause, resume and the install at the end.
       if (job2.streamMode === "here") {
-        console.log(`[download-queue] ${job2.id}: downloading it in Padrino Store, as asked`);
+        console.log(`[download-queue] ${job2.id}: downloading it in EL NIÑO, as asked`);
         return false;
       }
       let link;
@@ -899,7 +1014,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             if (!job2.release.url && !job2.release.browserUrl) throw new Error("This release has no download URL.");
             // A pasted link may come from a service of the user's own (a qBittorrent's WebUI), whose
             // file is behind its password: the release carries the headers for it (link-download.js).
-            const resolved = job2.directURL || sourceKind(job2.release) !== "direct" ? await sources.resolve(job2.release, { signal, directURL: job2.directURL }) : { url: webURL(job2.release.url).url, headers: job2.release.headers };
+            const resolved = job2.release.web && !job2.directURL
+              ? await resolveWeb(job2, signal)
+              : job2.directURL || sourceKind(job2.release) !== "direct"
+                ? await sources.resolve(job2.release, { signal, directURL: job2.directURL })
+                : { url: webURL(job2.release.url).url, headers: job2.release.headers };
             job2.options = {
               ...resolved,
               rejectHtml: true,
@@ -993,18 +1112,24 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const unwritten = !(job2.parts ? job2.parts[job2.partIndex]?.written : job2.written);
         const expired = !refused && job2.capturedLink && unwritten && /HTTP (?:401|403|404|410)/.test(cause(error2.message));
         if (expired) console.log("[download-queue] the captured link expired while queued; asking for the check again");
+        const web = Boolean(job2.release.web);
         const browser = !refused && (expired || error2 instanceof BrowserRequired || /browser verification required/i.test(cause(error2.message)));
-        const retried = job2.state !== "pausing" && !job2.cancelling && browser && active2.transferring && reresolve(job2);
+        const retried = !web && job2.state !== "pausing" && !job2.cancelling && browser && active2.transferring && reresolve(job2);
+        // A web source never waits on the console browser: when its link is a page, or has expired
+        // with nothing written yet, the next mirror of the row is tried at once.
+        const nextWeb = web && !refused && job2.state !== "pausing" && !job2.cancelling && !(job2.written > 0) && (browser || WEB_RETRY.test(cause(error2.message))) && retryNextWebMirror(job2);
         // A busy host (429/5xx) still has the file: the wait arms itself and the queue asks again,
         // 3 minutes later and then 10 (BUSY_RETRY_DELAYS). Past those, it fails as any source does.
-        const busy = !refused && !browser && !retried && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
+        const busy = !refused && !browser && !retried && !nextWeb && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
         if (busy) busyWait(job2, error2);
         // A source that fails stays failed: the player picks another (the automatic switch to an
         // "equivalent" source was removed on 2026-10-16 at the user's request).
-        if (!retried && !busy && job2.state !== "pausing") {
-          job2.state = browser ? "awaiting-browser" : "failed";
+        if (!retried && !nextWeb && !busy && job2.state !== "pausing") {
+          const walled = web && browser;
+          job2.state = browser && !web ? "awaiting-browser" : "failed";
           job2.error || (job2.error = job2.adopted && STALE_PARTIAL.test(cause(error2.message)) ? ADOPTED : error2.message);
-          if (browser) {
+          if (walled) job2.error = webVerifyMessage();
+          if (browser && !web) {
             delete job2.capturedLink;
             if (expired) job2.error = "The captured link expired while it waited in the queue. Open the source and pass its check again.";
             job2.browserUrl = (expired ? null : error2.url) || job2.currentSource?.browserUrl || job2.currentSource?.url || job2.release.browserUrl || job2.release.url;
@@ -2002,6 +2127,26 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         return false;
       }
     }
+    // A captured file's own name decides where it goes: an archive the browser named .rar is
+    // extracted like a catalog archive and a .pkg is installed, whatever name the job started
+    // with (a web source does not know its file before the browser reveals it). Nothing is
+    // downloaded yet when a capture finishes, so the destination simply moves.
+    function adoptArtifact(job2, name) {
+      if (!name || typeof formats?.artifact !== "function") return;
+      try {
+        const next = formats.artifact({ filename: name }, job2.root);
+        if (next.nextAction === job2.artifact.nextAction && next.destination === job2.artifact.destination) return;
+        if (fs.exists(next.destination)) throw new Error("Destination already exists. Choose another release or inspect the existing file.");
+        fs.mkdir(next.directory, { recursive: true });
+        console.log(`[download-queue] ${job2.id}: the captured name ${name} routes it to ${next.nextAction}`);
+        job2.artifact = next;
+        if (!job2.written) job2.downloadDestination = next.destination;
+        change();
+      } catch (error2) {
+        if (/Destination already exists/.test(error2.message)) throw error2;
+        console.log(`[download-queue] ${job2.id}: the captured name ${name} keeps the first destination: ${error2.message}`);
+      }
+    }
     async function captureBrowser(job2, source2, session) {
       const current = () => captures.get(job2.id) === session && jobs.includes(job2) && job2.state === "awaiting-browser";
       let handingOff = false;
@@ -2089,6 +2234,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         }
         if (!current()) return;
         if (metadata.filename) job2.fileName = metadata.filename;
+        adoptArtifact(job2, metadata.filename);
         source2.sizeBytes = validated.expectedBytes;
         if (!job2.parts) job2.total = validated.expectedBytes;
         notifications.show(t("downloads.notice.captured"), job2.title);
@@ -2203,6 +2349,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         }
         if (!current()) return;
         if (validated.filename) job2.fileName = validated.filename;
+        adoptArtifact(job2, validated.filename);
         // The file's real length replaces the one the catalog could not know, as for Vikingfile.
         source2.sizeBytes = validated.expectedBytes;
         if (!job2.parts) job2.total = validated.expectedBytes;
@@ -2338,6 +2485,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const job2 = find(id);
         if (job2.state !== "paused" && job2.state !== "failed") return;
         delete job2.reresolved;
+        // A web source starts again from the mirror that was pressed, as a fresh try.
+        delete job2.webIndex;
+        delete job2.webProvider;
         // The player asks to go now: no wait for a busy host stands in the way, and the count of
         // them starts again (the source may well answer this time).
         forgetRetry(job2);
@@ -2369,6 +2519,8 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (paths.length) await removing(job2, () => removeAll(paths));
         delete job2.directURL;
         delete job2.reresolved;
+        delete job2.webIndex;
+        delete job2.webProvider;
         forgetRetry(job2);
         delete job2.retryAt;
         delete job2.busyRetries;
@@ -2474,6 +2626,15 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (list.length > 1) job2.linkPool = list.slice(1);
         else delete job2.linkPool;
         continueJob(job2, list[0]);
+      },
+      // A link the player pasted beside the first one (Downloads' link box, link-download.js):
+      // kept as the job's spare links, which "Replace link" offers once the first one expires.
+      // The queue never spends them by itself, as with a pasted block.
+      holdLinks(id, links) {
+        const list = (Array.isArray(links) ? links : [links]).filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()).slice(0, MAX_LINKS);
+        if (!list.length) return;
+        find(id).linkPool = list;
+        save();
       },
       /** Marks finished images (all, or job `id`'s) ShadowMount has installed since as installed; false when none or it can't be asked. */
       syncInstalls,

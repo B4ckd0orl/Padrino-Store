@@ -245,7 +245,7 @@ import { FileSystem, Image } from '@ps5-react/core';
     return first.length >= count ? first.slice(0, count) : [...first, ...list.filter((game) => !fromArchive(game))].slice(0, count);
   }
   var HOST_NAMES = {
-    "padrino cdn": "Padrino CDN",
+    "padrino cdn": "EL NIÑO CDN",
     padrinoweb: "PadrinoWeb",
     vikingfile: "VikingFile",
     "archive.org": "Archive.org",

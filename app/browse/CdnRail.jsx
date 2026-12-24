@@ -33,10 +33,10 @@ import { Image, Text, View, motion, useIsFocused } from '@ps5-react/core';
         /* @__PURE__ */ (0, jsx)(FocusFrame, { round: "lg" })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: [{ paddingTop: 15 }, CAPTION2], children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 24 }, children: t2("catalog.gameCount", { count: SERVED.length }) }),
-        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1eae6", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: "Padrino CDN" }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f72a8", lineHeight: 24 }, children: t2("catalog.gameCount", { count: SERVED.length }) }),
+        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#eef3ffe6", lineHeight: 30 }, focused ? { color: "#eef3ff" } : null], children: "EL NI\xD1O CDN" }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 9, flexDirection: "row", alignItems: "center", gap: 6 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92" }, focused ? { color: "#f5f1ea" } : null], children: t2("common.seeAll") }),
+          /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 20, color: "#9fb2e2" }, focused ? { color: "#eef3ff" } : null], children: t2("common.seeAll") }),
           /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronRight", size: 14, color: focused ? colors.fg : colors.muted })
         ] })
       ] })
@@ -53,7 +53,7 @@ import { Image, Text, View, motion, useIsFocused } from '@ps5-react/core';
       setQuery("");
       focusLater("catalog:filters");
     };
-    return /* @__PURE__ */ (0, jsxs)(GameRail, { title: "Padrino CDN", onSeeAll: browse, seeAllKey: "cdn:all", children: [
+    return /* @__PURE__ */ (0, jsxs)(GameRail, { title: "EL NIÑO CDN", onSeeAll: browse, seeAllKey: "cdn:all", children: [
       /* @__PURE__ */ (0, jsx)(View, { focusKey: "cdn:card", onPress: browse, children: /* @__PURE__ */ (0, jsx)(CollectionCard, {}) }),
       SERVED.map((game, index) => {
         const key = `cdn:${game.id}`;

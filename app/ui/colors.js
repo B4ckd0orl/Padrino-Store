@@ -1,24 +1,23 @@
-// reconstructed from the esbuild bundle in eboot.bin
-// MODIFIED: Padrino Store palette — warm black canvas, single gold accent (#e09f3e),
-  // no stray brand blue. accentFg is the ink that sits ON gold.
+// EL NIÑO — blue galaxy palette: deep navy canvas, star-white text, the logo's yellow accent.
+// accentFg is the ink that sits ON the yellow accent.
 
   var colors = {
-    canvas: "#121110",
-    surface: "#1c1a17",
-    surface2: "#26231f",
-    surface3: "#302c27",
-    fg: "#f5f1ea",
-    muted: "#a39c92",
-    subtle: "#6e675e",
-    accent: "#e09f3e",
-    accentBright: "#f2b655",
+    canvas: "#070b22",
+    surface: "#0e1637",
+    surface2: "#17224e",
+    surface3: "#22306a",
+    fg: "#eef3ff",
+    muted: "#9fb2e2",
+    subtle: "#5f72a8",
+    accent: "#ffc43d",
+    accentBright: "#ffd76a",
     accentInk: "#1a1408",
-    // Ink for text and glyphs drawn on top of the gold accent.
+    // Ink for text and glyphs drawn on top of the yellow accent.
     accentFg: "#1a1408",
     // Soft status tones beside the CDN pastels: a source that suits the console, or one to look at first.
-    ok: "#a7f3d0",
+    ok: "#7ef0c0",
     warn: "#fde68a",
-    info: "#a5f3fc"
+    info: "#7fd7ff"
   };
 
 export { colors };

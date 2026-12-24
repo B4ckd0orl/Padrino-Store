@@ -1,4 +1,7 @@
-// reconstructed from the esbuild bundle in eboot.bin
+// Interface sounds, PS4 style: a short soft tick on every focus move, a crisp click on X/confirm,
+// a lower soft tok on Circle/back, a dull double blip when a press is blocked, a small whoosh on
+// L1/R1, and a two-tone chime for notices (assets/sounds/*.wav, baked into the build).
+// The background music is gone; the only long sound is the idle ambience (ui/Ambient.jsx).
 
 import back from '../assets/sounds/back.wav';
 import confirm from '../assets/sounds/confirm.wav';

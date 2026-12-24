@@ -17,6 +17,7 @@ import { useShadowMount } from './useShadowMount.js';
 import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
 import { editionsOf } from '../state/catalog.js';
+import { filesForTitle, setModsWithGame, titleIdOf, useInstallState, useModsWithGame } from '../state/cheats.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
 import { downloadRoot, setDownloadRoot, storageIndex } from '../state/download-root.js';
 import { downloadQueue, driveName, freeBytes, storageRoots } from '../state/downloads.js';
@@ -64,6 +65,14 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const release = releases[selected];
     const download = useDownload(game, release, roots[storage]);
     const { progress, restart, remove, deleteFromDisk, job: job2, error: error2 } = download;
+    // Mods & cheats for this game: the files the cheat repositories publish for its title id, the
+    // "include with the game" setting, and how the last background install went (state/cheats.js).
+    const modsOn = useModsWithGame();
+    const modsTitleId = titleIdOf(game);
+    const modsFiles = filesForTitle(modsTitleId);
+    const modsAvailable = modsFiles.length > 0;
+    const modsInstall = useInstallState(modsTitleId);
+    const modsMine = modsInstall && modsInstall.titleId === modsTitleId ? modsInstall : null;
     const free = useFreeSpace(roots, download.status, !job2);
     const need = spaceNeeded(release, roots[storage]);
     const lacking = download.status === "idle" && need && free[storage] !== null && free[storage] < need + MARGIN2;
@@ -229,6 +238,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     const hidden = (1 - progress) * WIDTH6;
     const sourceFocus = `download-source:${game.id}`;
     const storageFocus = `download-storage:${game.id}`;
+    const modsFocus = `download-mods:${game.id}`;
     const moreFocus = `download-more:${game.id}`;
     const browserFocus = `download-continue:${game.id}`;
     const queueFocus = `download-queue:${game.id}`;
@@ -239,10 +249,17 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       mainFocus,
       choosing && release && sourceChoice && sourceFocus,
       !job2 && release && roots.length > 1 && storageFocus,
+      !job2 && release && modsAvailable && modsFocus,
       browser && browserFocus,
       job2 && queueFocus,
       options.length > 0 && moreFocus
     ].filter(Boolean);
+    const modsStatus = !modsOn || !modsAvailable || !modsMine ? ""
+      : modsMine.state === "installing" ? t2("cheats.installing")
+        : modsMine.state === "failed" ? t2("cheats.installFailed")
+          : modsMine.state === "partial" ? t2("cheats.partialStatus", { count: modsMine.cheatCount, failed: modsMine.failed.length })
+            : t2("cheats.installedStatus", { count: modsMine.cheatCount });
+    const modsProblem = Boolean(modsMine && modsMine.state === "failed");
     const after = (key) => chain[chain.indexOf(key) + 1] ?? nextDown;
     (0, useEffect)(() => {
       if (canDownload(game) && disabled) focusLater(`favorite:${game.id}`);
@@ -255,7 +272,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 408, gap: 12 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { onPress: advance, autoFocus: canDownload(game) && !disabled, focusKey: mainFocus, nextFocusDown: after(mainFocus), style: (_state) => [
         { position: "relative", height: 72, width: 408, borderRadius: 12 },
-        disabled ? { borderWidth: 1, borderColor: "#e09f3e33" } : inProgress ? { backgroundColor: "#26231f" } : [{ backgroundColor: "#e09f3e" }, _state.focused ? { backgroundColor: "#f2b655" } : null]
+        disabled ? { borderWidth: 1, borderColor: "#ffc43d33" } : inProgress ? { backgroundColor: "#17224e" } : [{ backgroundColor: "#ffc43d" }, _state.focused ? { backgroundColor: "#ffd76a" } : null]
       ], children: [
         /* @__PURE__ */ (0, jsxs)(
           motion.View,
@@ -270,7 +287,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
               inProgress && /* @__PURE__ */ (0, jsx)(
                 motion.View,
                 {
-                  style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", backgroundColor: "#e09f3e" },
+                  style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, overflow: "hidden", backgroundColor: "#ffc43d" },
                   initial: { x: -WIDTH6 },
                   animate: { x: -hidden },
                   transition: glide,
@@ -284,10 +301,10 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
         /* @__PURE__ */ (0, jsx)(FocusRing, {})
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between" }, children: [
-        WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: state }),
-        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", lineHeight: 30 }, children: detail2 }) : null
+        WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f72a8", lineHeight: 30 }, children: state }),
+        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f72a8", lineHeight: 30 }, children: detail2 }) : null
       ] }),
-      problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 408, fontFamily: "Inter-Regular", fontSize: 21, color: "#a39c92", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
+      problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 408, fontFamily: "Inter-Regular", fontSize: 21, color: "#9fb2e2", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
       choosing && release ? /* @__PURE__ */ (0, jsx)(
         Choice,
         {
@@ -313,6 +330,22 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
             setStorage(next);
           } : null,
           text: [t2("download.saveTo", { drive: driveName(roots[storage]) }), free[storage] !== null && t2("download.free", { size: formatBytes(free[storage]) })].filter(Boolean).join(" \xB7 ")
+        }
+      ) : null,
+      !job2 && release && modsAvailable ? /* @__PURE__ */ (0, jsx)(
+        Choice,
+        {
+          focusKey: modsFocus,
+          nextFocusDown: after(modsFocus),
+          onPress: () => setModsWithGame(!modsOn),
+          text: modsOn ? t2("cheats.withGameOn", { count: modsFiles.length }) : t2("cheats.withGameOff", { count: modsFiles.length })
+        }
+      ) : null,
+      modsStatus ? /* @__PURE__ */ (0, jsx)(
+        Text,
+        {
+          style: { width: 408, fontFamily: "Inter-Regular", fontSize: 18, lineHeight: 26, color: modsProblem ? "#ffc9c9" : modsMine && modsMine.state === "installing" ? "#9fb2e2" : "#ffc43d", numberOfLines: 2, ellipsizeMode: "tail" },
+          children: modsStatus
         }
       ) : null,
       browser ? /* @__PURE__ */ (0, jsx)(

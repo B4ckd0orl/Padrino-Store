@@ -21,4 +21,11 @@ export default {
     'Inter-Regular': { glyphs: 'european', extraGlyphs: '…' + LATIN_EXT_B + VIETNAMESE },
     'JetBrainsMono-Regular': { glyphs: 'european', extraGlyphs: '…' + LATIN_EXT_B + VIETNAMESE },
   },
+  images: {
+    'galaxy-bg': { format: 'rgb565' },
+    'loading-bg': { format: 'rgb565' },
+    'ascii-dial': { format: 'rgb565' },
+    'hero': { format: 'rgb565' },
+    'cdn-card': { format: 'rgb565' },
+  },
 };

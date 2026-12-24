@@ -17,7 +17,6 @@ import { replaceRecent, useRecent } from '../state/recent.js';
 import { replaceSearches, useSearchHistory } from '../search/history.js';
 import { useStoreActions, useWishlist } from '../state/store.jsx';
 import { BackupList } from './BackupSheet.jsx';
-import { setBgm, useBgm } from './Bgm.jsx';
 import { FocusRing } from './FocusRing.jsx';
 import { Icon } from './Icon.jsx';
 import { colors } from './colors.js';
@@ -29,6 +28,7 @@ import { setDeletePackages, useDeletePackages } from '../state/package-cleanup.j
 import { MODES, setPkgMode, usePkgMode } from '../state/pkg-mode.js';
 import { setAutoPowerOff, useAutoPowerOff } from '../state/auto-power-off.js';
 import { setPhoneControl, usePhoneControl } from '../state/phone-control.js';
+import { setFtpServer, useFtpServer } from '../state/ftp-server.js';
 import { ASKS, ORIGINAL, setForgeAsk, setForgeOriginal, useForgeState } from '../state/forge-ask.js';
 import { playError, playNotify } from './sounds.js';
 import { GUTTER, HAIRLINE, HAIRLINE_FOCUS, RADIUS_CARD, RADIUS_PILL, ROW_H, SEGMENT_H } from './tokens.js';
@@ -42,7 +42,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
   var SETTINGS_HINTS = [HINT.select, HINT.back];
   // The broken-link report: the settings screen cannot know which link failed, so it opens the
   // store's own form straight away and the form asks for the game and the address.
-  var REPORT_URL = "https://github.com/B4ckd0orl/Padrino-Store/issues/new?template=broken-link.yml&title=%5BBroken%20link%5D%20";
+  var REPORT_URL = "https://github.com/crazycoco1002-star/EL-NINO-STORE/issues/new?template=broken-link.yml&title=%5BBroken%20link%5D%20";
 
   function CategoryRow({ icon, label, detail: detail2, current, focusKey, autoFocus, onPress }) {
     const focused = useIsFocused();
@@ -76,7 +76,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
 
   function LanguageFace({ name, detail: detail2, checked, onAccent }) {
     const focused = useIsFocused();
-    const nameInk = onAccent ? colors.accentFg : "#f5f1ea";
+    const nameInk = onAccent ? colors.accentFg : "#eef3ff";
     const detailInk = onAccent ? "#1a1408cc" : focused ? colors.fg : colors.muted;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
@@ -239,6 +239,30 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     ] });
   }
 
+  // The FTP server (state/ftp-server.js): on means the ftpsrv.elf payload in the app folder serves
+  // the console's drives on port 2121 with anonymous login, and while it runs the row shows the
+  // address a computer on the same network connects to. The payload keeps its own status file, so
+  // the row reports what the server says, not only what was pressed.
+  function FtpServer() {
+    const t2 = useT();
+    const { enabled, phase: phase2, url, error: error2 } = useFtpServer();
+    const failure = error2 === "no-loader" ? t2("settings.ftpNoLoader") : error2 === "no-answer" ? t2("settings.ftpNoAnswer") : error2 === "stopped" ? t2("settings.ftpStopped") : error2 === "failed" ? t2("settings.ftpFailed") : "";
+    const line = phase2 === "running" ? url || t2("settings.ftpNoAddress") : phase2 === "stopping" ? t2("settings.ftpStopping") : phase2 === "starting" || phase2 === "idle" ? t2("settings.ftpStarting") : failure;
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 14, paddingTop: 6, paddingBottom: 18 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 3 }, children: [
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: colors.fg }, children: t2("settings.ftp") }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.accent, fontWeight: 600 }, children: t2(enabled ? "settings.on" : "settings.off") })
+        ] }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: colors.muted, lineHeight: 26 }, children: t2("settings.ftpDetail") }),
+        enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, lineHeight: 26, color: phase2 === "running" && url ? colors.accent : colors.subtle }, children: line }) : null,
+        enabled && phase2 === "running" ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: t2("settings.ftpLogin") }) : null,
+        !enabled ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, lineHeight: 24 }, children: t2("settings.ftpHelp") }) : null
+      ] }),
+      /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 8 }, children: [true, false].map((value) => /* @__PURE__ */ (0, jsx)(OnOffSegment, { name: "ftp", on: value, chosen: value === enabled, onPress: () => setFtpServer(value) }, String(value))) })
+    ] });
+  }
+
   // The drive downloads go to (issue #103), laid out like the speed limit: every drive in view,
   // plus Automatic for the app's own pick. It shows only when there is more than one drive.
   function DiskSegment({ root, label, chosen }) {
@@ -318,12 +342,6 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     ] });
   }
 
-  function Music() {
-    const t2 = useT();
-    const on = useBgm();
-    return /* @__PURE__ */ (0, jsx)(ToggleRow, { name: "music", label: t2("settings.music"), detail: t2("settings.musicDetail"), on, onChange: setBgm });
-  }
-
   function LightBar() {
     const t2 = useT();
     const on = useLightBarEnabled();
@@ -345,7 +363,7 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     if (!status) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 4, paddingBottom: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: status.kind === "error" ? "alert" : "circleCheck", size: 20, color: status.kind === "error" ? colors.warn : colors.ok }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#a39c92", lineHeight: 26 }, children: status.text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#9fb2e2", lineHeight: 26 }, children: status.text })
     ] });
   }
 
@@ -423,11 +441,10 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PkgMode, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(AutoPowerOff, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(PhoneControl, {}) }),
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FtpServer, {}) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.controller") }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(VibrationLevel, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LightBar, {}) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(SectionLabel, { title: t2("settings.sound") }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(Music, {}) })
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LightBar, {}) })
     ] });
     const language = /* @__PURE__ */ (0, jsxs)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 4 }, children: [
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(LanguageRow, { code: "system", name: t2("language.system"), detail: nameOf(systemLocale()), checked: choice2 === null, onPress: () => pick2(null) }) }),
@@ -514,9 +531,9 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
             /* @__PURE__ */ (0, jsx)(Icon, { name: "settings", size: 22, color: colors.accent }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f5f1ea", lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#eef3ff", lineHeight: 48, letterSpacing: -1 }, children: t2("settings.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f72a8", lineHeight: 28 }, children: view === "backup" ? t2("backup.title") : t2("settings.subtitle") })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),

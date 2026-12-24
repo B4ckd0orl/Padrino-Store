@@ -60,42 +60,11 @@ import { Archives, Downloads, FileSystem, Http, Platform } from '@ps5-react/core
   // own: a failure backs off, and no news means another pass every few minutes.
   var RETRY_MS = [15e3, 30e3, 60e3, 120e3, 300e3];
   var REFRESH_MS = 180e3;
+  // EL NIÑO fork: the feed above is the upstream Padrino Store, and one of its releases would put
+  // the stock store back in place of this fork (its files, link box and FTP server). The fork
+  // does not look for updates: there is never an update to offer, and no timer is started.
   function useAvailableUpdate() {
-    const [update, setUpdate] = (0, useState)(null);
-    (0, useEffect)(() => {
-      let cancelled = false;
-      let timer = null;
-      let failures = 0;
-      const schedule = (ms) => {
-        timer = setTimeout(run, ms);
-      };
-      const run = async () => {
-        if (cancelled) return;
-        try {
-          const current = await instance2();
-          void current.cleanup();
-          const found = await current.check();
-          if (cancelled) return;
-          if (found) {
-            setUpdate(found);
-            return;
-          }
-          failures = 0;
-          schedule(REFRESH_MS);
-        } catch (error2) {
-          console.log(`padrino: update check failed: ${error2.message}`);
-          if (cancelled) return;
-          schedule(RETRY_MS[Math.min(failures, RETRY_MS.length - 1)]);
-          failures++;
-        }
-      };
-      schedule(CHECK_DELAY_MS);
-      return () => {
-        cancelled = true;
-        clearTimeout(timer);
-      };
-    }, []);
-    return update;
+    return null;
   }
   async function installUpdate(update, onProgress, mode) {
     try {

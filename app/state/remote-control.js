@@ -1,6 +1,7 @@
 import { formatBytes } from './size.js';
 import { hasStateLabel, shownState, stateLabel } from '../downloads/labels.js';
 import { t } from '../i18n/core.js';
+import { fileNameOf } from './link-download.js';
 
 // The phone's control page (feature 4.3): while it is on, the console runs the small HTTP
 // server `Remote` gives it, publishes what the page shows — the queue's jobs and the page's
@@ -31,22 +32,6 @@ export function pageTexts() {
     remove: t("remote.pageRemove"),
     bye: t("remote.pageBye")
   };
-}
-
-// The last path segment of an http(s) address, as the file the queue will write. No URL
-// parser: the runtime may not carry one, and the address came from a phone's keyboard.
-function fileNameOf(url) {
-  const path = /^https?:\/\/[^/?#]+(\/[^?#]*)?(?:[?#]|$)/i.exec(url)?.[1] || "";
-  const last = path.split("/").filter(Boolean).pop() || "";
-  let name = last;
-  try {
-    name = decodeURIComponent(last);
-  } catch {
-    // A malformed escape is still a usable file name; the raw segment is taken instead.
-  }
-  name = name.replace(/[\x00-\x1f/\\]/g, "").trim().slice(0, 200);
-  if (!name || name === "." || name === "..") name = "download";
-  return name;
 }
 
 // One job as the page shows it: its own id and title, how far it is, which of its three

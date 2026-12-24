@@ -71,7 +71,7 @@ import { preferredRelease } from '../game/sources.js';
       pause: (id) => update(id, { state: "paused", bytesPerSecond: 0, connections: 0 }),
       resume: (id) => update(id, { state: "downloading", error: "" }),
       restart: (id) => update(id, { state: "downloading", written: 0, received: 0, error: "" }),
-      register: (id) => update(id, { message: "Install requested. Close Padrino Store to finish: ShadowMount installs once no game is open." }),
+      register: (id) => update(id, { message: "Install requested. Close EL NIÑO to finish: ShadowMount installs once no game is open." }),
       remove: (id) => {
         jobs = jobs.filter((item) => item.id !== id);
         emit2();

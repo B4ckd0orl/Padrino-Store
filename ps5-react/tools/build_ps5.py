@@ -279,6 +279,12 @@ def main():
     shutil.copy2(installer, app / "pkg-installer.elf")
     run([sdk / "bin/prospero-strip", "-o", app / "rar-extract.elf", rar_extract], env=env)
     shutil.copy2(relauncher, app / "relauncher.elf")
+    # The FTP server the store turns on from Settings (Settings > FTP server): ftpsrv from
+    # ps5-payload-dev, built with this SDK and the store's stop/status handshake added
+    # (native/ps5/payloads/ftpsrv/ holds the changed sources).
+    ftpsrv = ROOT / "native/ps5/payloads/ftpsrv.elf"
+    if ftpsrv.exists():
+        shutil.copy2(ftpsrv, app / "ftpsrv.elf")
     shutil.copy2(capture, app / "browser-capture.elf")
     (app / "pkg-helper.elf").unlink(missing_ok=True)
     if network_ports: run([sdk / "bin/prospero-strip", "-o", app / "pkg-helper.elf", pkg_helper], env=env)

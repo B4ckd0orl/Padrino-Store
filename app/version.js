@@ -1,6 +1,6 @@
 // reconstructed from the esbuild bundle in eboot.bin
 
 
-  var VERSION = "0.1";
+  var VERSION = "1.75.0";
 
 export { VERSION };

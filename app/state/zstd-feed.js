@@ -167,7 +167,7 @@ import { FileSystem, Http } from '@ps5-react/core';
   async function fetchZstdFeed(signal) {
     try {
       const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
-      const response = await Http.request(URL2, { headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, ...(signal ? { signal } : {}) });
+      const response = await Http.request(URL2, { headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "EL NINO Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, ...(signal ? { signal } : {}) });
       if (response.status === 304) {
         log("no change since the kept feed");
         return;

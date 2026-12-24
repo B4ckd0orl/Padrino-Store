@@ -40,7 +40,7 @@
     if (provider === "mediafire" && host2.startsWith("download")) return "direct";
     if (provider === "vikingfile" && /^\/d\//.test(path) && !release.browserUrl) return "direct";
     if (provider) return provider;
-    if (host2 === "archive.org" && path.startsWith("/download/") || host2 === "github.com" && path.includes("/releases/download/") || /\.(?:ffpfsc|ffpfs|ffpkg|exfat|pkg|zip|rar|7z)(?:[?#]|$)/i.test(path)) return "direct";
+    if (host2 === "archive.org" && path.startsWith("/download/") || host2 === "github.com" && path.includes("/releases/download/") || /\.(?:ffpfsc|ffpfs|ffpkg|fpkg|exfat|pkg|zip|rar|7z)(?:[?#]|$)/i.test(path)) return "direct";
     if (release.requiresBrowser || release.source?.startsWith("pegasus")) return "browser";
     return "direct";
   }
