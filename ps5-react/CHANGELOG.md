@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — firmware 14.23
+
+- Networking starts without console filesystem access: the app's own certificate bundle serves alone,
+  and the picture cache stays under 64 MiB there because it sits in `download0`. With access nothing changes.
+- curl's close-on-exec step, refused with `EINVAL` on a title's sockets, counts as done
+  (`native/ps5/fcntl_compat.c`). Without this no request leaves the console.
+- `lstat`, refused with `EPERM` for every path without filesystem access, is answered by opening the file
+  (`native/ps5/lstat_compat.c`). This was `inspect destination: Operation not permitted`.
+- A download's partial file only counts as shared with more than one link: a title is told 0 links there.
+- `mounts()` finds the drives by `stat` when every `statfs` is refused. `diskUsage()` still throws.
+- The helpers are built with the payload SDK pinned as `helperSdk`, which knows 5.50 to 14.42; v0.42 stops
+  at 13.60 and its programs quit before `main()` on newer firmware. The build checks every helper
+  (`tools/helper_sdk.py`) and refuses calls that only `libkernel_sys` has.
+- Files and folders the app makes are open to every user, and one its other user made private is opened up
+  once and tried again, on `/data` and `/mnt` only (`native/shared/shared_files.hpp`). On 14.23 the app is
+  user 0 with filesystem access and user 1 without it.
+- `FileStat` has `mode`.
+
 ## Unreleased — the phone's page
 
 - Add `Remote` (ABI v24, `remote.start`, `remote.publish`, `remote.poll`, `remote.stop`): a small
