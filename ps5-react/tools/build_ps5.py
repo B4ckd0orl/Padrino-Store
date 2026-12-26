@@ -20,6 +20,7 @@ from common import layouts, layout_directory, resource_files, ROOT, DEPS, LOCK, 
 from network_ports import ports, copy_notices
 from ca_bundle import ca_bundle
 import ffmpeg
+import helper_sdk
 from text_fonts import harfbuzz, sheenbidi
 
 BUILD = ROOT / ".build/starter/ps5"
@@ -32,6 +33,31 @@ RT_HASH = LOCK["runtimeShim"]["sha256"]
 BUILTINS_PACKAGE = LOCK["compilerRt"]["package"]
 BUILTINS_HASH = LOCK["compilerRt"]["sha256"]
 
+
+def kernel_sys_only(objects, libs, nm, env):
+    """Stops the build when the app's own code calls what only libkernel_sys has (openat, fstatat, fchdir...).
+    A title gets libkernel, not libkernel_sys: such a call links, and on the console it is a call to address 0.
+    lstat_compat.c's first build opened files with openat() and the app died at its first download on 14.23.
+    The static libraries aren't checked: libarchive names four of them on paths archives.cpp never takes."""
+    # Known and left as it is: held_path() runs only once filesystem elevation succeeded, and apps with this same
+    # code start and run there on 13.60 and on 14.23.
+    known = {"filesystem_access.cpp": {"fchdir"}}
+    def names(*args):
+        lines = subprocess.run([nm, *args], env=env, capture_output=True, text=True, check=True).stdout.splitlines()
+        return {line.split()[-1] for line in lines if line.strip()}
+    title = set()
+    for name in ("libkernel.so", "libkernel_web.so", "libkernel_stub_weak.so"):
+        if (libs / name).exists():
+            title |= names("-D", "--defined-only", libs / name)
+    only = names("-D", "--defined-only", libs / "libkernel_sys.so") - title
+    source = lambda obj: obj.name.split("-", 1)[-1].removesuffix(".o")   # 7-filesystem_access.cpp.o
+    found = [f"{obj.name}: {', '.join(sorted(hit))}" for obj in objects
+             if (hit := names("-u", obj) & only - known.get(source(obj), set()))]
+    if found:
+        raise RuntimeError("calls only libkernel_sys has, address 0 in a title (use paths, as archives.cpp does): "
+                           + "; ".join(found))
+
+
 def main():
     global BUILD, TITLE
     parser = argparse.ArgumentParser()
@@ -42,6 +68,7 @@ def main():
     parser.add_argument("--ui-reference", type=Path, default=DEPS / "platform")
     parser.add_argument("--embedded-react", type=Path, default=DEPS / "embeddedReact")
     parser.add_argument("--payload-sdk", type=Path, default=DEPS / "sdk/ps5-payload-sdk")
+    parser.add_argument("--helper-sdk", type=Path, help="Payload SDK for the helpers (default: the pinned helperSdk)")
     parser.add_argument("--llvm", type=Path, default=Path("/opt/homebrew/opt/llvm@18/bin"))
     parser.add_argument("--opengl-archive", type=Path)
     args = parser.parse_args()
@@ -63,6 +90,9 @@ def main():
             raise RuntimeError("SDK archive layout differs; set --payload-sdk")
     env = dict(os.environ, LLVM_CONFIG=str(llvm / "llvm-config"),
                PS5_CLANG=str(llvm / "clang"), PS5_PAYLOAD_SDK=str(sdk), USE_CCACHE="0")
+    # The helpers are payloads and quit on a firmware their SDK doesn't know (helper_sdk.py).
+    payload_sdk = helper_sdk.folder(args.helper_sdk)
+    payload_env = dict(env, PS5_PAYLOAD_SDK=str(payload_sdk))
 
     archive = args.opengl_archive or DEPS / "ps5-opengl-sdk-1.0.0.tar.gz"
     # The original release (github.com/blackbearreloaded/ps5-opengl) is gone; the same archive, checked by
@@ -110,8 +140,8 @@ def main():
     if access_client:
         run(["python3", ROOT / "tools/test_filesystem_access.py", access_client, BUILD / "access-tests"],
             log=BUILD / "filesystem-access-tests.log")
-        run(["python3", ROOT / "tools/build_filesystem_helper.py", TITLE, helper, "--sdk", sdk],
-            env=env, log=BUILD / "filesystem-helper.log")
+        run(["python3", ROOT / "tools/build_filesystem_helper.py", TITLE, helper, "--sdk", payload_sdk],
+            env=payload_env, log=BUILD / "filesystem-helper.log")
     archive_ports = ports()
     network_ports = archive_ports if config.get("networking") else None
     native = hui / "tooling/native"
@@ -156,7 +186,7 @@ def main():
     definitions = next(line.split("=", 1)[1] for line in
                        (cross / "bridge/engine/CMakeFiles/embedded-react.dir/flags.make").read_text().splitlines()
                        if line.startswith("C_DEFINES ="))
-    sources = [ROOT / "native/ps5/native_host.cpp", ROOT / "native/ps5/async_log.cpp", ROOT / "native/ps5/host_platform.cpp", ROOT / "native/ps5/video_output.cpp", ROOT / "native/ps5/time_compat.c", ROOT / "native/ps5/archive_compat.c", ROOT / "native/ps5/fcntl_compat.c",
+    sources = [ROOT / "native/ps5/native_host.cpp", ROOT / "native/ps5/async_log.cpp", ROOT / "native/ps5/host_platform.cpp", ROOT / "native/ps5/video_output.cpp", ROOT / "native/ps5/time_compat.c", ROOT / "native/ps5/archive_compat.c", ROOT / "native/ps5/fcntl_compat.c", ROOT / "native/ps5/lstat_compat.c",
                ROOT / "native/ps5/filesystem_access.cpp",
                ROOT / "native/ps5/elevation_transport.cpp",
                ROOT / "native/shared/host_api.cpp", ROOT / "native/shared/removals.cpp", ROOT / "native/shared/network.cpp",
@@ -225,9 +255,11 @@ def main():
     wraps = ["malloc", "calloc", "realloc", "free", "posix_memalign", "malloc_usable_size",
              "sceSystemServiceHideSplashScreen", "sceKernelDebugOutText",
              "nl_langinfo", "___mb_cur_max", "mbrtowc", "wcrtomb",
-             "fcntl"]   # fcntl_compat.c: curl's close-on-exec step, refused by 14.23
+             "fcntl",   # fcntl_compat.c: curl's close-on-exec step, refused by 14.23
+             "lstat"]   # lstat_compat.c: refused with EPERM for every path by 14.23 without elevation
     if access_client:
         wraps += ["sceNetSocket", "sceNetSetsockopt", "sceNetConnect", "sceNetSend", "sceNetRecv"]
+    kernel_sys_only(objects, libs, sdk / "bin/prospero-nm", env)
     run([sdk / "bin/prospero-lld", "-L", libs, "-T", native / "ps5-pie.ld", "--eh-frame-hdr",
          "--version-script", native / "app-symbols.map", "-e", "_start", "-o", pie,
          *[f"--wrap={symbol}" for symbol in wraps], "--undefined=ps5_agc_gate2_run", *objects,
@@ -243,32 +275,34 @@ def main():
          "--companion-sdk", "0x08050001", "--file-name", "eboot.elf"])
     # The PKG installer runs as a loader payload: an app may not use the console's install service.
     installer = BUILD / "pkg-installer.elf"
-    run([sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", installer,
+    run([payload_sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", installer,
          ROOT / "native/ps5/payloads/pkg_installer.c", "-lkernel_sys", "-lSceUserService"],
-        env=env, log=BUILD / "pkg-installer.log")
+        env=payload_env, log=BUILD / "pkg-installer.log")
     # RAR sets extract in a payload of their own: UnRAR's license keeps its code out of this GPL app. So
     # does a 7z that needs more memory than the app's heap gives, with the engine's own libarchive.
-    rar_extract = build_rar_worker(BUILD / "rar-extract.elf", [sdk / "bin/prospero-clang++"],
-                                   ["-I", archive_ports / "include"], [*archive_libs, builtins], env)
+    rar_extract = build_rar_worker(BUILD / "rar-extract.elf", [payload_sdk / "bin/prospero-clang++"],
+                                   ["-I", archive_ports / "include"], [*archive_libs, builtins], payload_env)
     # Opens the app again after it closes, which the app itself cannot do.
     relauncher = BUILD / "relauncher.elf"
-    run([sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", relauncher,
+    run([payload_sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", relauncher,
          ROOT / "native/ps5/payloads/relauncher.c", "-lSceUserService", "-lSceSystemService"],
-        env=env, log=BUILD / "relauncher.log")
+        env=payload_env, log=BUILD / "relauncher.log")
     capture = BUILD / "browser-capture.elf"
     browser = ROOT / "native/ps5/payloads/browser"
-    run([sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", capture,
+    run([payload_sdk / "bin/prospero-clang", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-o", capture,
          ROOT / "native/ps5/payloads/browser_capture.c", browser / "browser_platform.c",
          browser / "browser_scan.c", browser / "browser_match.c", browser / "browser_url.c", "-lkernel_sys"],
-        env=env, log=BUILD / "browser-capture.log")
+        env=payload_env, log=BUILD / "browser-capture.log")
     # The package server as a payload of its own: the console keeps fetching a streamed PKG after the
     # app has closed (native/ps5/payloads/pkg_helper.cpp), with the app's own curl and OpenSSL.
     pkg_helper = BUILD / "pkg-helper.elf"
     if network_ports:
-        run([sdk / "bin/prospero-clang++", "-std=c++20", "-O2", "-fexceptions", "-Wall", "-Wextra",
+        run([payload_sdk / "bin/prospero-clang++", "-std=c++20", "-O2", "-fexceptions", "-Wall", "-Wextra",
              "-I", network_ports / "include", "-o", pkg_helper,
              ROOT / "native/ps5/payloads/pkg_helper.cpp", ROOT / "native/shared/pkg_proxy.cpp", *network_libs, builtins],
-            env=env, log=BUILD / "pkg-helper.log")
+            env=payload_env, log=BUILD / "pkg-helper.log")
+    helper_sdk.check([installer, rar_extract, relauncher, capture, *([pkg_helper] if network_ports else []),
+                      *([helper / "lapy.elf"] if access_client else [])])
     if args.compile_only:
         print(f"PS5 ELF linked: {elf}; no application package generated")
         return
