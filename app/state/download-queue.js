@@ -199,7 +199,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         return 0;
       }
     };
-    const candidates = [.../* @__PURE__ */ new Set([file, `${file}.tmp`, legacy])].filter((path) => {
+    // The queue moves to stateDir on the first start that can write there (a console whose filesystem
+    // access came back): the copy kept in the app data until then still holds the player's downloads.
+    const appData = `${dataDir}/padrino-store/downloads.json`;
+    const candidates = [.../* @__PURE__ */ new Set([file, `${file}.tmp`, appData, legacy])].filter((path) => {
       try {
         return fs.exists(path);
       } catch {
