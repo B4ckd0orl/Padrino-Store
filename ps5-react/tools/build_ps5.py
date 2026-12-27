@@ -70,8 +70,9 @@ def main():
     # sources (tools/sdk_crt.py), which carries those firmware offsets as a reviewed patch.
     install_payload_crt(sdk, llvm)
     # Art the console cannot decode, or a game's art named after another title id, is invisible on a
-    # desktop and only shows up in someone's living room: stop the build here instead.
-    run([sys.executable, ROOT / "tools/verify-covers.py"], log=BUILD / "verify-covers.log")
+    # desktop and only shows up in someone's living room: stop the build here instead. ROOT is this
+    # framework's directory; the tool lives in the application's own tools/.
+    run([sys.executable, ROOT.parent / "tools" / "verify-covers.py"], log=BUILD / "verify-covers.log")
     env = dict(os.environ, LLVM_CONFIG=str(llvm / "llvm-config"),
                PS5_CLANG=str(llvm / "clang"), PS5_PAYLOAD_SDK=str(sdk), USE_CCACHE="0")
 
