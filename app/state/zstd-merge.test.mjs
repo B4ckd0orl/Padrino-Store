@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import {register} from 'node:module';
 import test from 'node:test';
 
@@ -20,7 +20,7 @@ test('a feed kept while the store runs merges into this session, and a second ti
     mkdir: () => {},
   });
   // One game of the catalog's own (not one the snapshot already marked) gains a live row, and one
-  // game the build lacks is added — what a community feed published mid-session looks like.
+  // game the build lacks is added â€” what a community feed published mid-session looks like.
   const target = games.find((game) => !game.zstd && !game.homebrew);
   assert.ok(target, 'the catalog holds a game no feed has marked');
   const feed = {
@@ -33,11 +33,11 @@ test('a feed kept while the store runs merges into this session, and a second ti
         links: ['https://gofile.io/d/newgame'], ampr: 'v0.3.3', firmware: '1.00+', credits: '', notes: ''},
     ],
   };
-  files.set('/data/padrino-store/zstd-feed.json', JSON.stringify(feed));
+  files.set('/data/ps5-react/PPSA99059/padrino-store/zstd-feed.json', JSON.stringify(feed));
 
   assert.deepEqual(mergeZstdNow(), {written: 2, files: 2, made: 1, flagged: 2});
 
-  // The game already in the catalog is marked, and its row reaches its release file — read here
+  // The game already in the catalog is marked, and its row reaches its release file â€” read here
   // through the entry getter the game page itself uses, over the caches the merge made again.
   assert.equal(target.zstd, true);
   assert.ok(target.releases.some((row) => row.url === 'https://gofile.io/d/mergenow'),
@@ -58,7 +58,7 @@ test('a feed kept while the store runs merges into this session, and a second ti
 });
 
 // The generated the lists hold is kept (state/catalog.js appliedFeed): a merge of that same feed
-// does not touch a release file at all — the scan one merge costs is one read per feed item, and
+// does not touch a release file at all â€” the scan one merge costs is one read per feed item, and
 // an unchanged feed (a 304 keeps nothing, state/zstd-feed.js) must not pay it again.
 test('a feed already merged is not scanned again', () => {
   const files = new Map();
@@ -85,7 +85,7 @@ test('a feed already merged is not scanned again', () => {
         links: ['https://gofile.io/d/scannedonce'], ampr: 'v0.3.3', firmware: '1.00+', credits: '', notes: ''},
     ],
   };
-  files.set('/data/padrino-store/zstd-feed.json', JSON.stringify(feed));
+  files.set('/data/ps5-react/PPSA99059/padrino-store/zstd-feed.json', JSON.stringify(feed));
 
   mergeZstdNow();
   const scanned = reads;

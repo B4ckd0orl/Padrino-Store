@@ -44,10 +44,11 @@ function Date2(at) {
 }
 import { webURL } from './download-sources.js';
 import { snapshot } from './zstd-snapshot.js';
+import { stateDir } from './state-dir.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var URL2 = "https://raw.githubusercontent.com/FrancoVoid9/zstd-catalog/main/index.html";
-  var DIR = `${FileSystem.dataDir}/padrino-store`;
+  var DIR = stateDir();
   var FILE = `${DIR}/zstd-feed.json`;
   var TAG = `${DIR}/zstd-feed.etag`;
   // The page is about 31 KB; the most network.request reads (native network_api.cpp: more is

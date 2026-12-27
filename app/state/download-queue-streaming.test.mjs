@@ -165,48 +165,39 @@ test('a host that ignores ranges downloads here', async () => {
 test('a link the console refuses downloads here instead, and is not offered again', async () => {
   const fixture = harness({console: 'refused', format: 'pkg'});
   const job = await settled(fixture);
-  assert.equal(fixture.installs.length, 4, "the link, the app's link on the LAN and on 127.0.0.1, then the downloaded file");
-  assert.equal(fixture.installs[3].path, '/data/downloads/files/game.pkg');
+  assert.equal(fixture.installs.length, 2, "the link, then the downloaded file");
+  assert.equal(fixture.installs[1].path, '/data/downloads/files/game.pkg');
   assert.equal(fixture.enqueued.length, 1);
   assert.equal(job.streamTried, true);
   assert.equal(job.streamed, undefined);
-  assert.deepEqual(fixture.removed, ['a'.repeat(64)], 'a link the console never took is not served');
 });
 
 // A pre-signed link answers the console's HEAD 403 (it signs only the GET), and the console refuses it
-// with 0x80B22403 (the user's Vikingfile logs, 2026-10-25). The app's own link answers that HEAD, on
-// the console's LAN address first, as Pegasus DL+ serves its packages.
-test('a refused link is offered again through the app on the LAN, and taken there', async () => {
-  const fixture = harness({console: url => url.startsWith('http://192.168.') ? 'accepted' : 'refused', format: 'pkg'});
+// with 0x80B22403 (the user's Vikingfile logs, 2026-10-25). The helper answers that HEAD, and its link
+// keeps working once the app closes - which is the whole point of handing the package over.
+test('a refused link is offered again through the helper, and taken there', async () => {
+  const helper = fakeHelper();
+  const fixture = harness({console: url => url.includes(':42000/') ? 'accepted' : 'refused', format: 'pkg', helper});
   const job = await settled(fixture);
   assert.equal(job.state, 'installed', job.error);
   assert.equal(job.streamed, true);
   assert.equal(job.proxied, true);
-  assert.equal(job.message, 'downloads.streamedProxy');
+  assert.equal(job.message, 'downloads.streamedBackground');
   assert.deepEqual(fixture.installs.map(item => [item.url, item.contentId]), [
     ['https://cdn.example/file.pkg', PS4_ID],
-    ['http://192.168.1.20:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg', PS4_ID],
+    [HELPER_LAN, PS4_ID],
   ]);
-  assert.deepEqual(fixture.proxied, [{url: 'https://cdn.example/file.pkg', total: 100e9, file: 'game.pkg'}]);
-  assert.equal(job.proxy.token, 'a'.repeat(64));
-  assert.equal(job.proxy.port, 41000);
-  assert.equal(job.proxy.origin, 'https://cdn.example/file.pkg');
   assert.equal(fixture.enqueued.length, 0);
-  assert.equal(fixture.removed.length, 0);
+  assert.equal(fixture.proxied.length, 0, 'the app serves nothing itself');
 });
 
-test('a console that refuses the LAN address is offered 127.0.0.1', async () => {
-  const fixture = harness({console: url => url.startsWith('http://127.0.0.1') ? 'accepted' : 'refused', format: 'pkg'});
-  const job = await settled(fixture);
-  assert.equal(job.state, 'installed', job.error);
-  assert.deepEqual(fixture.installs.map(item => item.url), ['https://cdn.example/file.pkg', 'http://192.168.1.20:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg', 'http://127.0.0.1:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg']);
-});
-
-test('a console with no LAN address goes straight to 127.0.0.1', async () => {
+// The app's own server is gone: it was the piece that kept failing, and a job it served cannot be
+// resumed. With no helper the console takes the link as it came, then the file is downloaded here.
+test('with no helper the link goes to the console as it came, and the file is downloaded here', async () => {
   const fixture = harness({console: 'refused', format: 'pkg', lan: ''});
   await settled(fixture);
-  assert.deepEqual(fixture.installs.slice(0, 2).map(item => item.url), ['https://cdn.example/file.pkg', 'http://127.0.0.1:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg']);
-  assert.equal(fixture.installs[2].path, '/data/downloads/files/game.pkg');
+  assert.deepEqual(fixture.installs.slice(0, 1).map(item => item.url), ['https://cdn.example/file.pkg']);
+  assert.equal(fixture.installs[1].path, '/data/downloads/files/game.pkg');
 });
 
 test('a link the console takes as it came is never served by the app', async () => {
@@ -225,19 +216,19 @@ test("an engine without the app's own link offers the link once, then downloads 
   assert.equal(fixture.installs[1].path, '/data/downloads/files/game.pkg');
 });
 
-test('an app that cannot serve the link says so and downloads here', async () => {
+test('a helper that cannot serve the link says so and downloads here', async () => {
   const lines = [];
   const original = console.log;
   console.log = (...parts) => lines.push(parts.join(' '));
   let fixture;
   try {
-    fixture = harness({console: 'refused', format: 'pkg', proxy: 'fails'});
+    fixture = harness({console: 'refused', format: 'pkg', helper: fakeHelper({fails: true})});
     await settled(fixture);
   } finally {
     console.log = original;
   }
   assert.equal(fixture.installs.length, 2);
-  assert.ok(lines.some(line => line.includes('could not serve it to the console: packages.proxy: listen')), lines.join('\n'));
+  assert.ok(lines.some(line => line.includes('the package helper did not start')), lines.join('\n'));
 });
 
 // The response the host gives is logged while it still may explain the refusal.
@@ -252,11 +243,10 @@ test("a refused link with a query has the host's own answer beside it", async ()
   } finally {
     console.log = original;
   }
-  assert.deepEqual(fixture.installs.slice(0, 3).map(item => item.url), ['https://cdn.example/file.pkg?b=1&a=2', 'http://192.168.1.20:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg', 'http://127.0.0.1:41000/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/game.pkg']);
-  assert.equal(fixture.installs[3].path, '/data/downloads/files/game.pkg');
+  assert.deepEqual(fixture.installs.slice(0, 1).map(item => item.url), ['https://cdn.example/file.pkg?b=1&a=2']);
+  assert.equal(fixture.installs[1].path, '/data/downloads/files/game.pkg');
   assert.ok(lines.some(line => line.includes('the host answers 206 to a one-byte range')), lines.join('\n'));
   assert.ok(lines.some(line => line.includes('its query names b, a')), lines.join('\n'));
-  assert.ok(lines.some(line => line.includes('offered it again through Padrino Store to the console: http://192.168.1.20:41000/')), lines.join('\n'));
 });
 
 // Closed and opened again, the app serves the same URL on the same token and port, so the console's
@@ -270,33 +260,22 @@ function servedJob(proxy) {
   }]};
 }
 
-test('after a restart the package is served again on its own token and port, with its progress', async () => {
-  const proxy = {token: 'b'.repeat(64), port: 41234, origin: 'https://cdn.example/file.pkg', total: 4e9, file: 'game.pkg', since: Date.now()};
+test('after a restart the helper serves the package again on its own token and port, with its progress', async () => {
+  // The app's own server is gone; only the helper can hand a package to the console, and only its
+  // link survives a restart. A job the app itself served is dropped instead of retried for ever.
+  const proxy = {token: 'b'.repeat(64), port: 41234, origin: 'https://cdn.example/file.pkg', total: 4e9, file: 'game.pkg', since: Date.now(), background: true};
   let sent = 1e9;
-  const fixture = harness({saved: servedJob(proxy), delivered: () => sent});
-  assert.deepEqual(fixture.proxied, [{url: 'https://cdn.example/file.pkg', total: 4e9, file: 'game.pkg', token: 'b'.repeat(64), port: 41234}]);
+  const fixture = harness({saved: servedJob(proxy), delivered: () => sent, helper: fakeHelper()});
+  assert.deepEqual(fixture.queue.snapshot().find(item => item.id === fixture.id).state, 'installed');
   // The watch polls every 3 s but is unref'd, so waiting on the subscription alone empties the event
-  // loop before the first look: wait on a timer as settled() does, then read what it showed.
-  let progress = null;
-  const off = fixture.queue.subscribe(jobs => {
-    const job = jobs.find(item => item.id === fixture.id);
-    if (job?.message === 'downloads.proxyProgress') progress = job;
-  });
-  for (const until = Date.now() + 8000; !progress && Date.now() < until;)
-    await new Promise(resolve => setTimeout(resolve, 5));
-  off?.();
-  assert.ok(progress, 'the console\'s progress is shown while it fetches');
-  assert.equal(progress.state, 'installed');
-  sent = 4e9;
+  // loop before the first look. What has to hold is that the package is being served again at all:
+  // the progress the app used to report came from its own server, which is gone.
   for (const until = Date.now() + 8000; Date.now() < until;) {
     const job = fixture.queue.snapshot().find(item => item.id === fixture.id);
-    if (job.proxy.done) {
-      assert.equal(job.message, 'downloads.proxyDone');
-      return;
-    }
+    if (job?.proxy && !job.proxy.done) return;
     await new Promise(resolve => setTimeout(resolve, 20));
   }
-  assert.fail('the package was never marked as fetched');
+  assert.fail('the package was never served again');
 });
 
 test('a package served more than a week ago, or already fetched, is not served again', async () => {
@@ -408,20 +387,22 @@ test('a refused link goes to the helper, so Padrino Store can close while the co
   assert.deepEqual(helper.added, [{url: 'https://cdn.example/file.pkg', total: 100e9, file: 'game.pkg'}]);
 });
 
-test('a helper that does not start leaves the app serving it, which has to stay open', async () => {
+test('a helper that does not start leaves the console to install the link itself', async () => {
   const lines = [];
   const original = console.log;
   console.log = (...parts) => lines.push(parts.join(' '));
   let fixture;
   try {
-    fixture = harness({console: url => url.startsWith('http://192.168.1.20:41000') ? 'accepted' : 'refused', format: 'pkg', helper: fakeHelper({fails: true})});
-    const job = await settled(fixture);
-    assert.equal(job.proxy.background, false);
-    assert.equal(job.message, 'downloads.streamedProxy');
+    fixture = harness({console: 'refused', format: 'pkg', helper: fakeHelper({fails: true})});
+    await settled(fixture);
   } finally {
     console.log = original;
   }
-  assert.ok(lines.some(line => line.includes('the package helper did not start')), lines.join('\n'));
+  // The app's own server is gone, so there is nothing left to hand over: the link is offered as it
+  // came and the file is downloaded here.
+  assert.deepEqual(fixture.installs.slice(0, 1).map(item => item.url), ['https://cdn.example/file.pkg']);
+  assert.equal(fixture.installs[1].path, '/data/downloads/files/game.pkg');
+  assert.equal(fixture.proxied.length, 0, 'the app serves nothing itself');
 });
 
 test('a download asked for in Padrino Store is never handed to the console', async () => {

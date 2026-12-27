@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { SAVED_FILES, isRecord, isStringList, readJSON } from './read-json.js';
+import { legacyStateDir, readFrom, stateDir } from './state-dir.js';
 import { FileSystem } from '@ps5-react/core';
 
-  var dir = `${FileSystem.dataDir}/padrino-store`;
+  var dir = stateDir();
   function loadList(name, what) {
     const valid = SAVED_FILES[name] ?? isStringList;
+    // Read wherever an earlier version left it: moving the folder must not cost anyone their
+    // settings, their wishlist or their recent games.
     return readJSON(
       FileSystem,
-      `${dir}/${name}`,
+      readFrom([`${dir}/${name}`, `${legacyStateDir()}/${name}`], (path) => FileSystem.exists(path)),
       valid === isRecord ? {} : [],
       valid,
       (message) => console.log(`padrino: ${what}: ${message}`)

@@ -100,6 +100,17 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
   var WEB_PAGE_BYTES = 4 * 1024 ** 2;
   function durable(fs, stateDir2) {
     try {
+      // A folder an earlier run left behind with another credential is not writable once the console
+      // frees the process, and then the queue has nowhere to live outside the app's own area. Opening
+      // the chain up first is the same repair the download destination gets, and it is what turned
+      // "Permission denied" here into a queue that survives a restart.
+      for (let depth = 0, at = stateDir2; depth < 4 && at && at !== "/"; depth += 1, at = at.replace(/\/[^/]+$/, "")) {
+        try {
+          fs.chmod(at, 511);
+        } catch {
+          // A path we cannot reach is left alone; the probe below says what it means.
+        }
+      }
       fs.mkdir(stateDir2, { recursive: true });
       // A folder that exists but takes no files (issue #9: every download failed with "Permission
       // denied" before it started) leaves the queue in the app data instead.
@@ -355,12 +366,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
             else console.log(`[download-queue] ${job2.id}: ${running ? "the helper is still serving it to the console" : "the helper serves it to the console again after a restart"} (${formatBytes(proxy.total)})`);
             watch(job2.id, "helper");
             job2.message = t("downloads.streamedBackground");
-          } else if (!proxy.background && typeof packages?.proxy === "function") {
-            const again = packages.proxy({ url: proxy.origin, total: proxy.total, file: proxy.file, token: proxy.token, port: proxy.port });
-            if (again.port !== proxy.port) console.log(`[download-queue] ${job2.id}: served again on port ${again.port}, not ${proxy.port}: the console's download cannot reconnect, so Retry it in the PS5's Downloads or download it again`);
-            else console.log(`[download-queue] ${job2.id}: served to the console again after a restart (${formatBytes(proxy.total)})`);
-            watch(job2.id, "app");
-            job2.message = t("downloads.streamedProxy");
+          } else if (!proxy.background) {
+            // The app's own server is gone: it was the piece that kept failing. A job this one served is
+            // not resumable - the console is fetching an address nothing answers on - so it is dropped
+            // from serving and the player is told to start it again, instead of waiting at zero bytes.
+            console.log(`[download-queue] ${job2.id}: it was served by the app itself, which no longer serves; start it again`);
+            proxy.done = true;
+            delete job2.proxy;
+            job2.state = "failed";
+            job2.error = "This download was handed to the console by an earlier session and cannot be resumed. Start it again.";
+            change();
           }
         } catch (error2) {
           console.log(`[download-queue] ${job2.id}: not served again: ${error2.message}`);
@@ -707,34 +722,29 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     // console takes is the one it installs.
     var linkShapes = (link) => {
       const shapes = [{ name: "as it came", url: link.url }];
-      if ((helper || typeof packages?.proxy === "function") && link.total)
-        shapes.push({ name: "through Padrino Store", proxied: "url" }, { name: "through Padrino Store on 127.0.0.1", proxied: "localUrl" });
+      // Only the helper serves a package here. The app's own server on 127.0.0.1 did the same job as a
+      // fallback, and it was the piece that kept failing: a listener that never came up left the console
+      // fetching an address nothing answered on, at zero bytes, for as long as the job stayed queued.
+      // With no helper the console installs from the link itself, which is what it does for any host.
+      if (helper && link.total) shapes.push({ name: "through Padrino Store", proxied: "url" });
       return shapes;
     };
-    // Padrino Store's own link to the package, or null when it cannot serve one. The helper first: its link
-    // keeps working once the app closes, which is the point of handing the package to the console. The
-    // app's own server is the fallback (no loader on 9021, a helper that did not start), and then
-    // Padrino Store has to stay open until the console has it.
+    // Padrino Store's own link to the package, or null when it cannot serve one. The helper's link keeps
+    // working once the app closes, which is the point of handing the package to the console. With no
+    // helper there is nothing to hand over and the console takes the link as it came.
     var proxyLink = async (job2, link) => {
       const file = job2.release.filename || job2.title;
-      if (helper) {
-        try {
-          return await helper.add({ url: link.url, total: link.total, file });
-        } catch (error2) {
-          console.log(`[download-queue] ${job2.id}: the package helper did not start (${error2.message}); serving it from the app, which has to stay open`);
-        }
-      }
-      if (typeof packages?.proxy !== "function") return null;
+      if (!helper) return null;
       try {
-        return { ...packages.proxy({ url: link.url, total: link.total, file }), background: false };
+        return await helper.add({ url: link.url, total: link.total, file });
       } catch (error2) {
-        console.log(`[download-queue] ${job2.id}: the app could not serve it to the console: ${error2.message}`);
+        console.log(`[download-queue] ${job2.id}: the package helper did not start (${error2.message}); the console installs the link itself`);
         return null;
       }
     };
     // Stops serving a link. Not "forget": that one deletes a job's files and drops it from the queue, and
     // a second function of that name replaced it, so Delete removed nothing (2026-10-25).
-    var unserve = (served) => served.background ? helper?.remove(served.token) : packages?.proxyRemove?.(served.token);
+    var unserve = (served) => served.background ? helper?.remove(served.token) : undefined;
     // What the host answers: the console's refusal names no cause, and this is the response it would have
     // had in front of it. A one-byte range, because a host that serves 85 GB will not answer a plain
     // request at all ("response exceeds maxBytes", 2026-10-25).

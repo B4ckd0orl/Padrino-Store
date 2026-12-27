@@ -9,6 +9,7 @@
 import { VERSION } from '../version.js';
 import { isRecord, readJSON } from './read-json.js';
 import { bounded } from './bounded.js';
+import { legacyStateDir, readFrom, stateDir } from './state-dir.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   // The catalog's own branch first, then the mirrors that serve GitHub's raw content when GitHub
@@ -21,7 +22,7 @@ import { FileSystem, Http } from '@ps5-react/core';
     "https://gcore.jsdelivr.net/gh/B4ckd0orl/Padrino-Store@catalog/catalog-update.json",
     "https://cdn.statically.io/gh/B4ckd0orl/Padrino-Store/catalog/catalog-update.json"
   ];
-  var DIR = `${FileSystem.dataDir}/padrino-store`;
+  var DIR = stateDir();
   var FILE = `${DIR}/catalog-update.json`;
   var TAG = `${DIR}/catalog-update.etag`;
   // The most network.request reads (native network_api.cpp: more is refused before any request);
@@ -60,7 +61,8 @@ import { FileSystem, Http } from '@ps5-react/core';
   }
   // The update kept by the last launch, for this version only.
   function loadUpdate() {
-    const update = readJSON(FileSystem, FILE, null, valid, log);
+    // Wherever an earlier version kept it: a moved folder must not drop the update it already had.
+    const update = readJSON(FileSystem, readFrom([FILE, `${legacyStateDir()}/catalog-update.json`], (path) => FileSystem.exists(path)), null, valid, log);
     if (!update) return null;
     if (update.version !== VERSION) {
       log(`kept update is for ${update.version}, this is ${VERSION}: not applied`);
