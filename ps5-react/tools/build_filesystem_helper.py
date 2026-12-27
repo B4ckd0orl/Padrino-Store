@@ -26,10 +26,18 @@ def main():
     logging = DEPS / "filesystemHelperLogging"
     pinned = LOCK["filesystemHelperLogging"]
     fetch(pinned["url"], logging / "ps5log.h", pinned["sha256"])
-    run(["python3", source / "tools/build_owned_daemon.py",
-         "--sdk", args.sdk.resolve(), "--logging-client", logging,
-         "--elf-helper", "--title", args.title])
     built = source / f"build/owned_root_helper-{args.title}"
+    try:
+        run(["python3", source / "tools/build_owned_daemon.py",
+             "--sdk", args.sdk.resolve(), "--logging-client", logging,
+             "--elf-helper", "--title", args.title])
+    except Exception:
+        # The daemon's own compile log holds the compiler's reason; our log only has its
+        # traceback, which names the command but not what the compiler said.
+        child = built / "build.log"
+        if child.is_file():
+            print(child.read_text()[-6000:], flush=True)
+        raise
     elf = built / "lapy.elf"
     manifest_path = built / "lapy-manifest.json"
     manifest = json.loads(manifest_path.read_text())
