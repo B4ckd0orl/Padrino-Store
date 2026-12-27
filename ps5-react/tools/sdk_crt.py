@@ -93,7 +93,13 @@ def build(sdk, tools=None):
     assert_coverage(sources / "kernel.c")
     tools = Path(tools) if tools else None
     compiler = tools / "clang" if tools and (tools / "clang").exists() else sdk / "bin/prospero-clang"
-    linker = tools / "ld.lld" if tools and (tools / "ld.lld").exists() else sdk / "bin/prospero-lld"
+    # Never silently fall back to the SDK's linker wrapper: it drives a dynamic link, which leaves a
+    # .dynamic section in a relocatable object and the payload build then refuses to take it.
+    linker = next((p for p in [tools / "ld.lld" if tools else None, shutil.which("ld.lld")] if p and Path(p).exists()), None)
+    if linker is None:
+        raise RuntimeError("building the payload CRT needs ld.lld (crt/Makefile: LD from llvm-config's "
+                           "bindir); the SDK's prospero-lld wrapper produces a dynamic object the "
+                           "payload link cannot take")
     work = ROOT / ".build" / "sdk-crt"
     work.mkdir(parents=True, exist_ok=True)
     objects = []
@@ -175,8 +181,10 @@ def main():
     parser = argparse.ArgumentParser(description="Rebuild the payload SDK's crt1.o for firmware 14.xx.")
     parser.add_argument("--sdk", type=Path, default=DEPS / "sdk/ps5-payload-sdk",
                         help="extracted ps5-payload-sdk release to install the rebuilt crt1.o into")
+    parser.add_argument("--tools", type=Path, default=None,
+                        help="directory holding clang and ld.lld, as crt/Makefile finds through llvm-config")
     args = parser.parse_args()
-    install(args.sdk.resolve())
+    install(args.sdk.resolve(), args.tools.resolve() if args.tools else None)
 
 
 if __name__ == "__main__":
