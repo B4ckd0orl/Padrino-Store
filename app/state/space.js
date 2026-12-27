@@ -14,6 +14,10 @@ import { formatBytes } from './size.js';
   }
   var SHOWN = 3;
   function spaceShortfall(root2, need, free, pending2) {
+    // A free figure the console would not give is not a full drive: it is a drive we could not
+    // measure, and turning that into "not enough space" sent people clearing a disk that was not
+    // the problem.
+    if (!Number.isFinite(free)) return "";
     const holders = pending2.map((job2) => ({ title: job2.title, bytes: stillNeeded(job2) })).filter((job2) => job2.bytes > 0).sort((a, b) => b.bytes - a.bytes);
     const reserved = holders.reduce((sum, job2) => sum + job2.bytes, 0);
     const left = Math.max(0, free - reserved);

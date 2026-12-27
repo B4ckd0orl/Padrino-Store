@@ -10,6 +10,38 @@
 import { isRecord, readJSON } from './read-json.js';
 import { bounded } from './bounded.js';
 import { pausedSource } from './paused-hosts.js';
+
+// The engine builds in Date.now() but not the Date object (QuickJS without the Date intrinsic:
+// ER_JS_INTRINSIC_DATE), so the stamp is formatted by hand here instead of new Date().toISOString().
+function isoStamp(at = Date.now()) {
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  const d = new Date2(at);
+  return `${d.year}-${pad(d.month)}-${pad(d.day)}T${pad(d.hour)}:${pad(d.minute)}:${pad(d.second)}Z`;
+}
+function Date2(at) {
+  const s = Math.floor(at / 1000);
+  const days = Math.floor(s / 86400);
+  const time = s - days * 86400;
+  // 1970-01-01 was a Thursday; a civil date from a day count, without the Date object.
+  let year = 1970;
+  let left = days;
+  for (;;) {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const span = leap ? 366 : 365;
+    if (left < span) break;
+    left -= span;
+    year += 1;
+  }
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let month = 0;
+  while (left >= monthDays[month]) {
+    left -= monthDays[month];
+    month += 1;
+  }
+  return { year, month: month + 1, day: left + 1,
+           hour: Math.floor(time / 3600), minute: Math.floor((time % 3600) / 60), second: time % 60 };
+}
 import { webURL } from './download-sources.js';
 import { snapshot } from './zstd-snapshot.js';
 import { FileSystem, Http } from '@ps5-react/core';
@@ -187,7 +219,9 @@ import { FileSystem, Http } from '@ps5-react/core';
       if (!items.length) throw new Error("its ITEMS array is empty");
       if (!items.every(validItem)) throw new Error("an item failed its checks");
       FileSystem.mkdir(DIR, { recursive: true });
-      FileSystem.writeFile(`${FILE}.tmp`, JSON.stringify({ format: 1, generated: new Date().toISOString(), items }));
+      // The engine builds in Date.now() but not the Date object itself, so the stamp is formatted
+      // here: new Date() throws ER_JS_INTRINSIC_DATE and takes the whole feed down with it.
+      FileSystem.writeFile(`${FILE}.tmp`, JSON.stringify({ format: 1, generated: isoStamp(), items }));
       FileSystem.rename(`${FILE}.tmp`, FILE);
       if (response.headers.etag) FileSystem.writeFile(TAG, response.headers.etag);
       log(`kept ${items.length} items of the catalog for the next launch`);

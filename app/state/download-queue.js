@@ -444,6 +444,18 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       if (!job2) throw new Error("Download is no longer in the queue.");
       return job2;
     };
+    // A folder an earlier run created with another credential is not writable once the console frees
+    // the process, and every file made under it is refused. Opening the folder up is cheap and turns
+    // "Permission denied" into a download; it is what the update already does for the app's own files.
+    function openUpPath(directory) {
+      for (let depth = 0, at = directory; depth < 4 && at && at !== "/"; depth += 1, at = at.replace(/\/[^/]+$/, "")) {
+        try {
+          fs.chmod(at, 511);
+        } catch {
+          // A path we cannot reach is left alone; the caller says what it means.
+        }
+      }
+    }
     const artifactFor = (release, root2) => release.parts ? {
       directory: `${root2}/downloads/sets/${release.filename}`,
       destination: `${root2}/downloads/extracted/${release.filename}`,
@@ -933,9 +945,34 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           change();
         }
         const held = Math.max(job2.written, fs.stat(`${job2.downloadDestination}.part`)?.size || 0);
-        if (!fs.exists(job2.downloadDestination) && fs.diskUsage(job2.root).free < stillNeeded({ ...job2, written: held }) + MARGIN2)
-          throw new Error("Not enough space on the selected drive. Free space and retry.");
+        if (!fs.exists(job2.downloadDestination)) {
+          // A drive the console would not let us measure is not a full one: only a real figure can
+          // say a game does not fit, and an unreadable stat used to do exactly that.
+          let free = null;
+          try {
+            free = fs.diskUsage(job2.root).free;
+          } catch {
+            free = null;
+          }
+          if (Number.isFinite(free) && free < stillNeeded({ ...job2, written: held }) + MARGIN2)
+            throw new Error("Not enough space on the selected drive. Free space and retry.");
+        }
         fs.mkdir(job2.artifact.directory, { recursive: true });
+        // The folder an earlier run left behind can be owned by another credential, and then the file
+        // is refused before it exists ("Permission denied" when starting a download). Opening it up
+        // first is what turns that into a download instead of a dead end.
+        openUpPath(job2.artifact.directory);
+        // A link the app itself served is only alive for the session that made it: a job restored from
+        // an earlier one points at 127.0.0.1, where nothing listens any more, and every retry bounces
+        // off it for ever. The host's own link is what was being served, so the job is rebuilt around
+        // that instead - or said plainly that it has to be started again.
+        if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?(?:[/?#]|$)/i.test(job2.options?.url || "")) {
+          const origin = job2.proxy?.origin;
+          if (!origin)
+            throw new Error("This download was handed to the console by an earlier session and cannot be resumed. Start it again.");
+          job2.options = { ...job2.options, url: origin, browserUrl: origin };
+          console.log(`[download-queue] ${job2.id}: a link served by an earlier session was rebuilt from ${origin}`);
+        }
         active2.transferring = true;
         const rangeBytes = fs.exists(job2.downloadDestination + ".part")
           ? job2.checkpointRangeBytes || job2.options.rangeBytes || 16 * 1024 * 1024
@@ -999,6 +1036,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // restricted or removed item, so it reads as a dead link.
         const refused = archiveRefusal(job2.parts ? job2.currentSource : job2.release, cause(error2.message));
         if (refused) error2 = new Error(`Source unavailable: HTTP ${refused}. Choose another source.`);
+        // The engine words a transfer it dropped as "cancelled" and names no cause. On its own that
+        // reads as nothing anyone can act on, so it says what is actually known: the file did not
+        // finish, and why is not known - which is what Retry or another source is for.
+        if (!job2.cancelling && /\bcancelled\b/i.test(cause(error2.message)))
+          error2 = new Error("The transfer stopped before it finished and the console did not say why. Retry, or choose another source.");
         // A link captured from the browser may wait in the queue past its life: refused before a byte
         // was written, it asks for the page's check again instead of reading as a dead source.
         const unwritten = !(job2.parts ? job2.parts[job2.partIndex]?.written : job2.written);
@@ -1322,7 +1364,14 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           result = outcome.result;
         }
         if (!result) {
-          if (!fs.exists(job2.output) && fs.diskUsage(job2.root).free < (estimate || 0) + MARGIN2)
+          // As at download start: a drive the console would not let us measure is not a full one.
+          let free = null;
+          try {
+            free = fs.diskUsage(job2.root).free;
+          } catch {
+            free = null;
+          }
+          if (!fs.exists(job2.output) && Number.isFinite(free) && free < (estimate || 0) + MARGIN2)
             throw new Error("Not enough space to extract this download. Free space and retry.");
           const { password: listed, ...unlocked } = options;
           const passwords = [listed, ...KNOWN_PASSWORDS.filter((password) => password !== listed)];
@@ -2149,11 +2198,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       let handingOff = false;
       try {
         const anchor = captureAnchor(job2.titleId);
-        console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl), "- watching any file link carrying", anchor);
         // A LinkVault record's catalog size is the whole vault's, not the file's: compared with the
         // captured file it refused the right one every time. Only a direct host's size is evidence.
         const vaulted = webURL(job2.browserUrl).host === "link-vault.org";
         const catalogBytes = vaulted ? null : source2.sizeBytes || null;
+        // What is being hunted is named here on purpose: when a capture comes back empty this is the
+        // only place that says what it was looking for and where, and "near misses 0" on its own
+        // cannot tell a wrong anchor from a page that never showed the link.
+        console.log("[browser-capture] source:", sourceForLog(source2, job2.browserUrl),
+          "- watching any file link carrying", anchor || "(any file link)",
+          "- part", linkPageMetadata(source2).part || "-", "size", catalogBytes || "unknown");
         const akiraBox = /(?:^|\.)akirabox\.(?:com|to)$/.test(webURL(job2.browserUrl).host) || vaulted && /#AkiraBox$/.test(job2.browserUrl);
         const akiraPart = akiraBox ? linkPageMetadata(source2).part : null;
         // A link the probe refuses (a page, an expired route) does not end the session: the payload
@@ -2289,7 +2343,15 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const pending2 = holding(root2);
           const held = orphan ? Math.min(fs.stat(`${artifact2.destination}.part`)?.size || 0, release.sizeBytes) : 0;
           const need = stillNeeded({ release, artifact: artifact2, total: release.sizeBytes, written: held });
-          const shortfall = spaceShortfall(root2, need, fs.diskUsage(root2).free, pending2);
+          // A drive the console would not let us measure is not a full one: only a real figure can
+          // say a game does not fit.
+          let free = null;
+          try {
+            free = fs.diskUsage(root2).free;
+          } catch {
+            free = null;
+          }
+          const shortfall = spaceShortfall(root2, need, free, pending2);
           if (shortfall) throw new Error(shortfall);
         }
         jobs.push({

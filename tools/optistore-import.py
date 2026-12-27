@@ -6,6 +6,11 @@
 #
 # Only the best links per game go through: base releases first, then hosts the app already downloads
 # from. `--new-only` keeps just the games the catalog does not list yet.
+#
+# Art: a source's cover comes here as a URL that can be a WebP the console cannot decode and can sit
+# on someone else's CDN. `tools/covers-fix.py --only-missing --apply` runs afterwards and keeps each
+# game's own art as covers/<title-id>.jpg, which is what the console reads and what makes one game
+# showing another's art impossible. `tools/verify-covers.py` refuses a catalog where that is not so.
 import argparse
 import json
 import os

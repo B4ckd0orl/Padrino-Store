@@ -11,7 +11,16 @@ import { isRecord, readJSON } from './read-json.js';
 import { bounded } from './bounded.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
-  var URL2 = "https://raw.githubusercontent.com/B4ckd0orl/Padrino-Store/catalog/catalog-update.json";
+  // The catalog's own branch first, then the mirrors that serve GitHub's raw content when GitHub
+  // itself is unreachable: a catalog that cannot be read leaves the app at the build's own, and one
+  // host is one block away from that. Each is tried in turn until one answers.
+  var URLS = [
+    "https://raw.githubusercontent.com/B4ckd0orl/Padrino-Store/catalog/catalog-update.json",
+    "https://cdn.jsdelivr.net/gh/B4ckd0orl/Padrino-Store@catalog/catalog-update.json",
+    "https://fastly.jsdelivr.net/gh/B4ckd0orl/Padrino-Store@catalog/catalog-update.json",
+    "https://gcore.jsdelivr.net/gh/B4ckd0orl/Padrino-Store@catalog/catalog-update.json",
+    "https://cdn.statically.io/gh/B4ckd0orl/Padrino-Store/catalog/catalog-update.json"
+  ];
   var DIR = `${FileSystem.dataDir}/padrino-store`;
   var FILE = `${DIR}/catalog-update.json`;
   var TAG = `${DIR}/catalog-update.etag`;
@@ -89,7 +98,22 @@ import { FileSystem, Http } from '@ps5-react/core';
     const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
     const request = bounded(FETCH_TIMEOUT_MS, signal);
     try {
-      const response = await Http.request(URL2, { headers: { Accept: "application/json", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, signal: request.signal });
+      // Every mirror in turn: one that cannot be reached is the next one's business, not the end of
+      // the update. A mirror that answers carries the whole verdict (304, 404, the body).
+      let response = null;
+      for (const url of URLS) {
+        if (request.cancelled()) return;
+        try {
+          response = await Http.request(url, { headers: { Accept: "application/json", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, signal: request.signal });
+          if (response.status !== 599) break;
+          response = null;
+        } catch (error2) {
+          // No URL object here: the engine builds in far less of the web platform than a browser.
+          log(`${/^https?:\/\/([^/?#]+)/.exec(url)?.[1] || url} did not answer (${error2.message}); trying the next`);
+          response = null;
+        }
+      }
+      if (!response) throw new Error("no mirror answered");
       if (response.status === 304) {
         log("no change since the kept update");
         return;

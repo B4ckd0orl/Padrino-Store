@@ -80,7 +80,9 @@ void run(std::shared_ptr<Job> job) {
   }
   std::lock_guard lock(job->mutex);
   job->snapshot.state = job->cancelled ? "cancelled" : !url.empty() ? "completed" : "failed";
-  // A cancel shuts the socket down, which the loop above reads as a payload that stopped answering.
+  // A cancel shuts the socket down, which the loop above reads as a payload that stopped answering:
+  // naming that here is what made a capture the app itself dropped look like a payload that died.
+  if (job->cancelled) error = "cancelled by the app";
   job->snapshot.error = job->cancelled ? "" : error;
   async_log::write("[browser-capture] task=%u state=%s%s%s", job->snapshot.id, job->snapshot.state.c_str(),
     error.empty() ? "" : " reason=", error.c_str());

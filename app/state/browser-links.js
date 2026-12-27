@@ -25,6 +25,13 @@ import { webURL } from './download-sources.js';
   // browser_url.c holds the same rules.
   function opaqueFileRoute(host, path) {
     if (/^a-[a-z0-9-]+\.1fichier\.com$/.test(host)) return /^\/[A-Za-z0-9]{10,256}$/.test(path);
+    // The hosts whose link is a route rather than a name: without this a capture could never take
+    // one, since there is no extension to find and no name to carry the title id (issue #6 again).
+    if (host === "1fichier.com") return /^\/\?[A-Za-z0-9_-]{8,256}$/.test(path);
+    if (host === "akirabox.com" || host === "akirabox.to") return /^\/[A-Za-z0-9_-]{4,64}\/(?:file|download)$/.test(path);
+    if (host === "mocha.my") return /^\/share\/[A-Za-z0-9._-]{4,128}$/.test(path);
+    if (host === "gofile.io") return /^\/d\/[A-Za-z0-9]{4,64}$/.test(path);
+    if (host === "rootz.so") return /^\/[A-Za-z0-9_-]{4,128}\/?$/.test(path);
     // Buzzheavier's file server, as its Download button's hx-redirect names it.
     if (/^[a-z0-9-]+\.buzzheavier\.com$/.test(host) && !host.startsWith("www.")) return /^\/d\/[A-Za-z0-9]{8,32}\?v=[A-Za-z0-9_-]{32,1024}$/.test(path);
     if (/^tunnel\d+\.dlproxy\.uk$/.test(host)) return /^\/[^/?]{8}\/[^/?]{32,1024}\?sig=[^&]+$/.test(path) && /^[!-~]+$/.test(path) && !path.includes("\\");
@@ -35,7 +42,8 @@ import { webURL } from './download-sources.js';
   function hostPage(host, path) {
     const bare = host.replace(/^www\./, "");
     if (bare === "link-vault.org" || host.endsWith(".link-vault.org") || bare === "mediafire.com") return true;
-    if (bare === "akirabox.com" || bare === "akirabox.to") return !path.startsWith("/download/");
+    // Its file lives at /<id>/file or /<id>/download; the bare route and /<id>/folder are its pages.
+    if (bare === "akirabox.com" || bare === "akirabox.to") return !/^\/[A-Za-z0-9_-]{4,64}\/(?:file|download)$/.test(path);
     if (bare === "vikingfile.com" || bare === "vik1ngfile.site" || bare === "vik1ngf1le.online") return path.startsWith("/f/");
     if (["datanodes.to", "datanodes.co", "filekeeper.net", "datavaults.co"].includes(bare)) {
       // Their page is the bare 12-character route; the same route with a file under it is the file

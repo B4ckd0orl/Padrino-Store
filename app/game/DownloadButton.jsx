@@ -58,7 +58,10 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
       // The drive picked last time (issue #103), unless it went away or has no room for this release.
       return storageIndex(roots, downloadRoot(), (root2) => {
         const need2 = spaceNeeded(first, root2);
-        return !need2 || freeBytes(root2) >= need2 + MARGIN2;
+        // Unknown is not "does not fit": a drive the console would not let us measure still has
+        // room, and refusing it is what put "this drive does not fit" on games with space to spare.
+        const free2 = freeBytes(root2);
+        return !need2 || free2 === null || free2 >= need2 + MARGIN2;
       });
     });
     const release = releases[selected];
