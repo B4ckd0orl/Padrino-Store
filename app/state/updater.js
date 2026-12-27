@@ -3,6 +3,7 @@
 // folder stays in workDir/previous as the rollback copy on a quick update, and a clean one removes
 // it. clear() spares that folder, so the copy survives the next update check.
 
+import { freeSpace } from './space.js';
 import { formatBytes } from './size.js';
 
   var SECTOR = 512;
@@ -109,8 +110,9 @@ import { formatBytes } from './size.js';
     }
     function ensureRoomForImage(update) {
       const needed = Math.ceil(fs.stat(image).size * 1.1) + update.size + 64 * MIB;
-      const { free } = fs.diskUsage(workDir);
-      if (free < needed) throw new Error(`The update needs ${formatBytes(needed)} free next to ${image}; ${formatBytes(free)} is`);
+      // Unknown when the console refuses statfs (space.js): the update goes ahead then.
+      const free = freeSpace(fs, workDir);
+      if (free !== null && free < needed) throw new Error(`The update needs ${formatBytes(needed)} free next to ${image}; ${formatBytes(free)} is`);
     }
     function installedImage() {
       if (!fs.exists(marker)) return null;
