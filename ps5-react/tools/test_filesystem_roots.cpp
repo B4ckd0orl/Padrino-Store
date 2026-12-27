@@ -149,6 +149,11 @@ extern "C" int sceNetTerm() { return 0; }
 extern "C" int sceNetPoolCreate(const char*, int, int) { return 1; }
 extern "C" int sceNetPoolDestroy(int) { return 0; }
 void host_platform_prepare_filesystem_access() {}
+// The homebrew enabler this asks lives on the console and speaks over the network. Here it is never
+// up, which is the case these tests are about: the roots fall back to the shipped helper.
+namespace hen_jailbreak {
+bool request() { return false; }
+}
 
 void reset(bool writable_sandbox) {
   fixture::directories = {{"/app0", true}, {"/download0", writable_sandbox},
@@ -200,7 +205,10 @@ int main() {
   status = elevation::Status::transport_error;
   initialize_filesystem_access();
   assert(!console_filesystem_accessible());
-  assert(!fixture::directories.contains("/data/ps5-react"));
+  // The log area is created before the request, so it outlives the request failing: on 14.00+ this
+  // is the only trace a console leaves. It is not a data root, so nothing is redirected due to it.
+  assert(fixture::directories.contains("/data/ps5-react"));
+  assert(fixture::directories.contains("/data/ps5-react/" PS5_REACT_TITLE));
   expect_path("/download0/file", "/download0/file");
 
   // Elevation moved the root, and another instance's sandbox holds _000: each root is the
