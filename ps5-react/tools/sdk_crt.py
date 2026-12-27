@@ -76,8 +76,14 @@ def assert_coverage(kernel_c):
     print("payload CRT: firmware groups " + ", ".join(state), flush=True)
 
 
-def build(sdk):
-    """crt1.o from the patched CRT sources, following crt/Makefile's own recipe."""
+def build(sdk, tools=None):
+    """crt1.o from the patched CRT sources, following crt/Makefile's own recipe.
+
+    The recipe's compiler and linker are the host LLVM's (Makefile.inc: CC and LD come from
+    llvm-config's bindir), not the SDK's prospero wrappers: linking the units through the SDK's
+    own linker produced an object whose .dynamic disagreed with the one the final link expects,
+    and the payload build died there rather than at startup.
+    """
     sources = dependency("payloadSdkCrt") / "crt"
     missing = [unit for unit in UNITS if not (sources / unit).exists()]
     if missing:
@@ -85,22 +91,59 @@ def build(sdk):
     # Checked before a single object is compiled: a CRT that stops at 13.60 would build fine and
     # only die at runtime, on the consoles it was supposed to fix.
     assert_coverage(sources / "kernel.c")
+    tools = Path(tools) if tools else None
+    compiler = tools / "clang" if tools and (tools / "clang").exists() else sdk / "bin/prospero-clang"
+    linker = tools / "ld.lld" if tools and (tools / "ld.lld").exists() else sdk / "bin/prospero-lld"
     work = ROOT / ".build" / "sdk-crt"
     work.mkdir(parents=True, exist_ok=True)
     objects = []
     for unit in UNITS:
         obj = work / (Path(unit).stem + ".o")
         flags = CFLAGS + (["-masm=intel"] if unit.endswith(".S") else [])
-        run([sdk / "bin/prospero-clang", "-c", *flags, "-o", obj, sources / unit],
+        run([compiler, "-c", *flags, "-o", obj, sources / unit],
             log=work / f"compile-{Path(unit).stem}.log")
         objects.append(obj)
     crt1 = work / "crt1.o"
-    run([sdk / "bin/prospero-lld", "-m", "elf_x86_64", "-r", "-o", crt1, *objects],
-        log=work / "link.log")
+    run([linker, "-m", "elf_x86_64", "-r", "-o", crt1, *objects], log=work / "link.log")
+    assert_relocatable(crt1)
     return crt1
 
 
-def install(sdk):
+def assert_relocatable(crt1):
+    """A startup object the final link cannot take is worse than none: the payload build dies on it.
+
+    The stock object is an ET_REL file carrying no .dynamic section; anything else here is not the
+    recipe, and saying so beats an unrelated link error much later in someone else's build.
+    """
+    blob = Path(crt1).read_bytes()
+    if blob[:4] != b"\x7fELF" or int.from_bytes(blob[16:18], "little") != 1:
+        raise RuntimeError(f"{crt1} is not an ELF relocatable object")
+    section_offset = int.from_bytes(blob[40:48], "little")
+    entry_size = int.from_bytes(blob[58:60], "little")
+    count = int.from_bytes(blob[60:62], "little")
+    strings = int.from_bytes(blob[62:64], "little")
+    if not entry_size or not count or strings >= count:
+        return
+
+    def header(index):
+        return blob[section_offset + index * entry_size:section_offset + (index + 1) * entry_size]
+
+    names_at = int.from_bytes(header(strings)[24:32], "little")
+    names_in = int.from_bytes(header(strings)[32:40], "little")
+    table = blob[names_at:names_at + names_in]
+    for index in range(count):
+        entry = header(index)
+        if len(entry) < 8:
+            continue
+        start = int.from_bytes(entry[:4], "little")
+        end = table.find(b"\0", start)
+        if table[start:end if end >= 0 else None] == b".dynamic":
+            raise RuntimeError(
+                f"{crt1} carries a .dynamic section: the payload build cannot link it. Rebuild the "
+                "CRT with crt/Makefile's own compiler and linker (tools passed to sdk_crt.build).")
+
+
+def install(sdk, tools=None):
     """Rebuilds crt1.o and puts it where the toolchain looks for it.
 
     The SDK's own startup object is replaced only when it is byte for byte the one the pinned
@@ -109,7 +152,7 @@ def install(sdk):
     """
     sdk = Path(sdk)
     target = sdk / "target/lib/crt1.o"
-    built = build(sdk)
+    built = build(sdk, tools)
     if target.exists():
         current = digest(target)
         if current == digest(built):
