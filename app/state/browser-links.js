@@ -87,11 +87,14 @@ import { webURL } from './download-sources.js';
       return false;
     }
   }
-  async function rangeProbe(http, url, signal) {
+  async function rangeProbe(http, url, signal, referer) {
+    // A CDN that refuses a bare probe answers once the page it serves is named (AkiraBox and
+    // similar), so the page goes along as the Referer.
+    const headers = { Range: "bytes=0-0", ...(referer ? { Referer: referer } : {}) };
     for (let redirects = 0; redirects <= 5; redirects++) {
       const response = await http.request(url, {
         method: "GET",
-        headers: { Range: "bytes=0-0" },
+        headers,
         signal,
         maxBytes: 8192,
         followRedirects: false
@@ -102,6 +105,22 @@ import { webURL } from './download-sources.js';
       url = location2.startsWith("/") && !location2.startsWith("//") ? webURL(url).origin + location2 : location2;
       if (!url.startsWith("https://")) throw new Error("Captured file redirected to an unsupported download host.");
     }
+  }
+  // A host that refuses ranges outright is asked with HEAD instead, and asked twice: only a pair
+  // that agrees is a file rather than a fluke of the first request.
+  async function headProbe(http, url, signal, referer) {
+    const ask = () => http.request(url, {
+      method: "HEAD",
+      headers: referer ? { Referer: referer } : {},
+      signal,
+      maxBytes: 8192,
+      followRedirects: true
+    });
+    const first = await ask();
+    const second = await ask();
+    if (first.status !== second.status || first.headers?.["content-length"] !== second.headers?.["content-length"])
+      throw new Error("Captured file failed validation or expired. Reopen the page and retry.");
+    return second;
   }
   // The file name a server declares: RFC 6266's filename*, else filename.
   function dispositionName(value) {
@@ -139,7 +158,17 @@ import { webURL } from './download-sources.js';
     const link = plainLink(url);
     if (!matchingLink(link, metadata.anchor))
       throw new Error("Captured link does not name this game's file. Enter the final file link.");
-    const response = await rangeProbe(http, link, signal);
+    // First the one-byte range, naming the page it came from. A host that answers with a page
+    // instead of the file, or with nothing at all, is asked with HEAD instead.
+    let response;
+    try {
+      response = await rangeProbe(http, link, signal, metadata.referer);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      response = null;
+    }
+    if (!response || !response.ok || /html|json|xml|text\//i.test(response.headers?.["content-type"] || ""))
+      response = await headProbe(http, link, signal, metadata.referer);
     const ranged = response.status === 206;
     const range = /^bytes 0-0\/(\d+)$/i.exec(response.headers?.["content-range"] || "");
     const length = Number(response.headers?.["content-length"]);

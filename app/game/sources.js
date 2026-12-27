@@ -115,8 +115,9 @@ import { formatBytes } from '../state/size.js';
   // needs is shown where the player checks it themselves (game details, the download tips).
   function compatibility(release) {
     if (isPatchOnly(release)) return { tone: "warn", text: t("sources.status.patch") };
-    // A PS5 PKG's firmware limit outweighs its being a DLC: the source list has room for one line.
-    if (isPs5Package(release)) return { tone: "warn", text: t("sources.status.package") };
+    // No firmware verdict for a package: whether one installs depends on kstuff being loaded, not on
+    // a number the console reports (and the jailbreak raises what it reports). The row already says
+    // what the file is, so a warning here only talked people out of a source that works.
     if (isDlc(release)) return { tone: "info", text: t("sources.status.dlc") };
     return null;
   }

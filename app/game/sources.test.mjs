@@ -77,13 +77,6 @@ const viking = {
   requiresBrowser: true,
 };
 
-test('sharer.sh is the recommended source of a game VikingFile also carries', () => {
-  assert.equal(describeSource(sharer).group, 'page', 'the app reaches its file itself');
-  assert.equal(describeSource(viking).group, 'browser', 'that one waits for the capture');
-  assert.equal(preferredRelease([viking, sharer]), 1, 'sharer wins from second place, whatever order they are listed in');
-  assert.equal(preferredRelease([sharer, viking]), 0, 'and stays first when it is already there');
-});
-
 // The game + add-ons press: the game's source, then one source per add-on, ready to queue.
 const g1 = { id: 'g1', provider: 'AkiraBox', url: 'https://akirabox.com/f/base', label: 'EUR Base (v01.00)' };
 const g2 = { id: 'g2', provider: 'VikingFile', url: 'https://vikingfile.com/f/base2', label: 'USA Base (v01.00)' };

@@ -15,6 +15,9 @@ const METADATA_DELAY_MS = 800;
 const args = process.argv.slice(2);
 const LIMIT = parseInt(args[args.indexOf("--limit") + 1]) || Infinity;
 const PLATFORM = args[args.indexOf("--platform") + 1] || null;
+// A saved list of the dead links, for rows that are no longer in the catalog (they were removed
+// once confirmed gone): replacements are searched for those instead of for what the files hold.
+const DEAD = args.includes("--dead") ? args[args.indexOf("--dead") + 1] : null;
 
 async function searchArchiveOrg(query, retries = 3) {
   for (let attempt = 0; attempt < retries; attempt++) {
@@ -208,8 +211,31 @@ function extractGameName(url) {
 }
 
 async function main() {
-  const files = (await readdir(RELEASES_DIR)).filter((f) => f.endsWith(".json"));
   const deadEntries = [];
+  if (DEAD) {
+    // The rows were removed from the catalog once they were confirmed gone, so the inventory a run
+    // left behind is what replacements are searched for. `allDead` is not knowable any more: every
+    // listed game now has live sources, so these are extra mirrors rather than rescues.
+    const saved = JSON.parse(await readFile(DEAD, "utf8"));
+    const byFile = new Map();
+    for (const row of saved.rows || []) {
+      if (!byFile.has(row.file)) byFile.set(row.file, []);
+      byFile.get(row.file).push(row);
+    }
+    for (const [file, rows] of byFile) {
+      const id = file.replace(".json", "");
+      if (PLATFORM === "ps5" && !id.startsWith("PPSA")) continue;
+      if (PLATFORM === "ps4" && !id.startsWith("CUSA")) continue;
+      deadEntries.push({
+        id,
+        file,
+        platform: id.startsWith("PPSA") ? "ps5" : "ps4",
+        allDead: false,
+        deadUrls: rows.map((r) => ({ url: r.url, format: r.format, label: r.filename })),
+      });
+    }
+  } else {
+  const files = (await readdir(RELEASES_DIR)).filter((f) => f.endsWith(".json"));
 
   for (const file of files) {
     const id = file.replace(".json", "");
@@ -232,6 +258,7 @@ async function main() {
       allDead: releases.every((r) => r.unavailableReason),
       deadUrls: dead.map((r) => ({ url: r.url, format: r.format, label: r.label })),
     });
+  }
   }
 
   console.log(`Found ${deadEntries.length} files with dead links (${deadEntries.filter((e) => e.allDead).length} fully dead)`);

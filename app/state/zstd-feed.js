@@ -8,6 +8,7 @@
 // capture (state/viking-capture.js).
 
 import { isRecord, readJSON } from './read-json.js';
+import { bounded } from './bounded.js';
 import { pausedSource } from './paused-hosts.js';
 import { webURL } from './download-sources.js';
 import { snapshot } from './zstd-snapshot.js';
@@ -20,6 +21,7 @@ import { FileSystem, Http } from '@ps5-react/core';
   // The page is about 31 KB; the most network.request reads (native network_api.cpp: more is
   // refused before any request) is what the catalog's own update already allows itself.
   var MAX_BYTES = 512 * 1024;
+  var FEED_TIMEOUT_MS = 15000;
   var ID = /^[A-Z]{4}\d{5}$/;
   var COVER_ORIGIN = "https://francovoid9.github.io/zstd-catalog/";
   // The store's own covers/ folder, the origin every other game's cover already uses: the three
@@ -164,10 +166,13 @@ import { FileSystem, Http } from '@ps5-react/core';
   // read again; one that fails a check is not kept. Without anything published the 404 leaves the
   // catalog the build's own. The signal a resolution holds cancels it (state/net-turn.js), so the
   // player's link never waits behind this request.
-  async function fetchZstdFeed(signal) {
+  async function fetchZstdFeed(signal, retry = true) {
+    // A request that never answers holds the app offline with nothing to show for it, and a kept
+    // ETag the server no longer honours can refuse the feed for good: both are dealt with here.
+    const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
+    const request = bounded(FEED_TIMEOUT_MS, signal);
     try {
-      const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
-      const response = await Http.request(URL2, { headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, ...(signal ? { signal } : {}) });
+      const response = await Http.request(URL2, { headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, signal: request.signal });
       if (response.status === 304) {
         log("no change since the kept feed");
         return;
@@ -188,6 +193,19 @@ import { FileSystem, Http } from '@ps5-react/core';
       log(`kept ${items.length} items of the catalog for the next launch`);
     } catch (error2) {
       log(`not read: ${error2.message}`);
+      // The player's own request cancelled this one: nothing to recover from. A deadline that ran
+      // out is not a cancellation, and the read is worth one more try without the kept ETag.
+      if (retry && etag && !request.cancelled()) {
+        try {
+          await FileSystem.removeAsync(TAG);
+        } catch {
+          // A tag that cannot be dropped is still not sent again this round.
+        }
+        log("dropped the kept ETag and read again without it");
+        await fetchZstdFeed(signal, false);
+      }
+    } finally {
+      request.cancel();
     }
   }
   // The hosts the feed links to: the provider name the row and its source picker show, the

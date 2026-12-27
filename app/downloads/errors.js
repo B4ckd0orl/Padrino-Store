@@ -24,6 +24,10 @@ import { t } from '../i18n/core.js';
     [/needs the payload loader to extract/i, "archiveNoLoader", "startLoaderRetry"],
     // The engine's heap had no room for the extraction; a fresh launch frees it.
     [/not enough memory to extract/i, "noMemory", "reopenApp"],
+    // The console refused the app's own folder: one an earlier run left behind with other
+    // credentials can be unwritable once the process is freed. Not a space problem, and not
+    // something the player can fix from their internet connection.
+    [/permission denied|EACCES|read-only file system|EROFS/i, "dataNotWritable", "dataFix"],
     // Every known password was tried before this shows (download-queue.js), and the downloaded files stay:
     // cancelling would delete them (issue #54).
     [/password is missing|passphrase required/i, "archivePasswordMissing", "passwordKeepFiles"],
@@ -47,11 +51,15 @@ import { t } from '../i18n/core.js';
     // download password no longer opens, and its pauses, which are a wait and not a dead link.
     [/Sharer has no file for this link|Sharer could not prepare this file/i, "linkGone", "otherSource"],
     [/Sharer needs this file's download password/i, "sharerLocked", "otherSource"],
-    [/Sharer (?:is still preparing|'s downloads are paused)/i, "serverBusy", "retryLater"],
+    [/Sharer (?:is still preparing|'s downloads are paused)/i, "serverBusy", "busyWait"],
     [/space/i, "noSpace", "freeThenRetry"],
     [/storage (disconnected|changed|identity)|reconnect|original storage root/i, "driveDisconnected", "reconnect"],
     [/HTTP (404|410|403|401)\b/, "linkGone", "otherSource"],
-    [/HTTP (429|5\d\d)\b/, "serverBusy", "retryLater"],
+    [/HTTP (429|5\d\d)\b/, "serverBusy", "busyWait"],
+    // Before the connection catch-all below: this is not the player's internet, it is the console
+    // refusing the app its filesystem, so no request can start at all (firmware 14.00+ is the case
+    // that leaves the title here). Telling them to check their connection sends them the wrong way.
+    [/console filesystem elevation|networking is not initialized/i, "noConsoleAccess", "noConsoleAccess"],
     [/resolve|connect|timeout|timed out|unreachable|receiving data|SSL|network/i, "noConnection", "checkConnection"],
     [/SHA|hash|verification|mismatch|changed the resource|truncated/i, "damaged", "restartFromZero"]
   ];
@@ -63,7 +71,7 @@ import { t } from '../i18n/core.js';
   // instead (issue #12). Checked before PLAIN, which would show the raw line.
   var SHADOW_CASES = [
     [/^ShadowMount HTTP (?:404|410)\b/, "shadowMount404", "shadowMountCheck"],
-    [/^ShadowMount HTTP (?:429|5\d\d)\b/, "serverBusy", "retryLater"],
+    [/^ShadowMount HTTP (?:429|5\d\d)\b/, "serverBusy", "busyWait"],
     [/^This ShadowMount version has no rescan API/, "shadowMountNoRescan", "shadowMountScan"]
   ];
   function explainError(error2, set = false) {

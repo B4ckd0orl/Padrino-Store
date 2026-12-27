@@ -136,13 +136,18 @@ int sessions_in(const char* path) {
 
 namespace crash_log {
 void start(const char* directory) {
+  // Called per writable directory until one takes the log, so a title whose first choice cannot hold
+  // it still ends up with one somewhere. A second call after one that opened is a no-op.
+  if (log_fd.load(std::memory_order_acquire) >= 0) return;
   char current[320], previous[320];
   std::snprintf(current, sizeof current, "%s/app.log", directory);
   std::snprintf(previous, sizeof previous, "%s/app.prev.log", directory);
   if (sessions_in(current) >= kSessions) ::rename(current, previous);
   log_fd = ::open(current, O_WRONLY | O_CREAT | O_APPEND, 0644);
-  started.store(true, std::memory_order_release);
+  // A directory that cannot hold the log leaves everything buffered for the next call, which may
+  // find one that can; nothing is dropped while no file is open. Only an open file starts a session.
   if (log_fd >= 0) {
+    started.store(true, std::memory_order_release);
     // When this session began, so a file of several sessions shows which one is which.
     char line[96];
     const time_t now = ::time(nullptr);
@@ -153,12 +158,12 @@ void start(const char* directory) {
       : std::snprintf(line, sizeof line, "\n%s(time unknown)\n", kSessionMark);
     if (n > 0) append(line, static_cast<std::size_t>(n));
     append(early, early_size.load());
+    log_modules();
   }
   struct sigaction action {};
   action.sa_sigaction = fatal;
   action.sa_flags = SA_SIGINFO | SA_RESETHAND;
   sigemptyset(&action.sa_mask);
   for (int signal : {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP}) sigaction(signal, &action, nullptr);
-  log_modules();
 }
 }

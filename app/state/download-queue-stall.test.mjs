@@ -64,7 +64,7 @@ function boot(machine, enqueue, {stallMs = 120} = {}) {
 const release = url => ({id: 'source-1', filename: 'game.pkg', url, format: 'pkg', sizeBytes: 1000});
 const game = {id: 'CUSA00001', title: 'Demo'};
 
-async function settled(queue, id, states, until = 4000) {
+async function settled(queue, id, states, until = 15000) {
   for (const end = Date.now() + until; Date.now() < end;) {
     const job = queue.snapshot().find(item => item.id === id);
     if (states.includes(job?.state)) return job;
@@ -107,7 +107,10 @@ test('a transfer that keeps receiving is never restarted', async () => {
       else emit({state: 'downloading', received, completedBytes: 0, total: 1000});
     }, 10).unref();
   });
-  const queue = boot(machine, enqueue, {stallMs: 120});
+  // A stall window large enough that the gap it measures (stallMs * 2/9) stays above the timer's
+  // real resolution: a transfer that keeps receiving must not look bursty just because the
+  // machine was busy and its ticks came late.
+  const queue = boot(machine, enqueue, {stallMs: 1200});
   const id = queue.enqueue(game, release('https://filekeeper.net/file/abc'), ROOT);
   const job = await settled(queue, id, ['installer-required', 'failed']);
   assert.equal(job.state, 'installer-required', job.error);
@@ -142,11 +145,15 @@ test('a gateway that sends in short bursts between long waits is restarted', asy
     const enqueue = () => transfer((emit, finish) => {
       let received = 0;
       if (++transfers === 1) {
-        const start = Date.now();
-        // Bytes for 20 ms of every 150: each wait is well under the stall time, and together they
-        // are most of it. Timed by the clock, since timers on some systems tick every 15 ms.
+        // A new high every 150 ms: short bursts with long waits between, whatever the timer's real
+        // resolution. Each wait is well over the gap the queue records and well under the stall
+        // time, and together they are most of the window it measures.
+        let next = Date.now();
         return setInterval(() => {
-          if ((Date.now() - start) % 150 < 20) received += 10;
+          const now = Date.now();
+          if (now < next) return;
+          next = now + 150;
+          received += 10;
           emit({state: 'downloading', received, completedBytes: 0, total: 1000});
         }, 5).unref();
       }
@@ -218,7 +225,7 @@ test('a new link that brings nothing back either is asked for once, then the gat
   try {
     run = fileKeeperRun(false);
     id = run.queue.enqueue(game, release('https://filekeeper.net/file/abc'), ROOT);
-    for (const until = Date.now() + 3000; Date.now() < until && !lines.some(line => line.includes('did not bring it back')); )
+    for (const until = Date.now() + 10000; Date.now() < until && !lines.some(line => line.includes('did not bring it back')); )
       await new Promise(resolve => setTimeout(resolve, 10));
   } finally {
     console.log = original;

@@ -67,7 +67,9 @@ import { sourceKind, webURL } from './download-sources.js';
   }
   var CATALOG_SLACK = 2 ** 30;
   function matchingSize(bytes, metadata) {
-    if (metadata.expectedBytes) return bytes === metadata.expectedBytes;
+    // A declared size that is a little off is not a different file: hosts round it and pages carry
+    // a stale one. Only a size far from what was declared is refused.
+    if (metadata.expectedBytes) return Math.abs(bytes - metadata.expectedBytes) <= Math.max(2 ** 21, metadata.expectedBytes / 100);
     if (!metadata.displaySize) return !metadata.catalogBytes || Math.abs(bytes - metadata.catalogBytes) <= CATALOG_SLACK;
     const { value, precision, unit } = metadata.displaySize;
     const power = { B: 0, KB: 1, KIB: 1, MB: 2, MIB: 2, GB: 3, GIB: 3, TB: 4, TIB: 4 }[unit];

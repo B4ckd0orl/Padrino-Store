@@ -207,10 +207,16 @@ import { FileSystem, Image } from '@ps5-react/core';
   };
   // Downloads art to the disk cache ahead of the screens that show it. The homebrew icons go first: the
   // Homebrew page shows about twenty at once, from a host that answers in about 400 ms. One call: the
-  // engine keeps a single warm list, which each call replaces.
+  // engine keeps a single warm list, which each call replaces, and it walks it in order, so the covers
+  // the Discover page draws first are put first here. That page opens on "newest" (ui/useSections.js),
+  // while the rest of the list keeps the order the app fetches fastest in.
+  var SHOWCASE_COVERS = 24;
   function warmCovers() {
     const icons = homebrewApps().map((app) => app.art.cover).filter(Boolean);
-    Image.warm([...icons, ...sortGames(games, "relevance").filter((game) => game.art.cover).map((game) => game.art.cover)]);
+    const ranked = sortGames(games, "relevance").filter((game) => game.art.cover);
+    const front = new Set(sortGames(games, "newest").filter((game) => game.art.cover).slice(0, SHOWCASE_COVERS));
+    const warm = (games2) => games2.map((game) => game.art.cover);
+    Image.warm([...icons, ...warm(ranked.filter((game) => front.has(game))), ...warm(ranked.filter((game) => !front.has(game)))]);
     // A game is matched against a haystack built the first time it is matched (state/query.js), which
     // reads its page for the description: build them here, a lot at a time, so the first search does
     // not pay for the whole catalog in one frame. The hidden ones are never searched, so never built.

@@ -388,9 +388,20 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     // A finished download that stayed a ".binary" before its header check knew PS5 packages and its
     // name was read (issues #24, #42) is routed now, once at launch, as a new one would be: a game
     // image to the homebrew folder for ShadowMount+, a PKG to the packages folder to install. One
-    // still unknown, or one an archive after all, is left where it is.
+    // still unknown, or one an archive after all, is left where it is. A file the host named with no
+    // extension at all is in the same case: whatever its type, it is sitting under a name the console
+    // cannot route by, so it is offered to the header check too.
+    const needsItsType = (path) => {
+      const name = String(path || "").split("/").pop();
+      if (!name) return false;
+      if (/[.](?:binary|bin)$/i.test(name)) return true;
+      // Not every dot ends a type: "Juego (v1.02)" carries none the console can route by. Only a
+      // short alphanumeric suffix counts as one.
+      const suffix = name.includes(".") ? name.split(".").pop() : "";
+      return !/^[a-z0-9]{1,7}$/i.test(suffix);
+    };
     for (const job2 of jobs) {
-      if (job2.state !== "file-downloaded" || job2.artifact?.nextAction !== "downloaded" || !/[.](?:binary|bin)$/i.test(job2.downloadDestination || "")) continue;
+      if (job2.state !== "file-downloaded" || job2.artifact?.nextAction !== "downloaded" || !needsItsType(job2.downloadDestination)) continue;
       const before = job2.artifact;
       try {
         if (!fs.exists(job2.downloadDestination)) continue;
@@ -401,11 +412,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           continue;
         }
         job2.state = job2.artifact.nextAction === "shadowmount" ? "downloaded" : "installer-required";
-        console.log(`[download-queue] ${job2.id}: a finished ".binary" is now ${job2.downloadDestination}`);
+        console.log(`[download-queue] ${job2.id}: a finished file awaiting its type is now ${job2.downloadDestination}`);
         change();
       } catch (error2) {
         if (!job2.routing) job2.artifact = before;
-        console.log(`[download-queue] ${job2.id}: a finished ".binary" stays as it is: ${error2.message}`);
+        console.log(`[download-queue] ${job2.id}: a finished file awaiting its type stays as it is: ${error2.message}`);
       }
     }
     // An archive's image published before 1.0.7 stayed inside "<homebrew>/<name>-extracted/", where
@@ -2177,7 +2188,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           console.log("[browser-capture] link captured:", linkForLog(result.url), "- validating one-byte range");
           let found;
           try {
-            found = await validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes }, session.cancel.signal);
+            // The page it was captured from goes along as the Referer: a CDN that refuses a bare
+            // probe (AkiraBox and similar) answers once the page it serves is named.
+            found = await validateCapturedLink(http, result.url, { anchor, sizeBytes: catalogBytes, referer: job2.browserUrl }, session.cancel.signal);
             // An AkiraBox set's parts are captured one by one, and the part before is still in the
             // browser's memory, on the same host and named for the same game: the file has to be the
             // part this source is.

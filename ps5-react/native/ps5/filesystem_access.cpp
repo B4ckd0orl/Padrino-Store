@@ -16,6 +16,7 @@
 #include <unistd.h>
 #if PS5_REACT_CONSOLE_FILESYSTEM
 #include "elevation.hpp"
+#include "hen_jailbreak.hpp"
 extern "C" {
 int sceNetInit(void);
 int sceNetTerm(void);
@@ -213,6 +214,17 @@ void sandbox_root(const char* name, const Before& before, char* out, std::size_t
 void initialize_filesystem_access() {
 #if PS5_REACT_CONSOLE_FILESYSTEM
   host_platform_prepare_filesystem_access();
+  // The log is opened here, before the elevation request further down: a failed elevation returns
+  // early and the log would never exist at all, which is exactly the state a console on firmware
+  // 14.00+ is left in - nothing to diagnose from. /data/ps5-react/<TITLE> is where the issue
+  // template tells people to look, and the app already writes there without elevation.
+  char title_data[256];
+  std::snprintf(title_data, sizeof title_data, "/data/ps5-react/%s", PS5_REACT_TITLE);
+  ensure_directory("/data/ps5-react");
+  ensure_directory(title_data);
+  crash_log::start(title_data);
+  // Second chance at the title's own sandbox area; it only takes when the one above could not open.
+  crash_log::start("/download0");
   const char* names[] = {"app0", "download0", "temp0"};
   char* roots[] = {app_root, data_root, temp_root};
   Before before[3];
@@ -225,15 +237,26 @@ void initialize_filesystem_access() {
       before[i].fd = -1;
     }
   }
-  const auto status = [] {
+  const char* how = "no transport";
+  const auto status = [&how] {
     Network network;
     // An already-initialized library can return an error from sceNetInit;
     // successful pool creation establishes that sockets can be attempted.
     if (network.pool < 0) return elevation::Status::transport_error;
-    return elevation::request(elevation::Capability::filesystem);
+    // A loaded homebrew enabler can free this process on demand, and it is what works on firmware
+    // 14.00+, where the helper this build ships can die before its main() and leave the title with
+    // no filesystem access at all. Only when no daemon takes it does the helper get a turn.
+    if (hen_jailbreak::request()) {
+      how = "hen";
+      return elevation::Status::ok;
+    }
+    const auto result = elevation::request(elevation::Capability::filesystem);
+    // The helper's own name, read only where the helper ran.
+    how = elevation::path();
+    return result;
   }();
   hui::sys::log("[PS5-REACT] filesystem access status=%u path=%s",
-                static_cast<unsigned>(status), elevation::path());
+                static_cast<unsigned>(status), how);
   if (status == elevation::Status::ok)
     for (int i = 0; i < 3; ++i) sandbox_root(names[i], before[i], roots[i], sizeof app_root);
   for (const Before& held : before)
@@ -242,18 +265,30 @@ void initialize_filesystem_access() {
   console_access = true;
   remove_legacy_image_cache();
   if (!writable(data_root)) {
-    hui::sys::log("[PS5-REACT] data root not writable path=%s errno=%d; trying title data", data_root, errno);
-    std::snprintf(data_root, sizeof data_root, "/data/ps5-react/%s", PS5_REACT_TITLE);
-    if (!ensure_directory("/data/ps5-react") || !ensure_directory(data_root) || !writable(data_root))
-      hui::sys::log("[PS5-REACT] data root write proof failed path=%s errno=%d", data_root, errno);
+    hui::sys::log("[PS5-REACT] data root not writable path=%s errno=%d; trying the title's own", data_root, errno);
+    // A folder an earlier run left behind with other credentials can be unwritable once the console
+    // frees the process, and then the store has nowhere to keep its catalog or its downloads. A
+    // second folder beside it is writable in that case; without this the console's only fix is to
+    // rename the first one away over FTP by hand. Whichever proves writable is used.
+    const char* candidates[] = {
+      "/data/ps5-react/" PS5_REACT_TITLE,
+      "/data/ps5-react/" PS5_REACT_TITLE "-data",
+    };
+    for (const char* candidate : candidates) {
+      if (!ensure_directory("/data/ps5-react") || !ensure_directory(candidate) || !writable(candidate)) {
+        hui::sys::log("[PS5-REACT] data root write proof failed path=%s errno=%d", candidate, errno);
+        continue;
+      }
+      std::snprintf(data_root, sizeof data_root, "%s", candidate);
+      break;
+    }
+    if (!writable(data_root)) hui::sys::log("[PS5-REACT] no writable data root at all");
   }
   if (!writable(temp_root)) {
     std::snprintf(temp_root, sizeof temp_root, "%s/tmp", data_root);
     if (!ensure_directory(temp_root) || !writable(temp_root))
       hui::sys::log("[PS5-REACT] temp root write proof failed path=%s errno=%d", temp_root, errno);
   }
-  char title_data[256];
-  std::snprintf(title_data, sizeof title_data, "/data/ps5-react/%s", PS5_REACT_TITLE);
   std::snprintf(cache_root, sizeof cache_root, "%s/cache", title_data);
   if (!ensure_directory("/data/ps5-react") || !ensure_directory(title_data) || !ensure_directory(cache_root) || !writable(cache_root))
     std::snprintf(cache_root, sizeof cache_root, "%s/.cache", data_root);

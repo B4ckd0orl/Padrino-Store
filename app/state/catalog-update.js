@@ -8,6 +8,7 @@
 
 import { VERSION } from '../version.js';
 import { isRecord, readJSON } from './read-json.js';
+import { bounded } from './bounded.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var URL2 = "https://raw.githubusercontent.com/B4ckd0orl/Padrino-Store/catalog/catalog-update.json";
@@ -73,14 +74,22 @@ import { FileSystem, Http } from '@ps5-react/core';
     log(`applied the update of ${update.generated}: ${update.games.length} entries (${added} dated), ${update.removed.length} removed, ${files.size} files`);
     return files;
   }
+  // A request that never answers holds the app offline with nothing to show for it: it is bounded
+  // here, and reaching the bound aborts it so no socket is left behind. The player's own
+  // cancellation (state/net-turn.js) is forwarded to the same signal.
+  const FETCH_TIMEOUT_MS = 15000;
+
   // Once a launch, after the start: the update for the next one. Unchanged (the same ETag) it is not
   // read again; one that fails a check is not kept, nor one for another version. Without anything
   // published the 404 leaves the catalog the build's own. The signal a resolution holds cancels it
   // (state/net-turn.js), so the player's link never waits behind this request.
-  async function fetchUpdate(signal) {
+  async function fetchUpdate(signal, retry = true) {
+    // A kept ETag the server no longer honours can refuse the update for good, so a failure with one
+    // drops it and reads again without: a stale tag must not keep the app offline.
+    const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
+    const request = bounded(FETCH_TIMEOUT_MS, signal);
     try {
-      const etag = FileSystem.exists(FILE) && FileSystem.exists(TAG) ? FileSystem.readFile(TAG).trim() : "";
-      const response = await Http.request(URL2, { headers: { Accept: "application/json", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, ...(signal ? { signal } : {}) });
+      const response = await Http.request(URL2, { headers: { Accept: "application/json", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, signal: request.signal });
       if (response.status === 304) {
         log("no change since the kept update");
         return;
@@ -104,6 +113,19 @@ import { FileSystem, Http } from '@ps5-react/core';
       log(`kept the update of ${update.generated} (${update.games.length} entries) for the next launch`);
     } catch (error2) {
       log(`not read: ${error2.message}`);
+      // The player's own request cancelled this one: nothing to recover from. A deadline that ran
+      // out is not a cancellation, and the read is worth one more try without the kept ETag.
+      if (retry && etag && !request.cancelled()) {
+        try {
+          await FileSystem.removeAsync(TAG);
+        } catch {
+          // A tag that cannot be dropped is still not sent again this round.
+        }
+        log("dropped the kept ETag and read again without it");
+        await fetchUpdate(signal, false);
+      }
+    } finally {
+      request.cancel();
     }
   }
 

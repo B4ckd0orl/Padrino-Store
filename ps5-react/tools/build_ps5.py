@@ -19,6 +19,7 @@ from rar_worker import build as build_rar_worker, unrar_source
 from common import layouts, layout_directory, resource_files, ROOT, DEPS, LOCK, run, digest, verify, fetch, app_files, bundle, dependency, stb_image, refresh_rate_mask
 from network_ports import ports, copy_notices
 from ca_bundle import ca_bundle
+from sdk_crt import install as install_payload_crt
 import ffmpeg
 from text_fonts import harfbuzz, sheenbidi
 
@@ -61,6 +62,12 @@ def main():
             path.chmod(path.stat().st_mode | 0o111)
         if not (sdk / "bin/prospero-lld").exists():
             raise RuntimeError("SDK archive layout differs; set --payload-sdk")
+    # The SDK release's crt1.o knows no firmware past 13.60: on 14.00-14.42 the startup code
+    # fails to resolve the kernel layout and traps before main(), so every payload sent to the
+    # loader there (filesystem elevation, browser capture, archive extraction, package install)
+    # dies at once and the app is left without native networking. Rebuild it from the pinned CRT
+    # sources (tools/sdk_crt.py), which carries those firmware offsets as a reviewed patch.
+    install_payload_crt(sdk)
     env = dict(os.environ, LLVM_CONFIG=str(llvm / "llvm-config"),
                PS5_CLANG=str(llvm / "clang"), PS5_PAYLOAD_SDK=str(sdk), USE_CCACHE="0")
 
@@ -158,6 +165,7 @@ def main():
                        if line.startswith("C_DEFINES ="))
     sources = [ROOT / "native/ps5/native_host.cpp", ROOT / "native/ps5/async_log.cpp", ROOT / "native/ps5/host_platform.cpp", ROOT / "native/ps5/video_output.cpp", ROOT / "native/ps5/time_compat.c", ROOT / "native/ps5/archive_compat.c",
                ROOT / "native/ps5/filesystem_access.cpp",
+               ROOT / "native/ps5/hen_jailbreak.cpp",
                ROOT / "native/ps5/elevation_transport.cpp",
                ROOT / "native/shared/host_api.cpp", ROOT / "native/shared/removals.cpp", ROOT / "native/shared/network.cpp",
                ROOT / "native/shared/network_api.cpp", ROOT / "native/shared/archives.cpp", ROOT / "native/shared/archive_preflight.cpp", ROOT / "native/shared/rar5_password.cpp", ROOT / "native/shared/archive_writer.cpp", ROOT / "native/shared/archive_api.cpp", ROOT / "native/shared/browser_capture_api.cpp", ROOT / "native/shared/lan.cpp", ROOT / "native/shared/lan_api.cpp", ROOT / "native/shared/remote.cpp", ROOT / "native/shared/remote_api.cpp", ROOT / "native/ps5/browser_capture.cpp", ROOT / "native/shared/package_api.cpp", ROOT / "native/shared/payload_api.cpp", ROOT / "native/shared/pkg_proxy.cpp", ROOT / "native/ps5/package_installer.cpp", ROOT / "native/ps5/payload_loader.cpp", ROOT / "native/ps5/relaunch.cpp", ROOT / "native/ps5/crash_log.cpp", ROOT / "native/ps5/utf8_locale.cpp", ROOT / "native/ps5/network_platform.cpp",

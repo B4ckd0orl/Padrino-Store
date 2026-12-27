@@ -39,7 +39,7 @@ bool read_file(const char* path, std::string& out) {
 // The app ships Mozilla's (certs/cacert.pem); both go into one file in the cache, passed to curl by path
 // so each transfer pool loads one store and reuses it. Anything missing keeps the system store alone.
 void merge_certificates() {
-  char bundle[256], merged[256];
+  char bundle[256], merged[256], spare[256];
   std::string system, extra, current;
   if (!resolve_filesystem_path("/app0/certs/cacert.pem", bundle, sizeof bundle) ||
       !resolve_filesystem_path("/cache0/ca-bundle.pem", merged, sizeof merged)) {
@@ -55,16 +55,32 @@ void merge_certificates() {
   system += extra;
   extra = std::string();
   if (!read_file(merged, current) || current != system) {
-    const std::string temporary = std::string(merged) + ".tmp";
-    bool written = false;
-    if (FILE* file = std::fopen(temporary.c_str(), "wb")) {
-      written = std::fwrite(system.data(), 1, system.size(), file) == system.size();
-      written = std::fclose(file) == 0 && written;
-    }
-    if (!written || std::rename(temporary.c_str(), merged) != 0) {
+    // A cache the title cannot write is not the end of it: the data root beside its own state takes
+    // the merged store instead. An old firmware's own store is missing roots the sites use today
+    // (4.03 fails GitHub and the cover servers), so the bundle gets a second place to live rather
+    // than a silent fall back to a store that cannot open them at all.
+    const char* chosen = nullptr;
+    const char* targets[] = {merged, resolve_filesystem_path("/download0/ca-bundle.pem", spare, sizeof spare) ? spare : nullptr};
+    for (const char* target : targets) {
+      if (!target) continue;
+      const std::string temporary = std::string(target) + ".tmp";
+      bool written = false;
+      if (FILE* file = std::fopen(temporary.c_str(), "wb")) {
+        written = std::fwrite(system.data(), 1, system.size(), file) == system.size();
+        written = std::fclose(file) == 0 && written;
+      }
+      if (written && std::rename(temporary.c_str(), target) == 0) {
+        chosen = target;
+        break;
+      }
       std::remove(temporary.c_str());
-      hui::sys::log("[PS5-REACT] certificates: cannot write %s; system store only", merged); return;
+      hui::sys::log("[PS5-REACT] certificates: cannot write %s", target);
     }
+    if (!chosen) {
+      hui::sys::log("[PS5-REACT] certificates: nowhere to write the merged store; system store only"); return;
+    }
+    // `chosen` is `merged` itself when the cache took it: no copy of a buffer over itself.
+    if (chosen != merged) std::snprintf(merged, sizeof merged, "%s", chosen);
   }
   std::snprintf(store, sizeof store, "%s", merged);
   hui::sys::log("[PS5-REACT] certificates: system store + bundle, %zu bytes", system.size());

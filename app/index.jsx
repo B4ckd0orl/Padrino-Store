@@ -74,7 +74,10 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   // When the store took its first breath, so its start is measured rather than guessed at: a change
   // that makes it slower should show up in this line.
   var STARTED = Date.now();
-  var WARM_DELAY_MS = 1e4;
+  // The cover warm starts once the first screens are up but well before they are scrolled through:
+  // the covers the player sees on Discover are fetched while they are still looking at the splash
+  // (state/catalog.js warmCovers warms those first).
+  var WARM_DELAY_MS = 2.5e3;
   // The store's own tidy-up, once the screens are up (frente 5.1).
   var SWEEP_DELAY_MS = 3e4;
   var UPDATE_DELAY_MS = 2e4;
@@ -88,8 +91,9 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     const { bumpFeed } = useStoreActions();
     (0, useEffect)(() => {
       console.log(`[startup] first screen after ${Date.now() - STARTED} ms`);
-      // The cover warm starts after the store has settled, so its background connections are not
-      // competing with the first screens the player opens (state/catalog.js warmCovers).
+      // The cover warm starts once the first screens are up (state/catalog.js warmCovers), so its
+      // background connections do not compete with the very first frames, while the covers the
+      // player is looking at are already on their way.
       const id = setTimeout(warmCovers, WARM_DELAY_MS);
       // The catalog's update for the next launch, read once the app has settled: no list changes
       // under the player. The ZSTD feed comes after it, so the two requests never overlap (native

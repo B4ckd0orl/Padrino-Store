@@ -60,7 +60,15 @@
   "sdk": {
     "version": "0.42",
     "url": "https://github.com/ps5-payload-dev/sdk/releases/download/v0.42/ps5-payload-sdk.zip",
-    "sha256": "8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da"
+    "sha256": "8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da",
+    "crt1Sha256": "06b567109922d7a33c88d5852ec0ebae2216e4ff21d58affe993867f70239616"
+  },
+  "payloadSdkCrt": {
+    "url": "https://github.com/ps5-payload-dev/sdk.git",
+    "revision": "4eb701204fc3f8d31e84cf8ca272974e2be9c867",
+    "patches": [
+      "patches/ps5-payload-sdk-042-fw14-offsets.patch"
+    ]
   },
   "react": "18.3.1",
   "reactReconciler": "0.29.2",

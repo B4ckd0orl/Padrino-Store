@@ -31,7 +31,28 @@ test('ShadowMount\'s 404 says what to check instead of the status alone', () => 
 test('ShadowMount asking again on a busy answer reads as a wait', () => {
   const {title, action} = explainError('ShadowMount HTTP 429: too many requests.');
   assert.equal(title, 'errors.serverBusy');
-  assert.equal(action, 'errors.action.retryLater');
+  assert.equal(action, 'errors.action.busyWait');
+});
+
+// The network never starting because the console refused its filesystem is not the player's
+// internet: it is sent to the loader/HEN instead of at their connection.
+test('a console that granted no filesystem access says so, not "check your internet"', () => {
+  const {title, action} = explainError('Http.request https://raw.githubusercontent.com/x: native networking requires successful console filesystem elevation');
+  assert.equal(title, 'errors.noConsoleAccess');
+  assert.equal(action, 'errors.action.noConsoleAccess');
+  const stopped = explainError('Http.request https://x/y: networking is not initialized');
+  assert.equal(stopped.title, 'errors.noConsoleAccess');
+  // A real network failure still reads as a connection problem.
+  assert.equal(explainError('Http.request https://x/y: Could not resolve host').title, 'errors.noConnection');
+});
+
+// A folder the console refuses to write is a permissions problem, not a disk or network one.
+test('a data folder the console refuses to write says so and how to fix it', () => {
+  const {title, action} = explainError('Http.request https://x/y: Permission denied');
+  assert.equal(title, 'errors.dataNotWritable');
+  assert.equal(action, 'errors.action.dataFix');
+  assert.equal(explainError('downloads.enqueue /data/z: EACCES').title, 'errors.dataNotWritable');
+  assert.equal(explainError('Read-only file system').title, 'errors.dataNotWritable');
 });
 
 test('a ShadowMount with no rescan route says so and points at its scan', () => {

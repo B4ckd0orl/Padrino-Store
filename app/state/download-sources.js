@@ -5,6 +5,9 @@
 
   function webURL(value) {
     if (typeof value !== "string" || value.length > 8192 || /[\s\\\x00-\x1f]/.test(value)) throw new Error("Invalid HTTP URL.");
+    // A link on VikingFile's older addresses is the same file: the host moved to vikingfile.com, and
+    // the old names answer for nobody now. Rewritten here, so every caller opens the working one.
+    value = value.replace(/^(https?:\/\/)(?:www\.)?(?:vik1ngfile\.site|vik1ngf1le\.online)\//i, "$1vikingfile.com/");
     const match = /^(https?):\/\/([a-z0-9.-]+)(:\d{1,5})?([/?#].*)?$/i.exec(value);
     if (!match || !match[2] || match[2].startsWith(".")) throw new Error("Invalid HTTP URL.");
     return { url: value, host: match[2].toLowerCase(), origin: `${match[1].toLowerCase()}://${match[2]}${match[3] || ""}`, path: match[4] || "/" };

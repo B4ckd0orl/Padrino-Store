@@ -13,7 +13,7 @@ import { archivePassword } from '../state/archive-password.js';
 import { compare, describeSource, formatAction, inferFormat, isDlc, ranked, requiredFirmware } from './sources.js';
 import { useT } from '../i18n/index.js';
 import { RESOLVED_KINDS, sourceKind } from '../state/download-sources.js';
-import { consoleFirmware, fakePackagesInstall, isPs5Package } from '../state/firmware.js';
+import { consoleFirmware } from '../state/firmware.js';
 import { useNavActions } from '../state/nav.jsx';
 import { isPatchOnly } from '../state/release-sets.js';
 import { kindOf } from '../state/release-kind.js';
@@ -51,12 +51,8 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     // The two firmware verdicts read the console's own version: without it (the desktop preview,
     // an old runtime) only the static note can be said.
     const consoleFw = consoleFirmware();
-    if (isPs5Package(release)) {
-      if (consoleFw) {
-        const installs = fakePackagesInstall();
-        notes.push({ tone: installs ? "info" : "warn", icon: "cpu", key: installs ? "packageOk" : "packageBad", values: { console: consoleFw.text } });
-      } else notes.push({ tone: "warn", icon: "alert", key: "package" });
-    }
+    // No firmware verdict for a package: it installs with kstuff loaded, and the console's reported
+    // version is not what decides it (the jailbreak raises what the title is told).
     const need = requiredFirmware(release);
     if (need !== null && !isDlc(release)) {
       if (consoleFw) {
@@ -148,7 +144,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     // hand over an update in place of the game (state/release-kind.js, 2026-12-18).
     const order = releases.map((_, position) => position).sort((a, b) => compare(ranked(releases[a], a), ranked(releases[b], b)));
     const position = index >= 0 && releases.length > 1 ? order.indexOf(index) + 1 : null;
-    const alternative = position !== null && position > 1 && !isDlc(release) && !isPatchOnly(release) && typeof useAlternative === "function" ? order.find((other) => other !== index && kindOf(releases[other]) === kindOf(releases[index]) && !isDlc(releases[other]) && !isPatchOnly(releases[other]) && !releases[other].unavailableReason && (!isPs5Package(releases[other]) || fakePackagesInstall()) && compare(ranked(releases[other], other), ranked(releases[index], index)) < 0) ?? null : null;
+    const alternative = position !== null && position > 1 && !isDlc(release) && !isPatchOnly(release) && typeof useAlternative === "function" ? order.find((other) => other !== index && kindOf(releases[other]) === kindOf(releases[index]) && !isDlc(releases[other]) && !isPatchOnly(releases[other]) && !releases[other].unavailableReason && compare(ranked(releases[other], other), ranked(releases[index], index)) < 0) ?? null : null;
     // The chips under the source: its place, the health the checks left it in, and the drive's
     // room for it (the same margin the download itself waits for).
     const health = release.health === "ok" ? { tone: "ok", key: "tips.health.ok" } : release.health === "flaky" ? { tone: "warn", key: "tips.health.flaky" } : null;
@@ -163,7 +159,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     const steps = stepSet ? Array.from({ length: stepSet === "viking" ? 4 : 3 }, (_, i) => i + 1) : [];
     // The generic tips, only where they say something about this download.
     const tipKeys = [];
-    if (requiredFirmware(release) !== null || isPs5Package(release)) tipKeys.push("firmware");
+    if (requiredFirmware(release) !== null) tipKeys.push("firmware");
     if (releases.some((item) => isDlc(item) || isPatchOnly(item))) tipKeys.push("fullGame");
     if (releases.length > 1) tipKeys.push("top", "retry");
     const proceed = () => {
