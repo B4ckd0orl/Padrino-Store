@@ -23,6 +23,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <initializer_list>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -51,9 +52,8 @@ const char* const kRequests[] = {
 constexpr int kRequestCount = int(sizeof kRequests / sizeof kRequests[0]);
 // A daemon can start a moment after the title (a cold launch from the home screen), and the first
 // bump can lose a timing race, so the request is repeated rather than made once.
-constexpr int kRounds = 4;
-constexpr int kPolls = 60;
-constexpr unsigned kPollUs = 16667;
+constexpr unsigned kBudgetUs = 250'000;
+constexpr unsigned kPollUs = 8'333;
 constexpr std::uint32_t kCommandMagic = 0xDEADBEEF;
 constexpr int kCommandJailbreak = 5;
 
@@ -77,13 +77,33 @@ struct Command {
   char message2[0x500];
 };
 
-// Folders only the console's own /data has; the sandbox's has none. Seeing one means a daemon really
-// freed this process, rather than the title simply being able to write its own area.
+// Seeing a folder is not being able to use it: a sandboxed process can stat /data/homebrew on almost
+// any jailbroken console while every write there is refused, and that false reading used to hand the
+// title a filesystem it did not have. Only a write that lands, and reads back as written, proves a
+// daemon really freed this process.
+bool usable(const char* root) {
+  char path[128];
+  std::snprintf(path, sizeof path, "%s/.ps5-react-jailbreak-%ld", root, static_cast<long>(getpid()));
+  const int out = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (out < 0) return false;
+  static const char probe[] = "probe";
+  const std::size_t want = sizeof probe - 1;
+  const bool wrote = write(out, probe, want) == static_cast<ssize_t>(want);
+  (void)!close(out);
+  char back[sizeof probe] = {};
+  const int in = open(path, O_RDONLY);
+  std::size_t got = 0;
+  if (in >= 0) {
+    got = static_cast<std::size_t>(read(in, back, want));
+    (void)!close(in);
+  }
+  (void)!unlink(path);
+  return wrote && got == want && std::memcmp(back, probe, want) == 0;
+}
+
+// Two roots, not one: a single accidental permission must not be taken for the whole console.
 bool freed() {
-  struct stat info {};
-  for (const char* path : {"/data/homebrew", "/data/etaHEN", "/data/OnionHEN", "/data/games"})
-    if (stat(path, &info) == 0 && S_ISDIR(info.st_mode)) return true;
-  return false;
+  return usable("/data") && usable("/download0");
 }
 
 // {"PID":n} to one request path, through a .tmp so a daemon never reads a half file.
@@ -107,25 +127,25 @@ bool publish(const char* path, int pid) {
   return true;
 }
 
-// Publishes every name and waits for one to be taken; a daemon deletes the name it watches. The
-// names are removed afterwards either way, so no round leaves anything behind for the next.
-bool request_file() {
+// Publishes every name, once; a daemon deletes the name it watches. The caller polls for one to be
+// taken and clears them afterwards either way, so nothing is left behind for the next attempt.
+bool publish_requests() {
   const int pid = static_cast<int>(getpid());
   int published = 0;
   for (int i = 0; i < kRequestCount; ++i)
     if (publish(kRequests[i], pid)) ++published;
-  if (published == 0) return false;
-  bool taken = false;
-  for (int poll = 0; poll < kPolls && !taken; ++poll) {
-    sceKernelUsleep(kPollUs);
-    for (int i = 0; i < kRequestCount; ++i)
-      if (access(kRequests[i], F_OK) != 0) {
-        taken = true;
-        break;
-      }
-  }
+  return published > 0;
+}
+
+// A daemon takes its request by deleting it, so a missing name is the answer coming back.
+bool requests_taken() {
+  for (int i = 0; i < kRequestCount; ++i)
+    if (access(kRequests[i], F_OK) != 0) return true;
+  return false;
+}
+
+void requests_clear() {
   for (int i = 0; i < kRequestCount; ++i) (void)!unlink(kRequests[i]);
-  return taken;
 }
 
 // The legacy command servers on localhost. A server that takes the connection but never answers
@@ -139,7 +159,9 @@ bool request_port() {
     command.ret = -1337;
     const int socket = sceNetSocket("ps5-react-jailbreak", 2, 1, 6);
     if (socket < 0) return false;
-    constexpr int wait_us = 2'000'000, level = 0xffff;
+    // Bounded in both directions: a server that takes the connection and says nothing must not hold
+    // up the start, and this runs inside the caller's budget.
+    constexpr int wait_us = 200'000, level = 0xffff;
     (void)!sceNetSetsockopt(socket, level, 0x1105, &wait_us, sizeof wait_us);
     (void)!sceNetSetsockopt(socket, level, 0x1106, &wait_us, sizeof wait_us);
     const NetAddress address{sizeof(NetAddress), 2,
@@ -164,22 +186,33 @@ bool request_port() {
 
 bool request() {
   if (freed()) return true;
-  // This process gets its own credential before any thread exists: the Lapy owned-root daemon only
-  // frees a process that did this first, and it does no harm for the others.
-  if (seteuid(geteuid()) != 0) hui::sys::log("[PS5-REACT] jailbreak: seteuid(self) failed errno=%d", errno);
   hui::sys::log("[PS5-REACT] jailbreak: the console's /data is not visible; asking a loaded HEN");
-  for (int round = 0; round < kRounds; ++round) {
-    if (!request_file()) request_port();
-    for (int poll = 0; poll < kPolls; ++poll) {
-      if (freed()) {
-        hui::sys::log("[PS5-REACT] jailbreak: freed by a HEN on round %d", round);
-        return true;
-      }
-      sceKernelUsleep(kPollUs);
-    }
+  // One pass at each route, then a short wait for one of them to take effect. With no daemon up
+  // this has to cost a glance, not the seconds a fixed number of polls used to add up to at every
+  // start. No credential is touched either: the helper this build ships decides first and must see
+  // the process exactly as it always did.
+  const bool published = publish_requests();
+  if (!published) hui::sys::log("[PS5-REACT] jailbreak: no request path is writable here");
+  if (request_port()) {
+    requests_clear();
+    hui::sys::log("[PS5-REACT] jailbreak: freed by a command server");
+    return true;
   }
-  hui::sys::log("[PS5-REACT] jailbreak: no daemon took the request");
-  return false;
+  unsigned waited = 0;
+  bool taken = false;
+  while (waited <= kBudgetUs) {
+    if (freed() || (published && requests_taken())) {
+      taken = true;
+      break;
+    }
+    sceKernelUsleep(kPollUs);
+    waited += kPollUs;
+  }
+  // Whatever happened, the names this attempt wrote go away: nothing is left for the next one.
+  requests_clear();
+  hui::sys::log("[PS5-REACT] jailbreak: %s after %u us",
+                taken ? "freed by a HEN" : "no daemon took the request", waited);
+  return taken;
 }
 }
 #endif

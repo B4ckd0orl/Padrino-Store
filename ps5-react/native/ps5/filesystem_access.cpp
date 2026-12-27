@@ -243,16 +243,18 @@ void initialize_filesystem_access() {
     // An already-initialized library can return an error from sceNetInit;
     // successful pool creation establishes that sockets can be attempted.
     if (network.pool < 0) return elevation::Status::transport_error;
-    // A loaded homebrew enabler can free this process on demand, and it is what works on firmware
-    // 14.00+, where the helper this build ships can die before its main() and leave the title with
-    // no filesystem access at all. Only when no daemon takes it does the helper get a turn.
+    // The helper this build ships is what has always worked, on every firmware: it goes first, so
+    // a console with no enabler running behaves exactly as it always did. A loaded homebrew enabler
+    // is the second chance, and is what carries firmware 14.00+, where the helper can die before
+    // its main() and leave the title with no filesystem access at all.
+    const auto result = elevation::request(elevation::Capability::filesystem);
+    // The helper's own name, read only where the helper ran.
+    how = elevation::path();
+    if (result == elevation::Status::ok) return result;
     if (hen_jailbreak::request()) {
       how = "hen";
       return elevation::Status::ok;
     }
-    const auto result = elevation::request(elevation::Capability::filesystem);
-    // The helper's own name, read only where the helper ran.
-    how = elevation::path();
     return result;
   }();
   hui::sys::log("[PS5-REACT] filesystem access status=%u path=%s",

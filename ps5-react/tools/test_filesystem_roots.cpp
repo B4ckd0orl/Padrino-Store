@@ -150,9 +150,14 @@ extern "C" int sceNetPoolCreate(const char*, int, int) { return 1; }
 extern "C" int sceNetPoolDestroy(int) { return 0; }
 void host_platform_prepare_filesystem_access() {}
 // The homebrew enabler this asks lives on the console and speaks over the network. Here it is never
-// up, which is the case these tests are about: the roots fall back to the shipped helper.
+// up, which is the case these tests are about: the roots fall back to the shipped helper. Counting
+// the calls is how the tests hold the order - the helper has to have had its turn first.
 namespace hen_jailbreak {
-bool request() { return false; }
+int calls = 0;
+bool request() {
+  ++calls;
+  return false;
+}
 }
 
 void reset(bool writable_sandbox) {
@@ -190,6 +195,9 @@ int main() {
   expect_path("/temp0/test", "/data/ps5-react/PPSA99059/tmp/test");
   assert(console_filesystem_accessible());
   assert(fixture::files.empty() && fixture::handles.empty());
+  // The shipped helper had its turn and worked, so no enabler was asked at all: a console with no
+  // daemon running goes through exactly the code it went through before there was one to ask.
+  assert(hen_jailbreak::calls == 0);
 
   reset(true);
   fixture::files["/download0/.ps5-react-write-123-0"] = 'X';
@@ -205,6 +213,8 @@ int main() {
   status = elevation::Status::transport_error;
   initialize_filesystem_access();
   assert(!console_filesystem_accessible());
+  // Only now, with the shipped helper having failed, is a loaded enabler asked at all.
+  assert(hen_jailbreak::calls == 1);
   // The log area is created before the request, so it outlives the request failing: on 14.00+ this
   // is the only trace a console leaves. It is not a data root, so nothing is redirected due to it.
   assert(fixture::directories.contains("/data/ps5-react"));

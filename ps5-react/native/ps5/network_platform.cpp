@@ -38,20 +38,26 @@ bool read_file(const char* path, std::string& out) {
 // Old firmwares' store lacks roots that sites moved to since (4.03 fails GitHub and the cover servers).
 // The app ships Mozilla's (certs/cacert.pem); both go into one file in the cache, passed to curl by path
 // so each transfer pool loads one store and reuses it. Anything missing keeps the system store alone.
-void merge_certificates() {
+// True when some store is usable at all: the system one lives in a system path that a process the
+// console has not freed cannot read, and stopping there left the app with no TLS whatsoever.
+bool merge_certificates() {
   char bundle[256], merged[256], spare[256];
   std::string system, extra, current;
+  bool both = true;
   if (!resolve_filesystem_path("/app0/certs/cacert.pem", bundle, sizeof bundle) ||
       !resolve_filesystem_path("/cache0/ca-bundle.pem", merged, sizeof merged)) {
-    hui::sys::log("[PS5-REACT] certificates: no path for the bundle; system store only"); return;
+    hui::sys::log("[PS5-REACT] certificates: no path for the bundle; system store only");
+    return access(kSystemStore, R_OK) == 0;
   }
   if (!read_file(bundle, extra) || extra.find(kCertificate) == std::string::npos) {
-    hui::sys::log("[PS5-REACT] certificates: %s unreadable; system store only", bundle); return;
+    hui::sys::log("[PS5-REACT] certificates: %s unreadable; system store only", bundle);
+    return access(kSystemStore, R_OK) == 0;
   }
   if (!read_file(kSystemStore, system) || system.find(kCertificate) == std::string::npos) {
-    hui::sys::log("[PS5-REACT] certificates: the system store is not PEM; system store only"); return;
-  }
-  if (system.back() != '\n') system += '\n';
+    hui::sys::log("[PS5-REACT] certificates: the system store is unreadable; the shipped bundle carries TLS");
+    system.clear();
+    both = false;
+  } else if (system.back() != '\n') system += '\n';
   system += extra;
   extra = std::string();
   if (!read_file(merged, current) || current != system) {
@@ -77,23 +83,28 @@ void merge_certificates() {
       hui::sys::log("[PS5-REACT] certificates: cannot write %s", target);
     }
     if (!chosen) {
-      hui::sys::log("[PS5-REACT] certificates: nowhere to write the merged store; system store only"); return;
+      hui::sys::log("[PS5-REACT] certificates: nowhere to write the merged store; system store only");
+      return access(kSystemStore, R_OK) == 0;
     }
     // `chosen` is `merged` itself when the cache took it: no copy of a buffer over itself.
     if (chosen != merged) std::snprintf(merged, sizeof merged, "%s", chosen);
   }
   std::snprintf(store, sizeof store, "%s", merged);
-  hui::sys::log("[PS5-REACT] certificates: system store + bundle, %zu bytes", system.size());
+  hui::sys::log("[PS5-REACT] certificates: %s, %zu bytes",
+                both ? "system store + bundle" : "shipped bundle only", system.size());
+  return true;
 }
 }
 bool platform_start(std::string& error) {
   if (!console_filesystem_accessible()) {
     error = "native networking requires successful console filesystem elevation"; return false;
   }
-  if (access(kSystemStore, R_OK) != 0) {
-    error = "native networking cannot read the system certificate store"; return false;
+  // Not a hard stop on the system store: it lives in a system path that a process the console has not
+  // freed cannot read, and refusing there left the app with no TLS at all. The bundle the app ships
+  // is a complete CA set and carries TLS on its own; merge_certificates says which store was used.
+  if (!merge_certificates()) {
+    error = "native networking has no certificate store it can read"; return false;
   }
-  merge_certificates();
   initialized = sceNetInit() == 0;
   pool = sceNetPoolCreate("ps5-react-http", 1024*1024, 0);
   if (pool < 0) {

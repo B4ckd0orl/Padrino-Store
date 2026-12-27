@@ -35,6 +35,13 @@ def main():
     run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "-I", headers,
          "-I", client / "examples/sandbox-elevation", ROOT / "tools/test_filesystem_roots.cpp", "-o", root_test])
     run([root_test])
+    # The enabler request: a process the console has not freed must never be told it was, and
+    # asking must never cost the seconds it used to. Both went wrong at once and took every cover
+    # and every download with them, on every firmware.
+    jailbreak_test = build / "test-hen-jailbreak"
+    run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "-I", headers,
+         ROOT / "tools/test_hen_jailbreak.cpp", "-o", jailbreak_test])
+    run([jailbreak_test])
 
 
 if __name__ == "__main__":
