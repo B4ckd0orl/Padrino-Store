@@ -784,6 +784,7 @@
     "settings.repair": "Reparar la tienda",
     "settings.repairDetail": "Libera el espacio ocupado por descargas sin terminar y arregla los ficheros ilegibles.",
     "settings.repairNothing": "No hay nada que reparar.",
+    "settings.repairConfirm": "Pulsa otra vez para limpiar {count} elementos — {size}.",
     "settings.repairDone": "Se han limpiado {count} elementos — se liberan {size}.",
     "settings.reset": "Empezar desde cero",
     "settings.resetDetail": "Vacía la cola y los ficheros temporales. Tus listas y ajustes se conservan.",

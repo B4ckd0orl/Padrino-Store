@@ -784,6 +784,7 @@
   "settings.repair": "修復商店",
   "settings.repairDetail": "釋放未完成下載佔用的空間，並修復無法讀取的檔案。",
   "settings.repairNothing": "沒有需要修復的內容。",
+  "settings.repairConfirm": "再按一次以清理 {count} 個項目 — {size}。",
   "settings.repairDone": "已清理 {count} 項 — 釋放 {size}。",
   "settings.reset": "重新開始",
   "settings.resetDetail": "清空佇列和暫存檔。你的清單和設定會保留。",

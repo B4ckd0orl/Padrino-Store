@@ -52,6 +52,10 @@ import { t } from '../i18n/core.js';
     [/Sharer has no file for this link|Sharer could not prepare this file/i, "linkGone", "otherSource"],
     [/Sharer needs this file's download password/i, "sharerLocked", "otherSource"],
     [/Sharer (?:is still preparing|'s downloads are paused)/i, "serverBusy", "busyWait"],
+    // A host that turns free players away in words rather than a status: "server overloaded, upgrade
+    // to premium for priority access". Waiting does not open it and the file is not gone - the way
+    // out is another source, which is what the game now has.
+    [/server overloaded|upgrade to (?:a )?premium|priority access/i, "serverBusy", "otherSource"],
     [/space/i, "noSpace", "freeThenRetry"],
     [/storage (disconnected|changed|identity)|reconnect|original storage root/i, "driveDisconnected", "reconnect"],
     [/HTTP (404|410|403|401)\b/, "linkGone", "otherSource"],

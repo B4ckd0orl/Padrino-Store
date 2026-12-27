@@ -784,6 +784,7 @@
     "settings.repair": "Perbaiki toko",
     "settings.repairDetail": "Membebaskan ruang yang dipakai unduhan yang belum selesai dan memperbaiki berkas yang tidak terbaca.",
     "settings.repairNothing": "Tidak ada yang perlu diperbaiki.",
+    "settings.repairConfirm": "Tekan lagi untuk membersihkan {count} item — {size}.",
     "settings.repairDone": "{count} item dibersihkan — {size} dibebaskan.",
     "settings.reset": "Mulai dari awal",
     "settings.resetDetail": "Mengosongkan antrean dan berkas sementara. Daftar dan pengaturan Anda tetap ada.",

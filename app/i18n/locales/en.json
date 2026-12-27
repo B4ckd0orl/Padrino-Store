@@ -784,6 +784,7 @@
     "settings.repair": "Repair the store",
     "settings.repairDetail": "Frees space held by unfinished downloads and fixes unreadable files.",
     "settings.repairNothing": "Nothing to repair.",
+    "settings.repairConfirm": "Press again to clean {count} items — {size}.",
     "settings.repairDone": "Cleaned {count} items — {size} freed.",
     "settings.reset": "Start over",
     "settings.resetDetail": "Clears the queue and temporary files. Your lists and settings stay.",

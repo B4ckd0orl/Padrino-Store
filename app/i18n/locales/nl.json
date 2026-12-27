@@ -784,6 +784,7 @@
     "settings.repair": "De winkel herstellen",
     "settings.repairDetail": "Maakt ruimte vrij die door onafgemaakte downloads wordt bezet en herstelt onleesbare bestanden.",
     "settings.repairNothing": "Niets te herstellen.",
+    "settings.repairConfirm": "Druk opnieuw om {count} items op te ruimen — {size}.",
     "settings.repairDone": "{count} items opgeruimd — {size} vrijgemaakt.",
     "settings.reset": "Opnieuw beginnen",
     "settings.resetDetail": "Leegt de wachtrij en tijdelijke bestanden. Je lijsten en instellingen blijven.",

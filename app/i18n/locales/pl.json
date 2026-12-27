@@ -784,6 +784,7 @@
     "settings.repair": "Napraw sklep",
     "settings.repairDetail": "Zwolni miejsce zajęte przez niedokończone pobrania i naprawia nieczytelne pliki.",
     "settings.repairNothing": "Nic do naprawy.",
+    "settings.repairConfirm": "Naciśnij ponownie, aby wyczyścić {count} elementów — {size}.",
     "settings.repairDone": "Wyczyszczono {count} elementów — zwolniono {size}.",
     "settings.reset": "Zacznij od nowa",
     "settings.resetDetail": "Czyści kolejkę i pliki tymczasowe. Twoje listy i ustawienia zostają.",

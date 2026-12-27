@@ -784,6 +784,7 @@
     "settings.repair": "Sửa cửa hàng",
     "settings.repairDetail": "Giải phóng dung lượng bị các lượt tải dở dang chiếm và sửa tệp không đọc được.",
     "settings.repairNothing": "Không có gì để sửa.",
+    "settings.repairConfirm": "Nhấn lại để dọn {count} mục — {size}.",
     "settings.repairDone": "Đã dọn {count} mục — giải phóng {size}.",
     "settings.reset": "Bắt đầu lại từ đầu",
     "settings.resetDetail": "Xóa hàng đợi và tệp tạm. Danh sách và cài đặt của bạn được giữ lại.",

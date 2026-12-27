@@ -784,6 +784,7 @@
     "settings.repair": "Réparer la boutique",
     "settings.repairDetail": "Libère l'espace occupé par des téléchargements inachevés et répare les fichiers illisibles.",
     "settings.repairNothing": "Rien à réparer.",
+    "settings.repairConfirm": "Appuyez encore pour nettoyer {count} éléments — {size}.",
     "settings.repairDone": "{count} éléments nettoyés — {size} libérés.",
     "settings.reset": "Recommencer à zéro",
     "settings.resetDetail": "Vide la file d'attente et les fichiers temporaires. Vos listes et réglages sont conservés.",

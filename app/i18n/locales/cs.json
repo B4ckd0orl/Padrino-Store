@@ -784,6 +784,7 @@
     "settings.repair": "Opravit obchod",
     "settings.repairDetail": "Uvolní místo, které drží nedokončená stahování, a opraví nečitelné soubory.",
     "settings.repairNothing": "Není co opravovat.",
+    "settings.repairConfirm": "Pro vyčištění {count} položek stiskněte znovu — {size}.",
     "settings.repairDone": "Vyčištěno {count} položek — uvolněno {size}.",
     "settings.reset": "Začít znovu",
     "settings.resetDetail": "Vyprázdní frontu a dočasné soubory. Vaše seznamy a nastavení zůstanou.",

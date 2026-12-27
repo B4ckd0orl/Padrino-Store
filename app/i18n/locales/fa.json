@@ -784,6 +784,7 @@
     "settings.repair": "تعمیر فروشگاه",
     "settings.repairDetail": "فضای اشغال‌شده توسط دانلودهای ناتمام را آزاد و فایل‌های خوانا‌نشدنی را تعمیر می‌کند.",
     "settings.repairNothing": "چیزی برای تعمیر نیست.",
+    "settings.repairConfirm": "برای پاک‌سازی {count} مورد دوباره بزنید — {size}.",
     "settings.repairDone": "{count} مورد پاک‌سازی شد — {size} آزاد شد.",
     "settings.reset": "شروع دوباره",
     "settings.resetDetail": "صف و فایل‌های موقت را خالی می‌کند. فهرست‌ها و تنظیمات شما باقی می‌مانند.",

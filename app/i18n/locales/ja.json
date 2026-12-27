@@ -784,6 +784,7 @@
     "settings.repair": "ストアを修復",
     "settings.repairDetail": "未完了のダウンロードが占める容量を解放し、読めないファイルを修復します。",
     "settings.repairNothing": "修復するものはありません。",
+    "settings.repairConfirm": "もう一度押して {count} 件を削除します — {size}。",
     "settings.repairDone": "{count} 件をクリーンアップ — {size} 解放しました。",
     "settings.reset": "最初からやり直す",
     "settings.resetDetail": "キューと一時ファイルを消去します。リストと設定は残ります。",

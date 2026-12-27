@@ -784,6 +784,7 @@
     "settings.repair": "Починить магазин",
     "settings.repairDetail": "Освобождает место, занятое незавершёнными загрузками, и чинит нечитаемые файлы.",
     "settings.repairNothing": "Нечего чинить.",
+    "settings.repairConfirm": "Нажмите ещё раз, чтобы очистить {count} элементов — {size}.",
     "settings.repairDone": "Очищено {count} элементов — освобождено {size}.",
     "settings.reset": "Начать заново",
     "settings.resetDetail": "Очищает очередь и временные файлы. Ваши списки и настройки сохранятся.",

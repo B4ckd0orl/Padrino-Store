@@ -784,6 +784,7 @@
     "settings.repair": "Reparer butikken",
     "settings.repairDetail": "Frigir plass som ufullførte nedlastinger holder, og reparerer uleselige filer.",
     "settings.repairNothing": "Ingenting å reparere.",
+    "settings.repairConfirm": "Trykk igjen for å rydde {count} elementer — {size}.",
     "settings.repairDone": "{count} elementer ryddet — {size} frigjort.",
     "settings.reset": "Start på nytt",
     "settings.resetDetail": "Tømmer køen og midlertidige filer. Listene og innstillingene dine bevares.",

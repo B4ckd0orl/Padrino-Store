@@ -1,0 +1,58 @@
+name: spsx-report
+
+# A SuperPSX refresh that reports instead of publishing.
+#
+# Another store has its crawler commit twice a day. That reaches players without anyone looking at
+# it first, which is not how this store works: nothing reaches a player without a person saying so.
+# So this runs the same crawl and leaves what it found as an artifact to read. Nothing is committed,
+# nothing is released; whatever is right gets picked up by hand (or by a later, deliberate push).
+#
+# Two things are worth: a catalog that would otherwise sit stale behind a host's check, and a look
+# at what a crawler found before it is anywhere near a player.
+on:
+  schedule:
+    # Twice a day, off the hour on purpose: GitHub delays exact-hour crons.
+    - cron: "23 5,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spsx-report
+  cancel-in-progress: true
+
+jobs:
+  crawl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Crawl SuperPSX and report what it found
+        # No --apply: the crawler writes nothing to the repository. Its own report and the rows it
+        # would have added are what gets uploaded.
+        run: python3 tools/spsx-import.py --report spsx-report.json
+
+      - name: The catalog's shape, beside it
+        # A crawl that lost entries is worth seeing next to one that gained them: this is the
+        # snapshot tools/catalog-backup.mjs keeps, made here so the artifact stands alone.
+        run: node tools/catalog-backup.mjs --out spsx-catalog-snapshot.json
+
+      - name: Upload both for a person to read
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spsx-report
+          path: |
+            spsx-report.json
+            spsx-catalog-snapshot.json
+          if-no-files-found: ignore

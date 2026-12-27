@@ -784,6 +784,7 @@
     "settings.repair": "Javítsd az áruházat",
     "settings.repairDetail": "Felszabadítja a befejezetlen letöltések által foglalt helyet, és javítja a nem olvasható fájlokat.",
     "settings.repairNothing": "Nincs mit javítani.",
+    "settings.repairConfirm": "Nyomja meg újra {count} elem törléséhez — {size}.",
     "settings.repairDone": "{count} elem kitakarítva — {size} felszabadítva.",
     "settings.reset": "Kezdés elölről",
     "settings.resetDetail": "Kiüríti a sort és az ideiglenes fájlokat. A listáid és a beállításaid megmaradnak.",

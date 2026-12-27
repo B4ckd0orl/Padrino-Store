@@ -784,6 +784,7 @@
     "settings.repair": "Reparera butiken",
     "settings.repairDetail": "Frigör plats som oavslutade nedladdningar håller och reparerar oläsbara filer.",
     "settings.repairNothing": "Inget att reparera.",
+    "settings.repairConfirm": "Tryck igen för att rensa {count} objekt — {size}.",
     "settings.repairDone": "{count} objekt rensade — {size} frigjort.",
     "settings.reset": "Börja om från noll",
     "settings.resetDetail": "Tömmer kön och tillfälliga filer. Dina listor och inställningar sparas.",

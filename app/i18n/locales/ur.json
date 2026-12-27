@@ -784,6 +784,7 @@
     "settings.repair": "اسٹور کی مرمت",
     "settings.repairDetail": "نامکمل ڈاؤن لوڈز کی رکھی ہوئی جگہ خالی کرتا ہے اور ناقابلِ خواندگی فائلیں ٹھیک کرتا ہے۔",
     "settings.repairNothing": "مرمت کے لیے کچھ نہیں۔",
+    "settings.repairConfirm": "{count} چیزیں صاف کرنے کے لیے دوبارہ دبائیں — {size}۔",
     "settings.repairDone": "{count} آئٹمز صاف کیے گئے — {size} خالی کیا گیا۔",
     "settings.reset": "نئے سرے سے شروع کریں",
     "settings.resetDetail": "قطار اور عارضی فائلیں خالی کرتا ہے۔ آپ کی فہرستیں اور ترتیبات برقرار رہتی ہیں۔",

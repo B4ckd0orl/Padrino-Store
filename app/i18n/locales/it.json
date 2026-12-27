@@ -784,6 +784,7 @@
     "settings.repair": "Ripara lo store",
     "settings.repairDetail": "Libera lo spazio occupato da download incompleti e ripara i file illeggibili.",
     "settings.repairNothing": "Niente da riparare.",
+    "settings.repairConfirm": "Premi di nuovo per pulire {count} elementi — {size}.",
     "settings.repairDone": "{count} elementi ripuliti — {size} liberati.",
     "settings.reset": "Ricomincia da zero",
     "settings.resetDetail": "Svuota la coda e i file temporanei. Le tue liste e impostazioni restano.",

@@ -8,7 +8,7 @@ import { chooseLanguage, languageChoice, systemLocale, useT } from '../i18n/inde
 import { formatPercent2 } from '../i18n/core.js';
 import { LOCALES } from '../i18n/locales.js';
 import { exportBackup } from '../state/backup.js';
-import { repair } from '../state/repair.js';
+import { inspect, repair } from '../state/repair.js';
 import { reset } from '../state/reset.js';
 import { formatBytes } from '../state/size.js';
 import { setDownloadRoot, useDownloadRoot } from '../state/download-root.js';
@@ -44,19 +44,23 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
   // store's own form straight away and the form asks for the game and the address.
   var REPORT_URL = "https://github.com/B4ckd0orl/Padrino-Store/issues/new?template=broken-link.yml&title=%5BBroken%20link%5D%20";
 
-  function CategoryRow({ icon, label, detail: detail2, current, focusKey, autoFocus, onPress }) {
+  // A row of the left rail. `armed` serves the one rail row that is an action rather than a
+  // category -- "repair the store", now in the rail -- and has to say, in the same two-press way
+  // "start over" does, that the next press will actually do something.
+  function CategoryRow({ icon, label, detail: detail2, current, focusKey, autoFocus, onPress, onBlur, armed }) {
     const focused = useIsFocused();
-    return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, style: (_state) => [
+    return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, onBlur, style: (_state) => [
       { position: "relative", height: ROW_H, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: RADIUS_CARD, paddingHorizontal: 18, marginHorizontal: 12, marginBottom: 4 },
       current ? { backgroundColor: colors.surface2 } : null,
-      _state.focused && !current ? { backgroundColor: colors.surface } : null
+      _state.focused && !current ? { backgroundColor: colors.surface } : null,
+      armed ? { backgroundColor: colors.accent } : null
     ], children: [
-      current ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 14, bottom: 14, left: 0, width: 3, borderRadius: 2, backgroundColor: colors.accent } }) : null,
+      current && !armed ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 14, bottom: 14, left: 0, width: 3, borderRadius: 2, backgroundColor: colors.accent } }) : null,
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
-      /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 20, color: current || focused ? colors.accent : colors.subtle }),
+      /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 20, color: armed ? colors.accentFg : current || focused ? colors.accent : colors.subtle }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 2 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: current ? colors.fg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
-        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, fontWeight: 600, color: armed ? colors.accentFg : current ? colors.fg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
+        detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 17, color: armed ? "#1a1408cc" : colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
       ] })
     ] });
   }
@@ -356,6 +360,16 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     const [status, setStatus] = (0, useState)(null);
     const [view, setView] = (0, useState)("settings");
     const [armedReset, setArmedReset] = (0, useState)(false);
+    const [armedRepair, setArmedRepair] = (0, useState)(false);
+    // The repair's own feedback lives on its rail row, not in the detail pane's status row: the rail
+    // is on screen whatever category is open, so the answer to a press is read where it was pressed.
+    // `pending` marks the "press again" prompt, which is dropped when the arming is given up; a
+    // result ("cleaned 3 items") is kept, because that is not a prompt any more.
+    const [repairNote, setRepairNote] = (0, useState)(null);
+    const disarmRepair = () => {
+      setArmedRepair(false);
+      setRepairNote((note) => note && note.pending ? null : note);
+    };
     // The most destructive press in the store is the only one that never gave its arming up again:
     // it stayed armed while the player browsed the other rows, so a single press much later was
     // enough to start over. Every other armed state here times out (downloads/DownloadRow.jsx) or
@@ -365,6 +379,13 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       const timer = setTimeout(() => setArmedReset(false), ARM_RESET_MS);
       return () => clearTimeout(timer);
     }, [armedReset]);
+    // A repair is a two-press as well, for the same reason: the first press only says what it would
+    // take, so nothing is cleared by a single stray press on the rail.
+    (0, useEffect)(() => {
+      if (!armedRepair) return void 0;
+      const timer = setTimeout(disarmRepair, ARM_RESET_MS);
+      return () => clearTimeout(timer);
+    }, [armedRepair]);
     const wishlist = useWishlist();
     const recent = useRecent();
     const searches = useSearchHistory();
@@ -466,16 +487,33 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
     const stateDirOf = () => `${storageRoots()[0]}/padrino-store`;
     const runRepair = async () => {
       try {
-        const done = await repair({ fs: FileSystem, dirs: scanDirs(), sets: scanSets(), owned: ownedPaths(), jobs: queueJobs(), stateDir: stateDirOf() });
-        if (done.any) {
-          setStatus({ kind: "ok", text: t2("settings.repairDone", { count: String(done.removed.length), size: formatBytes(done.freedBytes) }) });
+        // Nothing is deleted on the first press. inspect() only looks (state/repair.js) and returns
+        // the plan, so the player is told what a repair would take before anything is taken: a
+        // single press used to clear files with no word said about which.
+        const found = inspect({ fs: FileSystem, dirs: scanDirs(), sets: scanSets(), owned: ownedPaths(), jobs: queueJobs(), stateDir: stateDirOf() });
+        if (!found.any) {
+          setArmedRepair(false);
+          setRepairNote({ text: t2("settings.repairNothing") });
           playNotify();
-        } else {
-          setStatus({ kind: "ok", text: t2("settings.repairNothing") });
-          playNotify();
+          return;
         }
+        const count = String(found.orphaned.length + found.staging.length + found.unreadable.length);
+        const size = formatBytes(found.freedBytes);
+        if (!armedRepair) {
+          setArmedRepair(true);
+          setRepairNote({ pending: true, text: t2("settings.repairConfirm", { count, size }) });
+          return;
+        }
+        setArmedRepair(false);
+        const done = await repair({ fs: FileSystem, dirs: scanDirs(), sets: scanSets(), owned: ownedPaths(), jobs: queueJobs(), stateDir: stateDirOf() });
+        setRepairNote({
+          text: done.any
+            ? t2("settings.repairDone", { count: String(done.removed.length), size: formatBytes(done.freedBytes) })
+            : t2("settings.repairNothing")
+        });
+        playNotify();
       } catch (error) {
-        setStatus({ kind: "error", text: t2("backup.exportFailed", { error: error.message }) });
+        setRepairNote({ text: t2("backup.exportFailed", { error: error.message }) });
         playError();
       }
     };
@@ -505,7 +543,6 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
         setView("backup");
       }, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("backup.import"), detail: t2("backup.importDetail"), checked: false }) }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:report", onPress: openReport, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reportBrokenLink"), detail: t2("settings.reportBrokenLinkDetail"), checked: false }) }) }),
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:repair", onPress: runRepair, children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.repair"), detail: t2("settings.repairDetail"), checked: false }) }) }),
       /* @__PURE__ */ (0, jsx)(motion.View, { variants: itemAnim, children: /* @__PURE__ */ (0, jsx)(FlatRow, { focusKey: "settings:startover", armed: armedReset, onPress: startOver, onBlur: () => setArmedReset(false), children: /* @__PURE__ */ (0, jsx)(LanguageFace, { name: t2("settings.reset"), detail: t2("settings.resetDetail"), checked: false }) }) })
     ] });
     const detail2 = view === "backup" ? /* @__PURE__ */ (0, jsx)(BackupList, { onImport: applyImport, onBack: () => setView("settings") }) : category === "general" ? general : category === "language" ? language : data;
@@ -521,23 +558,43 @@ import { FileSystem, FocusScope, Linking, ScrollView, Text, View, motion, transi
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", paddingHorizontal: GUTTER, paddingTop: 20 }, children: [
-        /* @__PURE__ */ (0, jsxs)(View, { style: { width: 320, gap: 4 }, children: CATEGORIES.map(
-          (item) => /* @__PURE__ */ (0, jsx)(
-            CategoryRow,
-            {
-              icon: item.icon,
-              label: item.label,
-              current: category === item.key && view === "settings",
-              focusKey: `settings-cat:${item.key}`,
-              autoFocus: item.key === "general" && view === "settings",
-              onPress: () => {
-                setCategory(item.key);
-                setView("settings");
-              }
-            },
-            item.key
-          )
-        ) }),
+        /* @__PURE__ */ (0, jsxs)(View, { style: { width: 320, gap: 4 }, children: [
+          CATEGORIES.map(
+            (item) => /* @__PURE__ */ (0, jsx)(
+              CategoryRow,
+              {
+                icon: item.icon,
+                label: item.label,
+                current: category === item.key && view === "settings",
+                focusKey: `settings-cat:${item.key}`,
+                autoFocus: item.key === "general" && view === "settings",
+                onPress: () => {
+                  setCategory(item.key);
+                  setView("settings");
+                }
+              },
+              item.key
+            )
+          ),
+          // "Repair the store" sits in the rail, under the categories and apart from them: it is an
+          // action, not a place, so it does not open a pane. state/repair.js does nothing on the
+          // first press -- it only says what a repair would take -- and that answer goes on the
+          // wrapping line below the row rather than in the row's own detail line: that one is a
+          // single 226px line wide and cut the message off at half (320px rail, ROW_H is fixed).
+          /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, backgroundColor: HAIRLINE, marginHorizontal: 12, marginVertical: 10 } }),
+          /* @__PURE__ */ (0, jsx)(CategoryRow, {
+            icon: "restart",
+            label: t2("settings.repair"),
+            armed: armedRepair,
+            focusKey: "settings:repair",
+            onPress: runRepair,
+            onBlur: disarmRepair
+          }),
+          repairNote ? /* @__PURE__ */ (0, jsx)(Text, {
+            style: { marginHorizontal: 30, marginTop: -2, marginBottom: 8, fontFamily: "Inter-Regular", fontSize: 17, lineHeight: 24, color: repairNote.pending ? colors.muted : colors.fg },
+            children: repairNote.text
+          }) : null
+        ] }),
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 1, backgroundColor: HAIRLINE, marginRight: 36 } }),
         /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: detail2 })
       ] }),

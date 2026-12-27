@@ -29,6 +29,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import threading
@@ -120,7 +121,13 @@ def ask(url, method="GET", data=None, headers=None, byte_range=None, follow=True
     opener = urllib.request.build_opener() if follow else urllib.request.build_opener(NoRedirect())
     try:
         with opener.open(req, timeout=timeout) as res:
-            return res.status, {k.lower(): v for k, v in res.headers.items()}, res.read(limit)
+            body = res.read(limit)
+            # A check answers instead of the page; curl's own stack is usually let past it.
+            if method == "GET" and looks_blocked(res.status, body):
+                other = curl(url, limit, timeout)
+                if other[0] is not None:
+                    return other
+            return res.status, {k.lower(): v for k, v in res.headers.items()}, body
     except urllib.error.HTTPError as err:  # includes the 3xx a NoRedirect opener shows
         try:
             body = err.read(limit)
@@ -129,6 +136,27 @@ def ask(url, method="GET", data=None, headers=None, byte_range=None, follow=True
         return err.code, {k.lower(): v for k, v in err.headers.items()}, body
     except Exception as err:  # DNS gone, timeout, reset: nothing the check can conclude from
         return None, {"error": str(err)}, b""
+
+# What a browser check answers with instead of the page that was asked for. A runner's IP is refused
+# by Cloudflare while the same page loads in a browser, and curl's own stack is usually let through.
+BLOCKED = ("just a moment", "checking your browser", "attention required",
+           "cf-browser-verification", "turnstile", "challenges.cloudflare.com")
+
+
+def looks_blocked(status, body):
+    return status in (403, 503, 429) or any(m in body[:4000].decode("utf-8", "replace").lower() for m in BLOCKED)
+
+
+def curl(url, limit=262144, timeout=60):
+    """The same bytes by curl's stack, when the ordinary request was refused."""
+    result = subprocess.run(
+        ["curl", "-sSL", "--compressed", "--max-time", str(timeout), "-A", UA,
+         "-H", "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+         "-H", "Accept-Language: en-US,en;q=0.9", url],
+        capture_output=True, timeout=timeout + 20)
+    if result.returncode != 0 or not result.stdout:
+        return None, {"error": "curl: " + result.stderr.decode("utf-8", "replace")[:120]}, b""
+    return 200, {}, result.stdout[:limit]
 
 
 def page_title(body):

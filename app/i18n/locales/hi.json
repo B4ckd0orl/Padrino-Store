@@ -784,6 +784,7 @@
     "settings.repair": "स्टोर की मरम्मत करें",
     "settings.repairDetail": "अधूरे डाउनलोड की रोकी गई जगह खाली करता है और न पढ़े जाने वाले फ़ाइलों को ठीक करता है।",
     "settings.repairNothing": "मरम्मत के लिए कुछ नहीं।",
+    "settings.repairConfirm": "{count} आइटम साफ़ करने के लिए फिर से दबाएँ — {size}।",
     "settings.repairDone": "{count} आइटम साफ़ किए गए — {size} खाली किए।",
     "settings.reset": "नए सिरे से शुरू करें",
     "settings.resetDetail": "कतार और अस्थायी फ़ाइलों को खाली करता है। आपकी सूचियाँ और सेटिंग्स बनी रहती हैं।",

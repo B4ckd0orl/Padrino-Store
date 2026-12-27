@@ -784,6 +784,7 @@
     "settings.repair": "Repară magazinul",
     "settings.repairDetail": "Eliberează spațiul ținut de descărcările neterminate și repară fișierele necitibile.",
     "settings.repairNothing": "Nimic de reparat.",
+    "settings.repairConfirm": "Apasă din nou pentru a curăța {count} de elemente — {size}.",
     "settings.repairDone": "{count} elemente curățate — {size} eliberat.",
     "settings.reset": "Ia-o de la capăt",
     "settings.resetDetail": "Golește coada și fișierele temporare. Listele și setările tale rămân.",

@@ -784,6 +784,7 @@
     "settings.repair": "Reparar a loja",
     "settings.repairDetail": "Liberta espaço ocupado por transferências incompletas e repara ficheiros ilegíveis.",
     "settings.repairNothing": "Nada a reparar.",
+    "settings.repairConfirm": "Prima novamente para limpar {count} itens — {size}.",
     "settings.repairDone": "{count} itens limpos — {size} libertados.",
     "settings.reset": "Começar de novo",
     "settings.resetDetail": "Esvazia a fila e os ficheiros temporários. As suas listas e definições mantêm-se.",

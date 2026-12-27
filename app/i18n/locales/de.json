@@ -784,6 +784,7 @@
     "settings.repair": "Store reparieren",
     "settings.repairDetail": "Gibt Speicherplatz frei, den unfertige Downloads belegen, und repariert unlesbare Dateien.",
     "settings.repairNothing": "Nichts zu reparieren.",
+    "settings.repairConfirm": "Erneut drücken, um {count} Objekte zu bereinigen — {size}.",
     "settings.repairDone": "{count} Einträge bereinigt — {size} freigegeben.",
     "settings.reset": "Neu anfangen",
     "settings.resetDetail": "Leert die Warteschlange und temporäre Dateien. Deine Listen und Einstellungen bleiben.",

@@ -17,3 +17,8 @@ Thumbs.db
 *.bakcovers
 *.orig
 *.rej
+# The catalog's shape snapshot (tools/catalog-backup.mjs): a report to compare against, not source.
+# A workflow uploads it as an artifact; a copy in the tree would just churn on every run.
+catalog-backup.json
+spsx-catalog-snapshot.json
+spsx-report.json

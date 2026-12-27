@@ -784,6 +784,7 @@
     "settings.repair": "إصلاح المتجر",
     "settings.repairDetail": "يُحرّر المساحة التي تحتلها التنزيلات غير المكتملة ويُصلح الملفات غير المقروءة.",
     "settings.repairNothing": "لا يوجد ما يحتاج إلى إصلاح.",
+    "settings.repairConfirm": "اضغط مرة أخرى لتنظيف {count} عنصرًا — {size}.",
     "settings.repairDone": "تم تنظيف {count} عنصرًا — تم تحرير {size}.",
     "settings.reset": "البدء من جديد",
     "settings.resetDetail": "يُفرغ قائمة الانتظار والملفات المؤقتة. تبقى قوائمك وإعداداتك.",

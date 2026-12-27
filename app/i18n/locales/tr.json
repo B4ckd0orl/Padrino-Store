@@ -784,6 +784,7 @@
     "settings.repair": "Mağazayı onar",
     "settings.repairDetail": "Yarım kalan indirmelerin tuttuğu alanı boşaltır ve okunamayan dosyaları düzeltir.",
     "settings.repairNothing": "Onarılacak bir şey yok.",
+    "settings.repairConfirm": "{count} öğeyi temizlemek için tekrar basın — {size}.",
     "settings.repairDone": "{count} öğe temizlendi — {size} boşaltıldı.",
     "settings.reset": "Baştan başla",
     "settings.resetDetail": "Kuyruğu ve geçici dosyaları temizler. Listeleriniz ve ayarlarınız kalır.",

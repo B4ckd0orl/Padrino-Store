@@ -10,7 +10,12 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 ## Próxima release
 
-- UPDATE EMERGENCIA
+- ACTUALIZACIÓN OFICIAL — PADRINO STORE
+- GTA VI ahora tiene tres fuentes de descarga, no una.
+- 160 juegos nuevos en el catálogo, y más enlaces de respaldo para los que ya había.
+- Otros 55 juegos muestran ahora su propia carátula.
+- Cuando un servidor limita las descargas, se avisa y se sugiere otra fuente.
+- «Reparar la tienda» está en el menú lateral y avisa antes de limpiar.
 
 ## Archivo
 
