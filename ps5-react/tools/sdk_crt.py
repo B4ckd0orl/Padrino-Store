@@ -95,7 +95,11 @@ def build(sdk, tools=None):
     compiler = tools / "clang" if tools and (tools / "clang").exists() else sdk / "bin/prospero-clang"
     # Never silently fall back to the SDK's linker wrapper: it drives a dynamic link, which leaves a
     # .dynamic section in a relocatable object and the payload build then refuses to take it.
-    linker = next((p for p in [tools / "ld.lld" if tools else None, shutil.which("ld.lld")] if p and Path(p).exists()), None)
+    # Distro LLVMs name the tool after its major version, so look for those too.
+    wanted = ["ld.lld"] + [f"ld.lld-{v}" for v in range(22, 14, -1)]
+    names = [Path(tools) / n for n in wanted] if tools else []
+    names += [Path(found) for n in wanted if (found := shutil.which(n))]
+    linker = next((p for p in names if p.exists()), None)
     if linker is None:
         raise RuntimeError("building the payload CRT needs ld.lld (crt/Makefile: LD from llvm-config's "
                            "bindir); the SDK's prospero-lld wrapper produces a dynamic object the "
