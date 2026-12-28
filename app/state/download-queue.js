@@ -1713,7 +1713,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       const left = Math.max(0, (job2.retryAt || 0) - Date.now());
       retryTimers.set(job2.id, setTimeout(() => {
         retryTimers.delete(job2.id);
-        if (!jobs.includes(job2) || job2.state !== "queued" || (job2.retryAt || 0) > Date.now()) return;
+        if (!jobs.includes(job2) || job2.state !== "queued") return;
+        // The timer and the wait's own clock are two clocks: the timer can run out a hair before
+        // retryAt. Sending the job away there would leave it queued for ever with nobody left to
+        // pick it up, so the wait simply arms itself again for what is left of it.
+        if ((job2.retryAt || 0) > Date.now()) return armRetry(job2);
         console.log(`[download-queue] ${job2.id}: its wait for the busy host is over; asking again`);
         try {
           change();
