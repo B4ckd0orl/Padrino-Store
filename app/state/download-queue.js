@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/download-queue.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: an Archive.org refusal fails over or fails as a dead link instead of asking for the browser.
 // MODIFIED: an archive the catalog's password doesn't open is tried with the known release passwords.
@@ -12,6 +11,7 @@ import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
 import { archivePassword } from './archive-password.js';
+import { debug } from './debug-log.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
 import { readJSON } from './read-json.js';
@@ -275,7 +275,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         try {
           for (const item of packages.proxyStats()) byToken.set(item.token, item);
           answered.add("app");
-        } catch {
+        } catch (error2) {
+          // The console's own proxy did not answer: its jobs wait for the next look instead of
+          // being dropped (same treatment the helper gets below).
+          if (looks % 20 === 0) console.log(`[download-queue] the package proxy did not answer: ${error2.message}`);
         }
       }
       if (wanted.has("helper") && helper) {
@@ -310,7 +313,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           // The size of the console's ranges says whether reading ahead of it would help.
           const ranges = (entry.gets || 0) - before.gets;
           const size = ranges > 0 ? `, ${ranges} ranges of ${Math.round(((entry.asked || 0) - before.asked) / ranges / 1024)} KiB on average` : "";
-          if (entry.delivered > before.delivered) console.log(`[download-queue] ${id}: the console fetched ${formatBytes(entry.delivered - before.delivered)} in 30 s (${((entry.delivered - before.delivered) / 30 / 1048576).toFixed(1)} MB/s) from the ${where === "helper" ? "helper" : "app"}, ${Math.floor(fetched / entry.total * 100)}%${size}`);
+          if (entry.delivered > before.delivered) debug(`[download-queue] ${id}: the console fetched ${formatBytes(entry.delivered - before.delivered)} in 30 s (${((entry.delivered - before.delivered) / 30 / 1048576).toFixed(1)} MB/s) from the ${where === "helper" ? "helper" : "app"}, ${Math.floor(fetched / entry.total * 100)}%${size}`);
         }
         if (fetched >= entry.total) {
           job2.proxy.done = true;
@@ -560,6 +563,32 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const relink = job2.stalls % 3 === 0 && sourceKind(job2.release) === "filekeeper";
         restart(relink, `nothing received for ${Math.round((Date.now() - moved) / 1e3)} s (connections ${progress.connections || 0}, retries ${progress.retries || 0}); restart ${job2.stalls} of ${STALL_RESTARTS}`);
       };
+    }
+    // The automatic switch, approved 2026-12-28 — narrower than the one removed on 2026-10-16: it
+    // runs only for a source that is certainly gone (HTTP 404/410, or Archive.org's own refusal of
+    // a removed item), never for a timeout, a busy host or a browser check, which still stop here
+    // for the player to pick. Nothing moves once a byte is on disk, and never for a full drive:
+    // the job keeps its own filename and only the source changes (job.fallbacks, game/sources.js
+    // fallbacks). Returns true when the job was re-queued on its next equivalent source.
+    function failOver(job2, error2) {
+      if (job2.written || job2.parts?.some((part) => part.written) || /space|storage|drive|disconnected/i.test(cause(error2.message))) return false;
+      while (job2.fallbacks?.length) {
+        const next = job2.fallbacks.shift();
+        const artifact2 = artifactFor(next, job2.root);
+        // Another job (or this one's own files) already owns the name: that row is no way out.
+        if (fs.exists(artifact2.destination) || fs.exists(`${artifact2.destination}.part`) || jobs.some((other) => other !== job2 && other.artifact.destination === artifact2.destination)) continue;
+        job2.message = t("downloads.switchedSource", { failed: job2.release.provider, next: next.provider });
+        job2.release = { ...next };
+        job2.artifact = artifact2;
+        job2.total = next.sizeBytes || null;
+        // Everything the old source resolved or captured belongs to it: the options, the browser
+        // route, the part layout (executeSet rebuilds it from the new release) and the retry arms.
+        for (const key of ["options", "browserUrl", "directURL", "parts", "partIndex", "currentSource", "downloadDestination", "inspected", "adopted", "capturedLink", "reresolved", "busyRetries", "retryAt", "stalls"]) delete job2[key];
+        job2.error = "";
+        job2.state = "queued";
+        return true;
+      }
+      return false;
     }
     function reresolve(job2) {
       const source2 = job2.parts ? job2.currentSource : job2.release;
@@ -1062,18 +1091,27 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // 3 minutes later and then 10 (BUSY_RETRY_DELAYS). Past those, it fails as any source does.
         const busy = !refused && !browser && !retried && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
         if (busy) busyWait(job2, error2);
-        // A source that fails stays failed: the player picks another (the automatic switch to an
-        // "equivalent" source was removed on 2026-10-16 at the user's request).
+        // A source that fails stays failed: the player picks another. The one exception the player
+        // approved (2026-12-28) is a source certainly gone — HTTP 404/410, or Archive.org's own
+        // refusal — where the job moves to its next equivalent source by itself (failOver); the
+        // automatic switch was otherwise removed on 2026-10-16 at the player's request.
         if (!retried && !busy && job2.state !== "pausing") {
-          job2.state = browser ? "awaiting-browser" : "failed";
-          job2.error || (job2.error = job2.adopted && STALE_PARTIAL.test(cause(error2.message)) ? ADOPTED : error2.message);
-          if (browser) {
-            delete job2.capturedLink;
-            if (expired) job2.error = "The captured link expired while it waited in the queue. Open the source and pass its check again.";
-            job2.browserUrl = (expired ? null : error2.url) || job2.currentSource?.browserUrl || job2.currentSource?.url || job2.release.browserUrl || job2.release.url;
-            delete job2.options;
-            if (job2.parts) delete job2.parts[job2.partIndex].options;
-          } else if (!job2.cancelling) notifications.show(t("downloads.notice.failed"), job2.title);
+          const gone = Boolean(refused) || /\bHTTP (?:404|410)\b/.test(cause(error2.message));
+          const switched = !browser && !job2.cancelling && gone && failOver(job2, error2);
+          if (switched) {
+            console.log(`[download-queue] ${job2.id}: source gone, switched to ${job2.release.provider} (${job2.message})`);
+            notifications.show(job2.message, job2.title);
+          } else {
+            job2.state = browser ? "awaiting-browser" : "failed";
+            job2.error || (job2.error = job2.adopted && STALE_PARTIAL.test(cause(error2.message)) ? ADOPTED : error2.message);
+            if (browser) {
+              delete job2.capturedLink;
+              if (expired) job2.error = "The captured link expired while it waited in the queue. Open the source and pass its check again.";
+              job2.browserUrl = (expired ? null : error2.url) || job2.currentSource?.browserUrl || job2.currentSource?.url || job2.release.browserUrl || job2.release.url;
+              delete job2.options;
+              if (job2.parts) delete job2.parts[job2.partIndex].options;
+            } else if (!job2.cancelling) notifications.show(t("downloads.notice.failed"), job2.title);
+          }
         }
       } finally {
         unsubscribe?.();
@@ -1804,7 +1842,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       console.log(`[download-queue] ${job2.id} cancelled; deleting its files`);
       try {
         await forget(job2);
-        console.log(`[download-queue] ${job2.id} files deleted in ${Math.round((Date.now() - started) / 1e3)} s`);
+        debug(`[download-queue] ${job2.id} files deleted in ${Math.round((Date.now() - started) / 1e3)} s`);
       } catch (error2) {
         delete job2.cancelling;
         job2.error = error2.message;
@@ -2030,6 +2068,50 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       delete job2.captureError;
       delete job2.captureMode;
       delete job2.captureFile;
+    }
+    // A pasted link is the player's own, and it takes the job over: before it does, it must name
+    // this download's game and look like the file this download is waiting for (approved
+    // 2026-12-28). What comes back here is thrown to the URL dialog, which shows it beside the
+    // field and keeps it open, so a wrong paste is corrected where it was made. A refusal never
+    // rewrites or deletes anything.
+    var PASTED_TITLE_ID = /\b((?:CUSA|PPSA)\d{5})\b/i;
+    async function checkPastedLink(job2, url) {
+      // The id the file must name, when the game has one this pattern can read: a link that names
+      // another title id is another game or another region — the same words the console's own files
+      // raise when they do not match the row they landed on (downloads.titleMismatch).
+      const expected = PASTED_TITLE_ID.exec(String(job2.titleId || ""))?.[1]?.toUpperCase();
+      const named = [...String(url).matchAll(/\b((?:CUSA|PPSA)\d{5})\b/gi)].map((match) => match[1].toUpperCase());
+      if (expected && named.some((id) => id !== expected))
+        throw new Error(t("downloads.titleMismatch", { found: [...new Set(named)].join(", "), expected }));
+      // What the host says the file is: a page is not the file, a 404/410 is a link that no longer
+      // works, and a file of another size is another file. Every answer is best-effort — a host
+      // that refuses a HEAD, sends no length or never answers lets the link through, as it always
+      // did. The timeout only bounds the wait: the console's own HEAD has no deadline of its own.
+      const asked = http.request(url, { method: "HEAD", maxBytes: 8 * 1024 });
+      asked.catch(() => {}); // a refusal after the race below is answered by it, not left hanging
+      let head;
+      try {
+        head = await Promise.race([
+          asked,
+          new Promise((done) => {
+            const timer = setTimeout(() => done(null), 8e3);
+            timer.unref?.();
+          })
+        ]);
+      } catch (failure) {
+        console.log(`[download-queue] ${job2.id}: the pasted link could not be checked: ${failure.message}`);
+        return;
+      }
+      if (!head) {
+        console.log(`[download-queue] ${job2.id}: the pasted link's host did not answer a HEAD in 8 s; the link is taken as given`);
+        return;
+      }
+      if (head.status === 404 || head.status === 410) throw new Error(t("errors.linkGone"));
+      if (/text\/html/i.test(String(head.headers?.["content-type"] || ""))) throw new Error(t("errors.linkIsPage"));
+      const length = Number(head.headers?.["content-length"]);
+      const wanted = job2.parts ? job2.parts[job2.partIndex]?.total : job2.total;
+      if (Number.isFinite(length) && length > 0 && wanted > 0 && Math.abs(length - wanted) > 1024 ** 3)
+        throw new Error(t("downloads.linkWrongSize", { found: formatBytes(length), expected: formatBytes(wanted) }));
     }
     function continueJob(job2, url, verifiedOptions) {
       if (job2.state !== "awaiting-browser" || active2?.job === job2) return;
@@ -2325,7 +2407,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       },
       // `streamMode`: "console" hands a PKG to the PS5's own Downloads, "here" keeps it in Padrino Store;
       // none tries the console first, as before the question existed.
-      enqueue(game, release, root2, { streamMode } = {}) {
+      enqueue(game, release, root2, { streamMode, alternatives } = {}) {
         const id = `${game.id}/${release.id}`;
         const existing = jobs.find((job2) => job2.id === id);
         if (existing) return existing.id;
@@ -2379,7 +2461,11 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           state: "queued",
           written: 0,
           total: release.sizeBytes || null,
-          error: ""
+          error: "",
+          // The same game's other rows that are the same file on another host (game/sources.js
+          // fallbacks): where failOver moves the job when this source turns out to be gone. At
+          // most four, and none of them once a byte has been written.
+          ...(alternatives?.length ? { fallbacks: alternatives.slice(0, 4) } : {})
         });
         try {
           if (orphan) Object.assign(jobs.at(-1), { rootIdentity: storageIdentity(jobs.at(-1)), adopted: true });
@@ -2549,13 +2635,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         pump();
       },
       continueWithURL(id, url) {
-        continueWithLinks(id, [url]);
+        return continueWithLinks(id, [url]);
       },
-      // The player's own links for one download (pasted-links.js): the first continues it.
-      continueWithLinks(id, links) {
+      // The player's own links for one download (pasted-links.js): the first continues it, but not
+      // before it looks like this download's own file (checkPastedLink). A refusal is thrown to
+      // the URL dialog, which shows it and keeps the field (2026-12-28).
+      async continueWithLinks(id, links) {
         const list = (Array.isArray(links) ? links : [links]).filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim()).slice(0, MAX_LINKS);
         if (!list.length) return;
         const job2 = find(id);
+        if (job2.state === "awaiting-browser") await checkPastedLink(job2, list[0]);
         if (list.length > 1) job2.linkPool = list.slice(1);
         else delete job2.linkPool;
         continueJob(job2, list[0]);

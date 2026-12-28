@@ -143,23 +143,40 @@ function inspect({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir }) 
  * The repair itself: drop the partials, the staging folders and the unreadable state. Every path in
  * `removed` is a file or folder on disk that is gone, so the count the UI shows counts one thing
  * only. A partial whose job is still in the queue is never here, so nothing in progress is lost.
+ * One file that refuses to go (locked, already gone) no longer stops the sweep: it is logged, left
+ * in place, and left out of the count — the number the player reads never includes it (2026-12-28).
  */
 async function repair({ fs, dirs = [], sets = [], owned = [], jobs = [], stateDir }) {
   const found = inspect({ fs, dirs, sets, owned, jobs, stateDir });
   const removed = [];
+  let failedBytes = 0;
   for (const item of found.orphaned) {
-    await fs.removeAsync(item.path);
-    removed.push(item.path);
+    try {
+      await fs.removeAsync(item.path);
+      removed.push(item.path);
+    } catch (failure) {
+      failedBytes += item.bytes;
+      console.log(`[repair] partial not removed (${item.path}): ${failure.message}`);
+    }
   }
   for (const item of found.staging) {
-    await removeTree(fs, item.path);
-    removed.push(item.path);
+    try {
+      await removeTree(fs, item.path);
+      removed.push(item.path);
+    } catch (failure) {
+      failedBytes += item.bytes;
+      console.log(`[repair] staging folder not removed (${item.path}): ${failure.message}`);
+    }
   }
   for (const path of found.unreadable) {
-    await fs.removeAsync(path);
-    removed.push(path);
+    try {
+      await fs.removeAsync(path);
+      removed.push(path);
+    } catch (failure) {
+      console.log(`[repair] unreadable state file not removed (${path}): ${failure.message}`);
+    }
   }
-  return { ...found, removed, freedBytes: found.freedBytes };
+  return { ...found, removed, freedBytes: found.freedBytes - failedBytes };
 }
 
 export { inspect, removeTree, repair };

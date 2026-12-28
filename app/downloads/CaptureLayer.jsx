@@ -25,7 +25,10 @@ import { downloadQueue } from '../state/downloads.js';
     (0, useEffect)(() => {
       try {
         return downloadQueue().subscribe((jobs) => setJob(captureJobOf(jobs)));
-      } catch {
+      } catch (failure) {
+        // The queue could not be reached: without this line the dialog simply never appears and a
+        // capture sits on "preparing" with no visible way out (2026-12-28).
+        console.log(`[capture-layer] the queue is not watching captures: ${failure.message}`);
         return void 0;
       }
     }, []);

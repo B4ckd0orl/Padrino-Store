@@ -1,7 +1,7 @@
 // Copyright (C) 2026 half144 and PS5 React contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional attribution term: see LICENSE-ATTRIBUTION.
-// Native API contract (ABI v24) between the hosts and `@ps5-react/core`. The input actions hosts
+// Native API contract (ABI v23) between the hosts and `@ps5-react/core`. The input actions hosts
 // pass to `__ps5ReactDispatch` are a separate contract with its own version (runtime/js/input.js).
 //
 // host_api.cpp (shared) installs `globalThis.__ps5ReactNative` through
@@ -104,13 +104,6 @@
 //                                  only); `program` is a file in the app folder or an absolute path under
 //                                  /app0, /download0 or /temp0; `request` (optional) rides the rest of the
 //                                  connection as the program's standard input, at most 16 KiB
-//   remote.start()                ABI v24; {url, token}: the phone's control server, or throws; the page
-//                                  at `url` lists the app's queue and commands it (remote.hpp)
-//   remote.publish(body)          the JSON the page shows as state, at most 64 KiB; the last publish is
-//                                  what a page receives
-//   remote.poll()                 JSON strings of what the page did since the last call:
-//                                  {"type":"open"} | {"type":"close"} | {"type":"action","body":"…"}
-//   remote.stop()                 closes the server and every connection it holds
 //   network.version()              transport version string
 //   image.load(url, width, height, fit, prefetch) {id, state, name, width, height, error, color}; takes a
 //                                  reference; fit: 0 cover, 1 contain, 2 stretch, 3 none; prefetch
@@ -307,8 +300,6 @@ JSValue ps5_react_payload_api(JSContext* ctx);
 JSValue ps5_react_browser_capture_api(JSContext* ctx);
 // ABI v9: UDP broadcast queries on the local network (lan.hpp).
 JSValue ps5_react_lan_api(JSContext* ctx);
-// ABI v24: the phone's control server (remote.hpp).
-JSValue ps5_react_remote_api(JSContext* ctx);
 // ABI v10: video playback (video_api.hpp).
 JSValue ps5_react_video_api(JSContext* ctx);
 // ABI v13: the connected sink's audio capabilities (audio_output_api.cpp).

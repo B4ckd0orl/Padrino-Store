@@ -21,6 +21,7 @@ import { t } from '../i18n/core.js';
 import { homebrewSnapshot } from '../data/homebrew-snapshot.js';
 import { isRecord, readJSON } from './read-json.js';
 import { forgetHaystack } from './query.js';
+import { debug } from './debug-log.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var API = "https://prosperostore.net/api/v1";
@@ -178,7 +179,7 @@ import { FileSystem, Http } from '@ps5-react/core';
       } catch (error2) {
         console.log(`[homebrew] list not kept: ${error2.message}`);
       }
-      console.log(`[homebrew] ${apps.length} apps listed`);
+      debug(`[homebrew] ${apps.length} apps listed`);
     }).catch((error2) => {
       console.log(`[homebrew] list not read: ${error2.message}`);
       status = apps.length ? "ready" : "failed";

@@ -1,0 +1,22 @@
+# Normalize line endings by content, not by platform: the store's sources are stored LF in the
+# repository (git's own normalization) and checked out CRLF on Windows, so a clone on either side
+# diffs clean instead of rewriting every file (2026-12-28).
+* text=auto
+
+# Binary payloads: never normalized, never diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.7z binary
+*.zstd binary
+*.exfat binary
+*.pkg binary
+*.bin binary

@@ -106,10 +106,16 @@
       }
       try {
         if (fs.exists(sidecar)) fs.remove(sidecar);
-      } catch {}
+      } catch (failure) {
+        console.log(`[forge] old sidecar not removed: ${failure.message}`);
+      }
       try {
         fs.mkdir(directory, { recursive: true });
-      } catch {}
+      } catch (failure) {
+        // Without the folder the download below fails anyway: said here, so the reason is one line
+        // up instead of buried in the engine's answer.
+        console.log(`[forge] engine folder not created: ${failure.message}`);
+      }
       try {
         await downloads.enqueue({
           url: release.url,

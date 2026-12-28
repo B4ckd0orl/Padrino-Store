@@ -11,6 +11,9 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+# Design mockups: work in progress kept out of the repository on purpose.
+design/
+mockups/
 
 # Backups kept out of the repo and the build
 *.bak*

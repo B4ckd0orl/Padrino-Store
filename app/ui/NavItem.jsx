@@ -1,4 +1,5 @@
-// Padrino Store — rail item: icon-only, gold flyout label on focus, rectangular ring.
+// Padrino Store — sidebar row (Option F): icon + label on one line, the current section carries
+// the accent bar and the bright tint. The rail's flyout label is gone: the label is always on.
 
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
@@ -7,27 +8,22 @@ import { useLocale } from '../i18n/index.js';
 import { FocusRing } from './FocusRing.jsx';
 import { Icon } from './Icon.jsx';
 import { colors } from './colors.js';
-import { RADIUS_CARD } from './tokens.js';
+import { RADIUS_PILL } from './tokens.js';
 import { Text, View, useIsFocused } from '@ps5-react/core';
 
-  function Flyout({ label, trailing }) {
+  function NavItem2({ label, icon, current = false, children, ...rest2 }) {
     const focused = useIsFocused();
     const { rtl } = useLocale();
-    if (!focused || !label) return null;
-    const side = rtl ? { right: 62 } : { left: 62 };
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { position: "absolute", ...side, top: "50%", transform: [{ translateY: -18 }], flexDirection: "row", alignItems: "center", gap: 10, height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: colors.surface2, borderWidth: 1, borderColor: "#e09f3e44", zIndex: 50 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { numberOfLines: 1, style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: colors.fg }, children: label }),
-      trailing ? /* @__PURE__ */ (0, jsx)(Icon, { name: trailing, size: 14, color: colors.muted }) : null
-    ] });
-  }
-  function NavItem2({ label, icon, iconFill, trailing, current = false, children, ...rest2 }) {
-    const focused = useIsFocused();
-    const tint = current ? colors.accent : focused ? colors.fg : "#f5f1eaa6";
-    return /* @__PURE__ */ (0, jsxs)(View, { ...rest2, style: [{ position: "relative", width: 56, height: 56, alignItems: "center", justifyContent: "center", borderRadius: RADIUS_CARD }, current ? { backgroundColor: colors.surface2 } : null], children: [
-      current ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 12, bottom: 12, left: 0, width: 3, borderRadius: 2, backgroundColor: colors.accent } }) : null,
+    const tint = current ? colors.accentBright : focused ? colors.fg : colors.subtle;
+    // The accent bar sits at the sidebar's own edge, outside the row (mockup F).
+    const bar = rtl ? { right: -16 } : { left: -16 };
+    return /* @__PURE__ */ (0, jsxs)(View, { ...rest2, style: [{ position: "relative", height: 50, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, borderRadius: RADIUS_PILL }, current ? { backgroundColor: "#45e82b1a" } : null], children: [
+      current ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 12, bottom: 12, ...bar, width: 3, borderRadius: 2, backgroundColor: colors.accent } }) : null,
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
-      icon ? /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 20, color: tint, fill: iconFill ? tint : "none" }) : null,
-      /* @__PURE__ */ (0, jsx)(Flyout, { label, trailing }),
+      icon ? /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 22, color: tint, fill: "none" }) : null,
+      label ? /* @__PURE__ */ (0, jsx)(Text, { numberOfLines: 1, style: { fontFamily: "Inter-Regular", fontSize: 17, fontWeight: current ? 600 : 400, color: tint }, children: label }) : null,
+      // Pushes the count/badge to the row's end in both directions (RTL flips the row).
+      /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1 } }),
       children
     ] });
   }

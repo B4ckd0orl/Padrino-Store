@@ -10,18 +10,18 @@ import { Text, motion, useIsFocused } from '@ps5-react/core';
   var BASE = { flexDirection: "row", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 12, borderRadius: 12 };
   var SIZE2 = { sm: { height: 48, paddingHorizontal: 18 }, md: { height: 60, paddingHorizontal: 24 }, lg: { height: 72, paddingHorizontal: 30 }, icon: { width: 60, height: 60 } };
   var BOX = {
-    primary: { backgroundColor: "#e09f3e" },
-    secondary: { backgroundColor: "#26231f" },
+    primary: { backgroundColor: "#45e82b" },
+    secondary: { backgroundColor: "#12171b" },
     // Over light art a bare line vanishes: the translucent fill keeps the button readable anywhere.
-    outline: { borderWidth: 1, borderColor: "#e09f3e66", backgroundColor: "#12111099" },
+    outline: { borderWidth: 1, borderColor: "#45e82b66", backgroundColor: "#06080a99" },
     ghost: null
   };
-  var FOCUSED_BOX = { primary: { backgroundColor: "#f2b655" }, secondary: { backgroundColor: "#302c27" }, outline: { backgroundColor: "#1c1a17" }, ghost: null };
+  var FOCUSED_BOX = { primary: { backgroundColor: "#86ff6a" }, secondary: { backgroundColor: "#1a2126" }, outline: { backgroundColor: "#0c1014" }, ghost: null };
   var TEXT = {
-    primary: { fontFamily: "Inter-Regular", color: "#1a1408" },
-    secondary: { fontFamily: "Inter-Regular", color: "#f5f1ea" },
-    outline: { fontFamily: "Inter-Regular", color: "#f5f1ea" },
-    ghost: { fontFamily: "Inter-Regular", color: "#a39c92" }
+    primary: { fontFamily: "Inter-Regular", color: "#04120a" },
+    secondary: { fontFamily: "Inter-Regular", color: "#f2f6f4" },
+    outline: { fontFamily: "Inter-Regular", color: "#f2f6f4" },
+    ghost: { fontFamily: "Inter-Regular", color: "#98a4a0" }
   };
   var TEXT_SIZE = { sm: { fontSize: 21, lineHeight: 30 }, md: { fontSize: 21, lineHeight: 30 }, lg: { fontSize: 23 }, icon: { fontSize: 21, lineHeight: 30 } };
   var press2 = { scale: 0.95 };
@@ -32,7 +32,7 @@ import { Text, motion, useIsFocused } from '@ps5-react/core';
     const color = ink(variant, focused);
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       icon && /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: size === "icon" ? 20 : 16, color, fill: iconFill ? color : "none" }),
-      label && /* @__PURE__ */ (0, jsx)(Text, { style: [TEXT[variant], TEXT_SIZE[size], focused && variant === "ghost" && { color: "#f5f1ea" }], children: label })
+      label && /* @__PURE__ */ (0, jsx)(Text, { style: [TEXT[variant], TEXT_SIZE[size], focused && variant === "ghost" && { color: "#f2f6f4" }], children: label })
     ] });
   }
   // `halo: false` gives a primary button the plain ring the page's other buttons have.

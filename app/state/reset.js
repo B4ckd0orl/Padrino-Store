@@ -83,7 +83,11 @@ async function reset({ fs, stateDir, dirs = [], sets = [], owned = [], jobs = []
   for (const path of plan.keep) {
     try {
       saved[path.slice(stateDir.length + 1)] = fs.readFile(path);
-    } catch {}
+    } catch (failure) {
+      // A kept file that cannot be read is missing from the backup without a word: the reset then
+      // restores less than it claims to, so the gap is named here.
+      console.log(`[reset] kept file not backed up (${path}): ${failure.message}`);
+    }
   }
   const backup = `${stateDir}/padrino-reset-${now}.json`;
   fs.mkdir(stateDir, { recursive: true });

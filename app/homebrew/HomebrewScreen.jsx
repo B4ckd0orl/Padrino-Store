@@ -24,12 +24,14 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
   var TITLE = { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f2f3", lineHeight: 42, letterSpacing: -0.75 };
   var NOTE = { fontFamily: "Inter-Regular", fontSize: 21, color: "#a3a3ab", lineHeight: 30 };
   var SOURCE = "prosperostore.net";
-  // The chips: the catalog's kinds, and emulators, a category of apps people look for on their own.
+  // The chips: the catalog's kinds, and the two categories people look for on their own —
+  // emulators, and the ports (state/homebrew.js CATEGORIES).
   var FILTERS = [
     { id: "all", label: "homebrew.kind.all", test: () => true },
     { id: "app", label: "homebrew.kind.app", test: (app) => app.homebrew.kind === "app" },
     { id: "game", label: "homebrew.kind.game", test: (app) => app.homebrew.kind === "game" },
     { id: "emulators", label: "genre.emulators", test: (app) => app.homebrew.category === "emulators" },
+    { id: "ports", label: "homebrew.kind.ports", test: (app) => app.homebrew.category === "pc-ports" || app.homebrew.category === "console-ports" },
     { id: "tool", label: "homebrew.kind.tool", test: (app) => app.homebrew.kind === "tool" }
   ];
   // An app's file is read once focus has rested on its card this long, so its page usually opens at once.

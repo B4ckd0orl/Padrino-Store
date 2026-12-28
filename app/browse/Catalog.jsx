@@ -52,7 +52,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
       Image.prefetch(game.art.cover, coverBox).catch(() => fetched.delete(game.id));
     }
   }
-  var sameGrid = (a, b) => a.signature === b.signature && a.feedTick === b.feedTick && a.enter === b.enter && a.list === b.list && a.games.length === b.games.length && a.games.every((game, i) => game === b.games[i]);
+  var sameGrid = (a, b) => a.signature === b.signature && a.feedTick === b.feedTick && a.enter === b.enter && a.list === b.list && (a.games === b.games || (a.games.length === b.games.length && a.games.every((game, i) => game === b.games[i])));
   // One row of the list view: thumbnail, title, and the stats a card spreads over its caption
   // (list-stats.js). It keeps the grid card's `card:` focus key, so square favorites the game under
   // the cursor (ui/GameCard.jsx's focus registry), the hint bar keeps naming the card shortcuts, and
@@ -80,8 +80,8 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
         ...focusEnd(rtl, focusKey),
         ...focusStart(rtl, focusKey),
         style: (state) => [
-          { height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 20, borderRadius: 12, backgroundColor: "#1c1a17", padding: 12 },
-          state.focused ? { backgroundColor: "#302c27" } : null
+          { height: ROW_HEIGHT, flexDirection: "row", alignItems: "center", gap: 20, borderRadius: 12, backgroundColor: "#0c1014", padding: 12 },
+          state.focused ? { backgroundColor: "#1a2126" } : null
         ],
         children: [
           (0, jsx)(Cover, { game, style: { width: px(THUMB_WIDTH), height: px(THUMB_HEIGHT), borderRadius: px(8) } }),
@@ -89,7 +89,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
             // A child of the focusable row, so useIsFocused reads this row's focus and not the
             // page's: the title brightens while the row sits under the cursor.
             (0, jsx)(ListRowTitle, { game }),
-            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
+            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
           ] }),
           // The console already holds it (state/installed.js, as the cards' badge): at the row's far
           // edge, so rows with and without it keep their text aligned.
@@ -101,7 +101,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
   function ListRowTitle({ game }) {
     const { rtl } = useLocale();
     const focused = (0, useIsFocused)();
-    return (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1eae6", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: latin(rtl, game.title) });
+    return (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f2f6f4e6", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#f2f6f4" } : null], children: latin(rtl, game.title) });
   }
   var Grid = (0, memo)(function Grid2({ games: games2, enter: enter3, list }) {
     const { openGame } = useNavActions();
@@ -137,18 +137,25 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
       ),
       [openGame, list]
     );
+    // One array per real change, not per render: the window only moves when the list or the batch
+    // limit does, and a stable identity lets VirtualList keep its rows reconciled (2026-12-28).
+    const visible = (0, useMemo)(
+      () => games2.slice(0, filled < FIRST ? filled : limit),
+      [games2, filled, limit]
+    );
+    const grow = (0, useCallback)(() => setLimit((count) => count + BATCH), []);
     return /* @__PURE__ */ (0, jsx)(
       VirtualList,
       {
         style: { marginTop: 36 },
-        data: games2.slice(0, filled < FIRST ? filled : limit),
+        data: visible,
         numColumns: list ? 1 : COLUMNS,
         itemHeight: list ? ROW_HEIGHT : CARD_HEIGHT,
         rowGap: list ? ROW_GAP : 40,
         columnGap: list ? 0 : 24,
         initialNumRows: 3,
         keyExtractor: (game) => game.id,
-        onEndReached: () => setLimit((count) => count + BATCH),
+        onEndReached: grow,
         renderItem
       }
     );
@@ -158,8 +165,8 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ead9", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: t2("filters.title") }),
-      count > 0 && /* @__PURE__ */ (0, jsx)(View, { style: { height: 30, minWidth: 30, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#e09f3e", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#1a1408", lineHeight: 24 }, children: String(count) }) }),
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4d9", lineHeight: 30 }, focused ? { color: "#f2f6f4" } : null], children: t2("filters.title") }),
+      count > 0 && /* @__PURE__ */ (0, jsx)(View, { style: { height: 30, minWidth: 30, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#45e82b", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#04120a", lineHeight: 24 }, children: String(count) }) }),
       /* @__PURE__ */ (0, jsx)(ButtonGlyph, { button: "triangle", size: 18 })
     ] });
   }
@@ -187,14 +194,14 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a1408" : "#f5f1ead9", lineHeight: 30 }, focused && !current ? { color: "#f5f1ea" } : null], children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#1a140899" : "#a39c92", lineHeight: 30 }, children: String(count) })
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#04120a" : "#f2f6f4d9", lineHeight: 30 }, focused && !current ? { color: "#f2f6f4" } : null], children: label }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#04120a99" : "#98a4a0", lineHeight: 30 }, children: String(count) })
     ] });
   }
   function KindChip({ id, label, count, current, onPress }) {
     return /* @__PURE__ */ (0, jsx)(View, { focusKey: `favorites-kind:${id}`, onPress, style: (state) => [
-      { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, paddingHorizontal: 24, backgroundColor: current ? "#e09f3e" : "#1c1a17" },
-      state.focused && !current ? { backgroundColor: "#302c27" } : null
+      { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, paddingHorizontal: 24, backgroundColor: current ? "#45e82b" : "#0c1014" },
+      state.focused && !current ? { backgroundColor: "#1a2126" } : null
     ], children: /* @__PURE__ */ (0, jsx)(KindLabel, { label, count, current }) });
   }
   function Catalog({ onOpenFilters }) {
@@ -226,7 +233,12 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
       () => favorites ? Object.fromEntries(FAVORITE_KINDS.map(({ id }) => [id, results.filter((game) => matchesFavoriteKind(game, id)).length])) : null,
       [favorites, results]
     );
-    const shown = favorites && kind !== "all" ? results.filter((game) => matchesFavoriteKind(game, kind)) : results;
+    // Memoized so the narrowed list keeps its identity between renders: the grid's equality check
+    // then short-circuits on the reference instead of walking every entry again (2026-12-28).
+    const shown = (0, useMemo)(
+      () => favorites && kind !== "all" ? results.filter((game) => matchesFavoriteKind(game, kind)) : results,
+      [favorites, kind, results]
+    );
     const settled = (0, useRef)(false);
     (0, useEffect)(() => {
       settled.current = true;
@@ -241,17 +253,17 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     };
     return /* @__PURE__ */ (0, jsx)(FocusScope, { restoreFocus: false, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
-        /* @__PURE__ */ (0, jsx)(View, { style: { width: 4, height: 26, borderRadius: 14999, backgroundColor: "#e09f3e" } }),
-        /* @__PURE__ */ (0, jsxs)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f5f1ea", lineHeight: 42, letterSpacing: -0.75 }, children: [
+        /* @__PURE__ */ (0, jsx)(View, { style: { width: 4, height: 26, borderRadius: 14999, backgroundColor: "#45e82b" } }),
+        /* @__PURE__ */ (0, jsxs)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: [
           fitBytes(title, SPAN_MAX),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#6e675e" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#5f6d68" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { zIndex: 10, marginTop: 24, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(View, { focusKey: "catalog:filters", onPress: onOpenFilters, style: (_state) => [
-          { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, backgroundColor: "#1c1a17" },
+          { height: 60, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14999, backgroundColor: "#0c1014" },
           rtl ? { paddingRight: 24, paddingLeft: 18 } : { paddingLeft: 24, paddingRight: 18 },
-          _state.focused ? { backgroundColor: "#302c27" } : null
+          _state.focused ? { backgroundColor: "#1a2126" } : null
         ], children: /* @__PURE__ */ (0, jsx)(FiltersLabel, { count: filtersCount }) }),
         /* @__PURE__ */ (0, jsx)(SortSelect, {}),
         /* @__PURE__ */ (0, jsx)(ActiveFilters, {})

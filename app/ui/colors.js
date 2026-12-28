@@ -1,24 +1,24 @@
 // reconstructed from the esbuild bundle in eboot.bin
-// MODIFIED: Padrino Store palette — warm black canvas, single gold accent (#e09f3e),
-  // no stray brand blue. accentFg is the ink that sits ON gold.
+// MODIFIED: Padrino Store palette — warm black canvas, single green accent (#45e82b),
+  // no stray brand blue. accentFg is the ink that sits ON the green accent.
 
   var colors = {
-    canvas: "#121110",
-    surface: "#1c1a17",
-    surface2: "#26231f",
-    surface3: "#302c27",
-    fg: "#f5f1ea",
-    muted: "#a39c92",
-    subtle: "#6e675e",
-    accent: "#e09f3e",
-    accentBright: "#f2b655",
-    accentInk: "#1a1408",
+    canvas: "#06080a",
+    surface: "#0c1014",
+    surface2: "#12171b",
+    surface3: "#1a2126",
+    fg: "#f2f6f4",
+    muted: "#98a4a0",
+    subtle: "#5f6d68",
+    accent: "#45e82b",
+    accentBright: "#86ff6a",
+    accentInk: "#04120a",
     // Ink for text and glyphs drawn on top of the gold accent.
-    accentFg: "#1a1408",
+    accentFg: "#04120a",
     // Soft status tones beside the CDN pastels: a source that suits the console, or one to look at first.
-    ok: "#a7f3d0",
-    warn: "#fde68a",
-    info: "#a5f3fc"
+    ok: "#5eead4",
+    warn: "#fbbf24",
+    info: "#00d2ef"
   };
 
 export { colors };

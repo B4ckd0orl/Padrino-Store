@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Scans release JSON files for URLs and checks which are alive or dead.
-// Usage: node tools/check-links.mjs [--all] [--dead-only] [--limit N] [--out results.json] [--mark] [--dry]
+// Usage: node tools/check-links.mjs [--all] [--dead-only] [--limit N] [--out results.json] [--mark] [--sizes] [--dry]
 //   --all       check every URL, not just those with unavailableReason
 //   --dead-only only check URLs already marked unavailableReason (default)
 //   --limit N   check at most N files
@@ -11,7 +11,10 @@
 //               Nothing else ever changes: timeouts, 5xx, 429 and 401/403 answers leave
 //               the file alone, and URLs on bot-blocking hosts are never checked (their
 //               wall answer says nothing about the file). URLs are never deleted.
-//   --dry       with --mark: report the would-be changes without writing
+//   --sizes     fill sizeBytes on releases that have none, from the HEAD answer's Content-Length.
+//               Never overwrites a size the catalog already knows, and a host that does not
+//               answer with a length (chunked, HEAD not supported) simply leaves the file alone.
+//   --dry       with --mark/--sizes: report the would-be changes without writing
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
@@ -25,9 +28,17 @@ const args = process.argv.slice(2);
 const ALL = args.includes("--all");
 const DEAD_ONLY = !ALL;
 const MARK = args.includes("--mark");
+const SIZES = args.includes("--sizes");
 const DRY = args.includes("--dry");
-const LIMIT = parseInt(args[args.indexOf("--limit") + 1]) || Infinity;
-const OUT = args[args.indexOf("--out") + 1] || join(tmpdir(), "link-check-results.json");
+// The value after a flag, or `fallback` when the flag is absent or last: reading args[index + 1]
+// with indexOf's -1 used to hand the first argument of the run to --out, so a run without --out
+// wrote its results into a file named after that argument.
+const after = (flag, fallback) => {
+  const index = args.indexOf(flag);
+  return index >= 0 && index + 1 < args.length ? args[index + 1] : fallback;
+};
+const LIMIT = parseInt(after("--limit", "")) || Infinity;
+const OUT = after("--out", join(tmpdir(), "link-check-results.json"));
 const CONCURRENCY = 8;
 const TIMEOUT_MS = 15_000;
 
@@ -63,7 +74,8 @@ async function checkUrl(url) {
         headers: { "User-Agent": "PadrinoStore-LinkChecker/1.0" },
       });
       clearTimeout(timer);
-      return { url, status: res.status, ok: res.ok, redirected: res.redirected };
+      const length = Number(res.headers.get("content-length"));
+      return { url, status: res.status, ok: res.ok, redirected: res.redirected, sizeBytes: Number.isFinite(length) && length > 0 ? length : undefined };
     } catch (e) {
       clearTimeout(timer);
       if (attempt === 0) {
@@ -112,7 +124,7 @@ async function main() {
       if (DEAD_ONLY && !rel.unavailableReason) continue;
       if (skippedByHost(rel.url)) { skippedHost++; continue; }
       tasks.push(() => checkUrl(rel.url));
-      meta.push({ file: files[fi], releaseIndex: ri, id: rel.id, provider: rel.provider, url: rel.url, hadUnavailable: !!rel.unavailableReason });
+      meta.push({ file: files[fi], releaseIndex: ri, id: rel.id, provider: rel.provider, url: rel.url, hadUnavailable: !!rel.unavailableReason, knownSize: rel.sizeBytes ?? null });
     }
   }
 
@@ -140,6 +152,7 @@ async function main() {
     status: r.status,
     ok: r.ok,
     error: r.error || undefined,
+    headSizeBytes: r.sizeBytes,
   }));
 
   // Summary
@@ -231,7 +244,40 @@ async function main() {
     if (!DRY && changedFiles) console.log("URLs were never deleted; git can revert any of it.");
   }
 
-  await writeFile(OUT, JSON.stringify({ summary: { alive: alive.length, dead: dead.length, recovered: recovered.length, fullyDeadFiles: fullyDead.length, skippedHost, marked, cleared }, results: output, byFile }, null, 2));
+  // --sizes: fill in the size the catalog is missing, from the same HEAD answer (see usage).
+  let sized = 0, sizedFiles = 0, sizeKnown = 0;
+  if (SIZES) {
+    const byFile = new Map();
+    for (const r of output) {
+      if (r.knownSize != null) { sizeKnown++; continue; }
+      if (!r.ok || !r.headSizeBytes) continue;
+      if (!byFile.has(r.file)) byFile.set(r.file, []);
+      byFile.get(r.file).push({ releaseIndex: r.releaseIndex, sizeBytes: r.headSizeBytes });
+    }
+    for (const [file, changes] of byFile) {
+      const filePath = join(RELEASES, file);
+      const raw = await readFile(filePath, "utf8");
+      const data = JSON.parse(raw);
+      let touched = false;
+      for (const c of changes) {
+        const rel = data[c.releaseIndex];
+        // Only where the catalog has no size at all: a size already there was measured against
+        // the file the catalog describes, and this answer is only a HEAD.
+        if (!rel || rel.sizeBytes != null) continue;
+        rel.sizeBytes = c.sizeBytes;
+        sized++;
+        touched = true;
+      }
+      if (touched) {
+        if (!DRY) await writeFile(filePath, serialize(raw, data), "utf8");
+        sizedFiles++;
+      }
+    }
+    console.log(`\n=== ${DRY ? "DRY " : ""}SIZES ===`);
+    console.log(`${DRY ? "would fill" : "filled"} sizeBytes on ${sized} release(s) in ${sizedFiles} file(s); ${sizeKnown} already had one.`);
+  }
+
+  await writeFile(OUT, JSON.stringify({ summary: { alive: alive.length, dead: dead.length, recovered: recovered.length, fullyDeadFiles: fullyDead.length, skippedHost, marked, cleared, sized }, results: output, byFile }, null, 2));
   console.log(`\nResults written to ${OUT}`);
 }
 

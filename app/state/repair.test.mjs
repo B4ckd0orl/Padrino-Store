@@ -153,3 +153,24 @@ test('repair leaves a file with real bytes alone even when its job failed', asyn
   assert.equal(done.removed.length, 0, 'a partial with the player’s bytes in it is not auto-dropped');
   assert.equal(fs.files.has(DIR + '/half.pkg.part'), true);
 });
+
+test('a file that refuses to go does not stop the sweep', async () => {
+  // One locked file used to abort the whole repair, leaving the rest of the leftovers behind while
+  // the report never appeared (2026-12-28). What failed stays on disk, stays out of `removed`, and
+  // stays out of the freed-bytes count.
+  const fs = fakeFs();
+  fs.files.set(DIR + '/locked.pkg.part', 'x'.repeat(1024));
+  fs.files.set(DIR + '/left.pkg.part', 'x'.repeat(512));
+  const removeAsync = fs.removeAsync;
+  fs.removeAsync = async (path) => {
+    if (path === DIR + '/locked.pkg.part') throw new Error('file is locked');
+    return removeAsync(path);
+  };
+
+  const done = await repair({ fs, dirs: [DIR], sets: [SETS], jobs: [], stateDir: STATE });
+
+  assert.equal(fs.files.has(DIR + '/locked.pkg.part'), true, 'the locked file stays where it is');
+  assert.equal(fs.files.has(DIR + '/left.pkg.part'), false, 'the rest of the sweep happened anyway');
+  assert.deepEqual(done.removed, [DIR + '/left.pkg.part'], 'the locked file is not counted as cleaned');
+  assert.equal(done.freedBytes, 512, 'nor is its space counted as freed');
+});

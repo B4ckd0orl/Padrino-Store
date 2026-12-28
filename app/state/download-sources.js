@@ -1,4 +1,3 @@
-// ../pub-game-store/native/state/download-sources.js
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 
@@ -29,7 +28,10 @@
   function archiveRefusal(release, message) {
     try {
       if (!isHost(webURL(release.browserUrl || release.url).host, "archive.org")) return null;
-    } catch {
+    } catch (failure) {
+      // An URL the parser refuses says nothing about the host: the verdict stays "not an archive
+      // refusal", and here is where that reading is made.
+      console.log(`[sources] the source's URL could not be read: ${failure.message}`);
       return null;
     }
     return /\bHTTP (401|403)\b/.exec(message)?.[1] ?? null;

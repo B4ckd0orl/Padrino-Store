@@ -184,36 +184,6 @@ check a reply against its sender before using an address it names. It needs
 `networking: true` (and on PS5 `filesystemAccess: "console"`), like HTTP. Only IPv4
 limited broadcast is sent; multicast (SSDP, mDNS) and unicast UDP are not available.
 
-## Remote control (ABI v24)
-
-`Remote.start()` starts a small HTTP server for a phone on the same network and
-returns `{url, token}`: `url` is the page for the phone — the app shows it for
-the player to open on the phone — and is empty when the console has no address
-on its network; `token` is the 64 hex digits its path carries. `Remote.publish(body)` is the JSON
-the page shows as state, at most 64 KiB — the last publish is what a page
-receives, so an app republishes as its state changes. `Remote.poll()` returns what
-the page did since the last call, as JSON strings: `{"type":"open"}` when the page
-was loaded, `{"type":"close"}` when it left (or went quiet for 45 seconds), and
-`{"type":"action","body":"…"}` for anything it posted, the body kept as the page
-wrote it. `Remote.stop()` closes the server and every connection it holds.
-
-```js
-import {Remote} from '@ps5-react/core';
-const {url, token} = Remote.start();
-Remote.publish(JSON.stringify({texts, jobs}));
-for (const event of Remote.poll()) {
-  if (event.type === 'action') handle(JSON.parse(event.body));
-}
-```
-
-The server listens on every interface, and only a path carrying the token is ever
-answered; anything else is 404, so the port's presence is all a stranger on the
-network learns from probing it. The page itself is served by the host
-(`native/shared/remote.cpp`): an app ships its own texts inside the state it
-publishes. One server per process — a second `Remote.start()` answers with what
-the first one bound. The host needs no permission beyond the app's networking.
-**Not yet validated on hardware**: no PS5 test of a phone reaching the page yet.
-
 ## Images
 
 `<Image source={{uri}}>` loads `http://` and `https://` URLs natively: fetched
@@ -476,9 +446,6 @@ desktop preview runs itself again.
 - `openURL` opens the URL in the default macOS browser.
 - `Power.requestOff` declines: it prints
   `[power] request off (not available on desktop)` and returns `false`.
-- `Remote` runs the same server as the console: `url` names the Mac's own
-  address on its network, and the page opens in the phone's browser as it would
-  on the console.
 - With an SDL game controller connected, the light bar and rumble use it;
   otherwise the calls print a `[pad]` line. Trigger effects always print one.
   Without a controller, `getState()` reports `connected: false`, with the keys'

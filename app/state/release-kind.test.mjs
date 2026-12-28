@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { kindOf } from './release-kind.js';
+import { bundlesDlc, kindOf } from './release-kind.js';
 
 const row = (label, extra = {}) => ({ label, ...extra });
 
@@ -55,4 +55,20 @@ test('every kind the catalog carries is named, one row at a time', () => {
   // each row is named right, which is what a group is made of.
   const rows = [row('DLC - AkiraBox'), row('UPDATE - VikingFile'), row('VikingFile'), row('PATCH - AkiraBox')];
   assert.deepEqual(rows.map(kindOf), ['dlc', 'update', 'base', 'patch']);
+});
+
+// The card's "DLC included" badge (ui/GameCard.jsx, tools/dlc-index.mjs): only a row that says the
+// add-ons come with it marks the game, and a row that is a DLC never does.
+test('a download that carries the DLCs says so, and only that one does', () => {
+  assert.equal(bundlesDlc(row('Game DUMP · v01.002 · DLCs Merged · Backport 4.xx - Akirabox')), true);
+  assert.equal(bundlesDlc(row('Game + Update 1.21 + DLC')), true);
+  assert.equal(bundlesDlc(row('EUR Base v7.04 5.05+ DLC Included - FileKeeper')), true);
+  assert.equal(bundlesDlc(row('USA Update v1.21 All DLC Merged - FileKeeper')), true);
+  assert.equal(bundlesDlc(row('Archive (Game + DLC)')), true, 'the archive holds the game and its DLC');
+  assert.equal(bundlesDlc(row('DLC - AkiraBox')), false, 'a DLC row adds the add-ons, it does not hold them');
+  assert.equal(bundlesDlc(row('DLCs FPKG - FileKeeper')), false);
+  assert.equal(bundlesDlc(row('All DLC Merged - VikingFile')), false, 'a pack of add-ons is not the game');
+  assert.equal(bundlesDlc(row('UPDATE - AkiraBox')), false);
+  assert.equal(bundlesDlc(row('USA 7.xx Game (v01.004) (DLC Deluxe Edition) - Vikingfile')), false, 'the edition is not a bundle the label names');
+  assert.equal(bundlesDlc(row('')), false, 'no label, no claim');
 });

@@ -4,6 +4,8 @@
 // a later session finds the same helper again on the port and secret kept in pkg-helper.json, or
 // starts a new one there when the console restarted in between.
 
+import { debug } from './debug-log.js';
+
   function randomSecret() {
     let text = "";
     while (text.length < 40) text += Math.floor(Math.random() * 2 ** 32).toString(36);
@@ -65,7 +67,7 @@
         if (wanted.port && port !== wanted.port) console.log(`[pkg-helper] port ${wanted.port} was taken; the helper listens on ${port}`);
         config = { port, secret: wanted.secret };
         keep();
-        console.log(`[pkg-helper] started on port ${port}`);
+        debug(`[pkg-helper] started on port ${port}`);
       })().finally(() => {
         starting = null;
       }));

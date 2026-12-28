@@ -4,6 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useMemo, useState } from 'react';
 import { FileRow } from './FileRow.jsx';
+import { FileTile } from './FileTile.jsx';
 import { StorageBar } from './StorageBar.jsx';
 import { KINDS, isPackage, totals } from './scan.js';
 import { explainError } from '../downloads/errors.js';
@@ -19,7 +20,7 @@ import { Icon } from '../ui/Icon.jsx';
 import { HINT } from '../ui/Legend.jsx';
 import { colors } from '../ui/colors.js';
 import { GUTTER, HAIRLINE, RADIUS_PILL, SEGMENT_H } from '../ui/tokens.js';
-import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/core';
+import { FileSystem, FocusScope, ScrollView, Text, View, useControllerEvents, useIsFocused } from '@ps5-react/core';
 
   var ARM_MS2 = 4e3;
   var RAIL_HINTS = [HINT.select, HINT.back];
@@ -27,6 +28,24 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
   var FILE_HINTS = [{ button: "square", label: "hints.delete" }, { button: "triangle", label: "hints.move" }, HINT.back];
   var ARMED_HINTS = [{ button: "square", label: "hints.confirmDelete" }, HINT.back];
   var fileKey = (path) => `files:${path}`;
+  // L3 flips the screen between the rows it has always shown and the grid of tiles, module-level
+  // like Browse's own switch (browse/Catalog.jsx): the view survives a trip to another screen, and
+  // the hints below name the view it switches to. The rows stay the default, so nothing a player
+  // knows about the screen changes until they press it.
+  var listView = true;
+  var listListeners = new Set();
+  var setListView = (next) => {
+    listView = next;
+    listListeners.forEach((listener) => listener(next));
+  };
+  function useListView() {
+    const [value, setValue] = (0, useState)(listView);
+    (0, useEffect)(() => {
+      listListeners.add(setValue);
+      return () => listListeners.delete(setValue);
+    }, []);
+    return value;
+  }
   function DriveTab({ label, detail: detail2, current, focusKey, autoFocus, onFocus, onPress }) {
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, onFocus, style: (_state) => [
@@ -36,7 +55,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
       /* @__PURE__ */ (0, jsx)(Icon, { name: "hardDrive", size: 16, color: current ? colors.accentFg : focused ? colors.fg : colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: current ? colors.accentFg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
-      detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, color: current ? "#1a1408b3" : colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
+      detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, color: current ? "#04120ab3" : colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
     ] });
   }
   function KindTab({ icon, label, detail: detail2, current, focusKey, autoFocus, onFocus, onPress }) {
@@ -48,7 +67,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
       /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 16, color: current ? colors.accentFg : focused ? colors.fg : colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: current ? colors.accentFg : focused ? colors.fg : colors.muted, numberOfLines: 1 }, children: label }),
-      detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, color: current ? "#1a1408b3" : colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
+      detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, color: current ? "#04120ab3" : colors.subtle, numberOfLines: 1 }, children: detail2 }) : null
     ] });
   }
   function ShadowMountStatus({ up }) {
@@ -62,8 +81,8 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 96 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "folder", size: 32, color: colors.subtle }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f5f1ea", lineHeight: 42 }, children: t2("files.empty") }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 660, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#a39c92", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("files.emptyDetail") })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", lineHeight: 42 }, children: t2("files.empty") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 660, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("files.emptyDetail") })
     ] });
   }
   // ShadowMount's answer, said as the downloads screen says it (downloads/errors.js): its HTTP 404
@@ -97,6 +116,16 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
     const [armed, setArmed] = (0, useState)(null);
     const [notice, setNotice] = (0, useState)("");
     const { focusLater } = useNavActions();
+    const list = useListView();
+    // L3 arrives as a GamepadState press (the host dispatches no action for it), not through
+    // onAction below. The file under the cursor keeps its place: its key is the same on both sides
+    // of the switch, and focusLater waits for it to exist in the new view.
+    useControllerEvents((event) => {
+      if (event.type === "press" && event.button === "l3") {
+        setListView(!listView);
+        if (focused) focusLater(fileKey(focused.path));
+      }
+    });
     (0, useEffect)(() => {
       if (!armed) return void 0;
       const timer = setTimeout(() => setArmed(null), ARM_MS2);
@@ -152,19 +181,24 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
       else onBack();
       return true;
     };
-    const hints = !focused ? RAIL_HINTS : armed === focused.path ? ARMED_HINTS : isPackage(focused.name) ? PACKAGE_HINTS : FILE_HINTS;
+    const hints = (0, useMemo)(() => {
+      const base = !focused ? RAIL_HINTS : armed === focused.path ? ARMED_HINTS : isPackage(focused.name) ? PACKAGE_HINTS : FILE_HINTS;
+      // The L3 hint names the view it switches to, like Browse's (browse/PageHints.jsx): memoized
+      // so the array keeps its identity while nothing it names changes (useHints keys on identity).
+      return [...base.slice(0, -1), list ? HINT.grid : HINT.list, base.at(-1)];
+    }, [focused, armed, list]);
     return /* @__PURE__ */ (0, jsx)(FocusScope, { autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", paddingHorizontal: GUTTER, paddingTop: 40, paddingBottom: 16 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 4 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 14 }, children: [
             /* @__PURE__ */ (0, jsx)(Icon, { name: "folder", size: 22, color: colors.accent }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f5f1ea", lineHeight: 48, letterSpacing: -1 }, children: t2("files.title") })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f2f6f4", lineHeight: 48, letterSpacing: -1 }, children: t2("files.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", lineHeight: 28 }, children: t2("files.summary", { count: sums.all.count, size: formatBytes(sums.all.size) }) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", lineHeight: 28 }, children: t2("files.summary", { count: sums.all.count, size: formatBytes(sums.all.size) }) })
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { alignItems: "flex-end", gap: 10 }, children: [
           /* @__PURE__ */ (0, jsx)(ShadowMountStatus, { up: shadowMount }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: notice })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: notice })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
@@ -206,9 +240,9 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useIsFocused } from '@p
           )
         )
       ] }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, paddingHorizontal: GUTTER }, children: shown.length ? /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { gap: 4, paddingBottom: 48 }, children: shown.map(
+      /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, paddingHorizontal: GUTTER }, children: shown.length ? /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: /* @__PURE__ */ (0, jsx)(View, { style: list ? { flexDirection: "row", flexWrap: "wrap", gap: 24, paddingBottom: 48 } : { gap: 4, paddingBottom: 48 }, children: shown.map(
         (file, index) => /* @__PURE__ */ (0, jsx)(
-          FileRow,
+          list ? FileTile : FileRow,
           {
             file,
             focusKey: fileKey(file.path),

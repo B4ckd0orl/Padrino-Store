@@ -75,7 +75,10 @@ import { webURL } from './download-sources.js';
       if (host === "link-vault.org") host = VAULT_MIRRORS[page.split("#")[1] || (source.label || "").split(" - ").pop()] || "";
       const chosen = hostFamily(host);
       return Boolean(chosen) && chosen !== family;
-    } catch {
+    } catch (failure) {
+      // A URL neither side can parse is not a match: said here, so a malformed link never reads
+      // silently as "same family, pass it".
+      console.log(`[browser-links] the two links could not be compared: ${failure.message}`);
       return false;
     }
   }
@@ -91,7 +94,8 @@ import { webURL } from './download-sources.js';
       const name = parsed.path.split("?")[0].split("/").pop() || "";
       if (name && FILE_EXTENSIONS.test(name) && anchor && name.toLowerCase().includes(anchor.toLowerCase())) return true;
       return knownFileHost(parsed.host);
-    } catch {
+    } catch (failure) {
+      console.log(`[browser-links] the link could not be read as a file link: ${failure.message}`);
       return false;
     }
   }

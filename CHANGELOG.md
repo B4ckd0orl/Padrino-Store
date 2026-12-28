@@ -11,11 +11,21 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - ACTUALIZACIÓN OFICIAL — PADRINO STORE
-- GTA VI ahora tiene tres fuentes de descarga, no una.
-- 160 juegos nuevos en el catálogo, y más enlaces de respaldo para los que ya había.
-- Otros 55 juegos muestran ahora su propia carátula.
-- Cuando un servidor limita las descargas, se avisa y se sugiere otra fuente.
-- «Reparar la tienda» está en el menú lateral y avisa antes de limpiar.
+- 8 juegos nuevos en el catálogo, con su carátula y sus descargas.
+- Casi 2.000 enlaces de respaldo nuevos en los juegos que ya había.
+- La ficha de un juego avisa si su descarga ya trae todos sus DLC incluidos.
+- Si la carátula remota no llega, se usa la copia que ya trae la app (193 juegos la tienen).
+- Si un enlace muere durante la descarga, la cola pasa sola al mismo archivo en otro host.
+- Si el archivo de un enlace pegado no pesa lo que la descarga espera, se avisa antes de bajarlo.
+- En Homebrew, el filtro «Ports» reúne los juegos que se llevaron a la consola.
+- En Archivos ya se puede ver en cuadrícula, además de en lista.
+- Moverse por los filtros es más rápido con los botones de hombro.
+- Nuevo diseño en toda la app: barra superior con búsqueda, red e idioma, fondo con rejilla y resplandor verde, y el verde de la marca en lugar del ámbar.
+- Las capturas de pantalla muestran su error en vez de quedarse mudas.
+- «Reparar la tienda» ya no se detiene si un archivo no se puede borrar, y el número que enseña es el que limpió de verdad.
+- Se retiró la fila «Control desde el móvil» de Ajustes.
+- Los datos guardados se protegen de listas corruptas (tope de 1.000 entradas).
+- Las listas y galerías abren más rápido: carátulas precargadas y menos descargas al abrir fotos.
 
 ## Archivo
 

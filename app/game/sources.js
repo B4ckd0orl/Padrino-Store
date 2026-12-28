@@ -240,5 +240,38 @@ import { formatBytes } from '../state/size.js';
       });
     return [base, ...rest];
   }
+  // --- The automatic switch to an equivalent source (approved 2026-12-28) ---
+  var version = (value) => {
+    const parts = (value || "").replace(/^v/i, "").split(".").map(Number);
+    while (parts.length > 1 && parts.at(-1) === 0) parts.pop();
+    return parts.join(".");
+  };
+  var sameSize = (a, b) => Boolean(a && b) && Math.abs(a - b) <= a * 0.01;
+  var partOf = ({ label, filename }) => /\bpart\s*(\d+)\b/i.exec(`${label || ""} ${filename || ""}`)?.[1] ?? "";
+  var recordOf = (release) => (release.parts?.[0].sources[0] ?? release).record;
+  var sameFormat = (a, b) => a.format === b.format || a.format === "binary" || b.format === "binary";
+  // Two rows are the same download under another host when their files are the same: same parts,
+  // same kind (DLC/patch), same edition, same version and a size within 1%. A checksum that both
+  // carry settles it outright; without one, the same edition and the same catalog record do.
+  function equivalent(a, b) {
+    if (!a || !b) return false;
+    if (Boolean(a.parts) !== Boolean(b.parts) || a.parts?.length !== b.parts?.length || isDlc(a) !== isDlc(b) || isPatchOnly(a) !== isPatchOnly(b)) return false;
+    if (a.sha256 && b.sha256) return a.sha256 === b.sha256;
+    const [ea, eb] = [edition(a).toLowerCase(), edition(b).toLowerCase()];
+    if (ea && eb && ea !== eb) return false;
+    if (a.version && b.version && version(a.version) !== version(b.version)) return false;
+    if (a.sizeBytes && b.sizeBytes && !sameSize(a.sizeBytes, b.sizeBytes)) return false;
+    if (!a.parts && (!sameFormat(a, b) || partOf(a) !== partOf(b))) return false;
+    return sameSize(a.sizeBytes, b.sizeBytes) || Boolean(ea) && ea === eb && recordOf(a) !== void 0 && recordOf(a) === recordOf(b);
+  }
+  // Where a job whose source is gone can go instead: the game's other rows that are the same file
+  // on another host, ordered the way the picker orders them (ranked/compare) and limited to rows
+  // the console opens without a browser check, since a dead link must not land on a page that
+  // needs the player's hands again. The queue takes at most four of them (download-queue.js).
+  function fallbacks(releases, selected) {
+    const picked = releases[selected];
+    if (!picked) return [];
+    return releases.map(ranked).filter(({ release, index }) => index !== selected && GROUP_RANK[describeSource(release).group] <= GROUP_RANK.page && equivalent(picked, release)).sort(compare).map(({ release }) => release);
+  }
 
-export { batchReleases, compare, describeSource, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, ranked, requiredFirmware, sourceSections };
+export { batchReleases, compare, describeSource, fallbacks, formatAction, formatDetail, formatLabel, inferFormat, isDlc, isStoreCdn, preferredRelease, ranked, requiredFirmware, sourceSections };

@@ -194,31 +194,6 @@ test('every language carries the queue-finished strings', () => {
   assert.equal(t('settings.autoPowerOffDetail'), 'The console turns itself off 30 seconds after the download queue has finished.');
 });
 
-// The phone's control page and its settings row (state/remote-control.js, state/phone-control.js,
-// ui/SettingsScreen.jsx) name themselves in every language: the page a phone opens is served in
-// the console's own language, so no non-English console gets an English-only queue page.
-test('every language carries the phone-control strings', () => {
-  const dir = new URL('./locales/', import.meta.url);
-  const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
-  assert.ok(locales.length >= 28, `${locales.length} idiomas`);
-  const keys = ['settings.remote', 'settings.remoteConnected', 'settings.remoteDetail', 'settings.remoteFailed', 'settings.remoteNoAddress', 'settings.remoteWaiting',
-    'remote.pageTitle', 'remote.pageStatus', 'remote.pageSend', 'remote.pageDisconnect', 'remote.pageEmpty', 'remote.pagePause', 'remote.pageResume', 'remote.pageRemove', 'remote.pageBye'];
-  for (const file of locales) {
-    const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
-    for (const key of keys) {
-      assert.equal(typeof catalog[key], 'string', `${file} falta ${key}`);
-      assert.ok(catalog[key].length > 0, `${file} ${key} vacía`);
-      assert.doesNotThrow(() => compile(catalog[key]), `${file} ${key}`);
-    }
-  }
-  configure(read, en);
-  setLocale('en');
-  assert.equal(t('settings.remote'), 'Phone control');
-  assert.equal(t('settings.remoteWaiting'), 'Waiting for a phone to open the page…');
-  assert.equal(t('remote.pageSend'), 'Queue');
-  assert.equal(t('remote.pageBye'), 'Disconnected.');
-});
-
 // The per-feature tests above only check their own strings, so a language could still ship half
 // a catalog and pass. This full pass (4.9) covers every file the picker offers.
 test('every language carries every English string', () => {
@@ -232,6 +207,40 @@ test('every language carries every English string', () => {
       assert.doesNotThrow(() => compile(text), `${file} ${key}`);
     }
   }
+});
+
+// The Ports chip on Homebrew (homebrew/HomebrewScreen.jsx) names itself in every language, so the
+// chip beside Emulators never falls back to English on a non-English console.
+test('every language carries the ports chip string', () => {
+  const dir = new URL('./locales/', import.meta.url);
+  const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
+  assert.ok(locales.length >= 28, `${locales.length} idiomas`);
+  for (const file of locales) {
+    const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    assert.equal(typeof catalog['homebrew.kind.ports'], 'string', `${file} falta homebrew.kind.ports`);
+    assert.ok(catalog['homebrew.kind.ports'].length > 0, `${file} homebrew.kind.ports vacía`);
+    assert.doesNotThrow(() => compile(catalog['homebrew.kind.ports']), `${file} homebrew.kind.ports`);
+  }
+  configure(read, en);
+  setLocale('en');
+  assert.equal(t('homebrew.kind.ports'), 'Ports');
+});
+
+// The "DLC included" badge on a card (ui/GameCard.jsx) names itself in every language, so the mark
+// at the cover's corner never falls back to English mid-library.
+test('every language carries the DLC badge string', () => {
+  const dir = new URL('./locales/', import.meta.url);
+  const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
+  assert.ok(locales.length >= 28, `${locales.length} idiomas`);
+  for (const file of locales) {
+    const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    assert.equal(typeof catalog['game.dlcIncluded'], 'string', `${file} falta game.dlcIncluded`);
+    assert.ok(catalog['game.dlcIncluded'].length > 0, `${file} game.dlcIncluded vacía`);
+    assert.doesNotThrow(() => compile(catalog['game.dlcIncluded']), `${file} game.dlcIncluded`);
+  }
+  configure(read, en);
+  setLocale('en');
+  assert.equal(t('game.dlcIncluded'), 'DLC included');
 });
 
 // Every catalog file the app can load has its LOCALES entry (separators, months, RTL) and the

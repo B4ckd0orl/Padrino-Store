@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { prefetchWhenSettled } from '../game/art.js';
 import { focusEnd, focusStart, latin, useLocale, useT } from '../i18n/index.js';
 import { genreLabel, isInstalledGame, onCdn } from '../state/catalog.js';
+import { dlcIds } from '../data/dlc.js';
 import { formatSize } from '../state/size.js';
 import { useStoreActions, useStoreState, useWishlist } from '../state/store.jsx';
 import { CardFocus } from './CardFocus.jsx';
@@ -55,7 +56,7 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
     if (wished && !last.current) added.current += 1;
     last.current = wished;
     if (!wished) return null;
-    return /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 12, top: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#121110bf" }, children: /* @__PURE__ */ (0, jsx)(
+    return /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 12, top: 12, width: 42, height: 42, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#06080abf" }, children: /* @__PURE__ */ (0, jsx)(
       motion.View,
       {
         initial: added.current ? { scale: 1.7 } : false,
@@ -84,15 +85,15 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
   function Details({ game, focused, box }) {
     const { rtl } = useLocale();
     return /* @__PURE__ */ (0, jsxs)(View, { style: [{ height: 144, paddingTop: 15 }, box.text], children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#6e675e", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: game.genres[0] ? genreLabel(game.genres[0]) : game.platform.toUpperCase() }),
-      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, height: 60, paddingRight: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f5f1eae6", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#f5f1ea" } : null], children: latin(rtl, game.title) }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: game.genres[0] ? genreLabel(game.genres[0]) : game.platform.toUpperCase() }),
+      /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ marginTop: 6, height: 60, paddingRight: 6, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f2f6f4e6", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, focused ? { color: "#86ff6a" } : null], children: latin(rtl, game.title) }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 9, height: 30, flexDirection: "row", alignItems: "center", gap: 12 }, children: [
         game.stars != null && /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: [
           /* @__PURE__ */ (0, jsx)(Icon, { name: "star", size: 15, color: "#fbbf24", fill: "#fbbf24" }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 700, color: "#f5f1ea", lineHeight: 24 }, children: game.stars.toFixed(1) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 700, color: "#f2f6f4", lineHeight: 24 }, children: game.stars.toFixed(1) })
         ] }),
-        game.metacritic != null && /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 700, color: "#f5f1ea", lineHeight: 24 }, children: String(game.metacritic) }) }),
-        game.sizeGb != null && /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#a39c92" }, children: formatSize(game.sizeGb) })
+        game.metacritic != null && /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 700, color: "#f2f6f4", lineHeight: 24 }, children: String(game.metacritic) }) }),
+        game.sizeGb != null && /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0" }, children: formatSize(game.sizeGb) })
       ] })
     ] });
   }
@@ -105,7 +106,7 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsxs)(
         motion.View,
         {
-          style: [{ borderRadius: 12, backgroundColor: "#1c1a17" }, box.tile],
+          style: [{ borderRadius: 12, backgroundColor: "#0c1014" }, box.tile],
           initial: false,
           animate: focused ? lift : rest,
           transition: focusMotion,
@@ -117,6 +118,10 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
             game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: "ZSTD" }) }) : null,
             // A game the store has no file for yet: marked on the card so the press explains itself.
             game.comingSoon ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: game.zstd ? 44 : 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: t2("game.comingSoon") }) }) : null,
+            // The scene's own label says this download already carries the game's DLCs
+            // (data/dlc.js, tools/dlc-index.mjs): it takes the next slot down, so no two marks
+            // land on the same corner.
+            dlcIds.has(game.id) ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, top: 12 + (game.zstd ? 32 : 0) + (game.comingSoon ? 32 : 0), borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: t2("game.dlcIncluded") }) }) : null,
             // The console already holds it (state/installed.js): a mint badge at the cover's lower
             // corner, clear of the heart at the upper right. The queue drops the installed cache on
             // every install, and the card reads it fresh whenever focus or a screen brings it back.
@@ -127,8 +132,8 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
         }
       ),
       caption ?? (detailed ? /* @__PURE__ */ (0, jsx)(Details, { game, focused, box }) : /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [[{ marginTop: 18, fontFamily: "Inter-Regular", fontSize: 23, color: "#f5f1ead9", numberOfLines: 1, ellipsizeMode: "tail" }, focused ? { color: "#f5f1ea" } : null], box.text], children: latin(rtl, game.title) }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: [{ marginTop: 3, fontFamily: "Inter-Regular", fontSize: 21, color: "#6e675e", numberOfLines: 1, ellipsizeMode: "tail" }, box.text], children: game.genres.slice(0, 2).map(genreLabel).join(" \xB7 ") })
+        /* @__PURE__ */ (0, jsx)(Text, { focused, style: [[{ marginTop: 18, fontFamily: "Inter-Regular", fontSize: 23, color: "#f2f6f4d9", numberOfLines: 1, ellipsizeMode: "tail" }, focused ? { color: "#86ff6a" } : null], box.text], children: latin(rtl, game.title) }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: [{ marginTop: 3, fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }, box.text], children: game.genres.slice(0, 2).map(genreLabel).join(" \xB7 ") })
       ] }))
     ] });
   }

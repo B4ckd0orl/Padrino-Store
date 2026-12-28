@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const RELEASES = join(dirname(fileURLToPath(import.meta.url)), "..", "app", "data", "releases");
 
+// The extensions the download engine routes on, in its own order
+// (ps5-react/runtime/js/download-formats.js, EXTENSIONS): only one of these, at the very end of
+// the filename, can disagree with the declared format. Hosts hand out opaque tokens with no
+// extension at all ("s4n5elci0…", "mocha.my", "file.pl#&af=…"), and reading the whole name — or
+// the host — as one flagged 3381 sources the engine itself accepts without complaint (2026-12-28).
+const EXTENSIONS = ["ffpkg", "exfat", "ffpfs", "ffpfsc", "pkg", "fpkg", "zip", "rar", "7z", "tar", "tar.gz", "tgz", "tar.bz2", "tar.xz", "tar.zst"];
+
 async function main() {
   const files = (await readdir(RELEASES)).filter((f) => f.endsWith(".json"));
   let parseErrors = 0;
@@ -46,11 +53,12 @@ async function main() {
         continue;
       }
       const lower = rel.filename ? rel.filename.toLowerCase() : "";
-      const ext = rel.filename ? lower.slice(lower.lastIndexOf(".") + 1) : "";
+      const extension = EXTENSIONS.find((type) => lower.endsWith(`.${type}`));
       const equivalent = (x) => (x === "fpkg" ? "pkg" : x);
-      if (rel.filename && ext && equivalent(ext) !== equivalent(rel.format)) {
+      const declared = String(rel.format).toLowerCase().replace(/^\./, "");
+      if (extension && equivalent(declared) !== equivalent(extension)) {
         schemaErrors++;
-        problems.push(`${file} [${rel.id}]: filename .${ext} disagrees with format ${rel.format}`);
+        problems.push(`${file} [${rel.id}]: filename .${extension} disagrees with format ${rel.format}`);
       }
       if (rel.unavailableReason && !/Source unavailable|Invalid volume|Ambiguous|missing volumes/i.test(rel.unavailableReason)) {
         schemaErrors++;

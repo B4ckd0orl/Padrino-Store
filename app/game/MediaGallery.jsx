@@ -2,7 +2,7 @@
 
 import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SHOT, THUMB } from './art.js';
 import { useT } from '../i18n/index.js';
 import { FocusFrame } from '../ui/FocusRing.jsx';
@@ -12,19 +12,29 @@ import { FocusScope, Image, Text, View, motion } from '@ps5-react/core';
   var HINTS6 = [{ button: "cross", label: "hints.view" }, HINT.back, HINT.favorite, HINT.sections];
   function MainShot({ shots, index }) {
     const t2 = useT();
-    return /* @__PURE__ */ (0, jsxs)(View, { style: [{ position: "relative", overflow: "hidden", borderRadius: 18, backgroundColor: "#26231f" }, SHOT], children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: [{ position: "relative", overflow: "hidden", borderRadius: 18, backgroundColor: "#12171b" }, SHOT], children: [
       /* @__PURE__ */ (0, jsx)(Image, { source: { uri: shots[index].url }, style: [{ borderRadius: 18 }, SHOT], resizeMode: "cover" }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 24, bottom: 24, borderRadius: 14999, backgroundColor: "#121110b3", paddingHorizontal: 15, paddingVertical: 6 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f5f1ea", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }) })
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 24, bottom: 24, borderRadius: 14999, backgroundColor: "#06080ab3", paddingHorizontal: 15, paddingVertical: 6 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }) })
     ] });
   }
   function MediaGallery({ shots, nextDown, onOpen }) {
     const [index, setIndex] = (0, useState)(0);
     const [inside, setInside] = (0, useState)(false);
     useHints(inside ? HINTS6 : null);
+    // Only the shots beside the one on screen are fetched ahead (±2): opening the gallery used to
+    // fetch every shot at once — megabytes for pictures the player may never open. The shot on
+    // screen and the strip's own thumbnails are rendered by themselves, so nothing visible waits
+    // on this, and a shot is fetched once however often the window passes over it (2026-12-28).
+    const fetched = (0, useRef)(/* @__PURE__ */ new Set());
     (0, useEffect)(() => {
-      for (const shot of shots.slice(1)) Image.prefetch(shot.url, SHOT).catch(() => {
-      });
-    }, [shots]);
+      for (let delta = -2; delta <= 2; delta++) {
+        if (!delta) continue;
+        const shot = shots[(index + delta + shots.length) % shots.length];
+        if (!shot || fetched.current.has(shot.url)) continue;
+        fetched.current.add(shot.url);
+        Image.prefetch(shot.url, SHOT).catch(() => fetched.current.delete(shot.url));
+      }
+    }, [shots, index]);
     return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { flex: 1 }, children: [
       /* @__PURE__ */ (0, jsx)(MainShot, { shots, index }),
       /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "game:shots", children: /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 18, flexDirection: "row", flexWrap: "wrap", gap: 12 }, children: shots.map(
@@ -48,7 +58,7 @@ import { FocusScope, Image, Text, View, motion } from '@ps5-react/core';
                   initial: false,
                   animate: { opacity: i === index ? 1 : 0.45 },
                   transition: { duration: 0.2 },
-                  children: /* @__PURE__ */ (0, jsx)(Image, { source: { uri: shot.thumb }, style: [{ borderRadius: 9, backgroundColor: "#26231f" }, THUMB], resizeMode: "cover" })
+                  children: /* @__PURE__ */ (0, jsx)(Image, { source: { uri: shot.thumb }, style: [{ borderRadius: 9, backgroundColor: "#12171b" }, THUMB], resizeMode: "cover" })
                 }
               ),
               /* @__PURE__ */ (0, jsx)(FocusFrame, {})

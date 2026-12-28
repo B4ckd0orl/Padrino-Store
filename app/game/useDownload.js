@@ -5,6 +5,7 @@ import { fractionOf } from '../downloads/useQueue.js';
 import { BUSY } from '../state/download-queue.js';
 import { downloadQueue } from '../state/downloads.js';
 import { sameRelease } from '../state/release-sets.js';
+import { fallbacks } from './sources.js';
 
   function useDownload(game, release, root2) {
     const matching = (jobs) => jobs.find((item) => item.gameId === game.id && release && ((item.requestedId ?? item.release.id) === release.id || sameRelease(item.release, release))) || null;
@@ -35,6 +36,19 @@ import { sameRelease } from '../state/release-sets.js';
       }
     }, [job2?.id]);
     // `streamMode` for a new download: "console" or "here" (pkg-mode.js), none to try the console first.
+    // The game's other rows that are the same file on another host (game/sources.js fallbacks) go
+    // along with the press: a source that turns out to be gone (HTTP 404/410) then moves the job
+    // to its next equivalent by itself instead of failing on the spot (state/download-queue.js
+    // failOver). Nothing is switched once a byte has been written.
+    const alternativesFor = (item) => {
+      try {
+        const list = game.releases || [];
+        const index = list.findIndex((row) => row.id === item?.id);
+        return index >= 0 ? fallbacks(list, index) : [];
+      } catch {
+        return [];
+      }
+    };
     const advance = (streamMode) => {
       try {
         setError("");
@@ -42,7 +56,7 @@ import { sameRelease } from '../state/release-sets.js';
         if (!job2) {
           if (release) {
             started.current = true;
-            queue.enqueue(game, release, root2, { streamMode });
+            queue.enqueue(game, release, root2, { streamMode, alternatives: alternativesFor(release) });
           }
         } else if (BUSY.includes(job2.state) && job2.state !== "pausing" && job2.state !== "installing") queue.pause(job2.id);
         else if (job2.state === "installer-required") queue.install(job2.id);
@@ -89,7 +103,7 @@ import { sameRelease } from '../state/release-sets.js';
       const queue = downloadQueue();
       for (const item of list) {
         try {
-          queue.enqueue(game, item, root2, { streamMode });
+          queue.enqueue(game, item, root2, { streamMode, alternatives: alternativesFor(item) });
         } catch (failure) {
           if (!refusal) refusal = failure.message;
         }

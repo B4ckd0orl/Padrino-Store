@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { deletionTargets, scanDrive } from './scan.js';
 import { getGame } from '../state/catalog.js';
 import { deletesPackages } from '../state/package-cleanup.js';
+import { debug } from '../state/debug-log.js';
 import { COMPLETE } from '../state/download-queue.js';
 import { downloadQueue, shadowMountUp } from '../state/downloads.js';
 import { mountedImages, shadowRequest } from '../state/shadowmount.js';
@@ -80,7 +81,7 @@ import { FileSystem, Http, Packages, Platform } from '@ps5-react/core';
           if (deletesPackages()) {
             try {
               await Promise.all([file.path, `${file.path}.complete`].map((path) => FileSystem.removeAsync(path)));
-              console.log(`[files] ${file.path}: installed, so deleted`);
+              debug(`[files] ${file.path}: installed, so deleted`);
             } catch (error2) {
               console.log(`[files] ${file.path}: installed, but not deleted: ${error2.message}`);
             }
@@ -107,7 +108,7 @@ import { FileSystem, Http, Packages, Platform } from '@ps5-react/core';
           console.log(`[files] ${path} not deleted: ${error2.message}`);
           throw error2;
         }
-        console.log(`[files] deleted ${path}`);
+        debug(`[files] deleted ${path}`);
       }
       for (const job2 of jobs) queue.remove(job2.id);
       rescan();

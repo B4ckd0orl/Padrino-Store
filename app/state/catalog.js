@@ -4,6 +4,7 @@ import { features, games, twins } from '../data/catalog.js';
 import { HIDDEN } from '../data/curate.js';
 import { ratings } from '../data/ratings.js';
 import { hltb } from '../data/hltb.js';
+import { coverLocal } from '../data/cover-local.js';
 import { formats as formatIndex } from '../data/formats.js';
 import { formatDate2, formatNumber2, t } from '../i18n/core.js';
 import { applyUpdate, loadUpdate } from './catalog-update.js';
@@ -19,6 +20,57 @@ import { FileSystem, Image } from '@ps5-react/core';
 
   var COVER_WIDTH = 440;
   var coverSize = (url) => url.startsWith("https://image.api.playstation.com/") ? url.replace(/([?&]w=)\d+/, `$1${COVER_WIDTH}`) : url;
+  // The art a game shows, settled once per entry (C1). A copy the archive.org icon collection
+  // keeps has been dark (403) since 2026-10 and every art URL in the catalog pointing at it
+  // names that one item, so it leaves both sides of the chain; what nobody chose is derived
+  // here instead of shipped in the data: the repository's own cover from a second CDN (jsDelivr
+  // mirrors it, the same file), its file when the catalog's art lives elsewhere (the ids
+  // data/cover-local.js lists), and Steam's portrait when the entry already names the app id.
+  var STORE_RAW = "https://raw.githubusercontent.com/B4ckd0orl/Padrino-Store/main/";
+  var STORE_MIRROR = "https://cdn.jsdelivr.net/gh/B4ckd0orl/Padrino-Store@main/";
+  var DARK_ART = "archive.org/download/ps4-fpkg-collection-english-icons/";
+  // App ids whose portrait Steam does not publish: library_600x900.jpg answers 404 on every
+  // CDN for these (checked with GET on 2026-12-28), so the derivation skips them instead of
+  // ending a chain with a link known to be dead. An id that gains its portrait later loses
+  // nothing but the extra copy; one that loses it costs a failed request, like any link.
+  var STEAM_NO_ART = new Set([
+    "4435490", "3764200", "3357650", "2427420", "2624870", "1004640", "362830", "3504560", "2852190",
+    "2988580", "3280350", "2753970", "2427410", "2001760", "2499860", "3059520", "2523720", "3405690",
+    "2353060", "3500390", "2331020", "2479650", "3542590", "3472040", "3717070", "1969370", "3286930",
+    "3454980", "2300120", "3681010", "1538550", "3328180", "3768760", "4384550", "3595230"
+  ]);
+  var localCovers = new Set(coverLocal);
+  var steamApp = (url) => url ? /\/steam\/apps\/(\d+)\//.exec(url)?.[1] : null;
+  function settleArt(game) {
+    const art = game.art;
+    const dark = (url) => !url || url.includes(DARK_ART);
+    const primary = dark(art.cover) ? null : coverSize(art.cover);
+    const seen = new Set(primary ? [primary] : []);
+    const chain = [];
+    const add = (url) => {
+      if (url && !dark(url) && !seen.has(url)) {
+        seen.add(url);
+        chain.push(url);
+      }
+    };
+    // The primary's exact copy goes first: when the repository's own host fails, the same bytes
+    // come from the mirror before any different art is tried.
+    if (primary?.startsWith(STORE_RAW)) add(STORE_MIRROR + primary.slice(STORE_RAW.length));
+    const own = `${STORE_RAW}covers/${game.id}.jpg`;
+    if (localCovers.has(game.id) && primary !== own) {
+      add(own);
+      add(`${STORE_MIRROR}covers/${game.id}.jpg`);
+    }
+    for (const url of art.coverFallbacks ?? []) add(coverSize(url));
+    // Steam's portrait last: some URL of the entry (its art or its hero) names the app, and the
+    // cover-shaped file Steam serves for it is not the header.jpg the catalog often holds.
+    const app = [primary, ...chain, art.hero, art.logo].map(steamApp).find((id) => id && !STEAM_NO_ART.has(id));
+    if (app) add(`https://cdn.cloudflare.steamstatic.com/steam/apps/${app}/library_600x900.jpg`);
+    // A primary that cannot answer leaves the first live copy in its place, so a game whose only
+    // art was dark keeps showing art rather than its title.
+    art.cover = primary ?? chain.shift() ?? null;
+    art.coverFallbacks = chain;
+  }
   // An update kept by the last launch applies here, before anything is made of the lists; one that
   // fails a check leaves the build's own catalog.
   var updated = (() => {
@@ -72,7 +124,7 @@ import { FileSystem, Image } from '@ps5-react/core';
         if (byId.has(game.id)) continue;
         Object.setPrototypeOf(game, Entry);
         game.genres = [...new Set(game.genres.flatMap((genre) => genre.split(" / ")).map((genre) => SYNONYMS[genre] ?? genre))];
-        if (game.art.cover) game.art.cover = coverSize(game.art.cover);
+        settleArt(game);
         game.platforms = [...new Set(editionsOf(game).map((edition) => edition.platform))].sort();
         byId.set(game.id, game);
         listed.add(game);
@@ -151,12 +203,10 @@ import { FileSystem, Image } from '@ps5-react/core';
     for (let index = list.length - 1; index >= 0; index--)
       if (hidden(list[index])) list.splice(index, 1);
   var entries = [...games, ...twins];
-  var _a;
   for (const game of entries) {
     Object.setPrototypeOf(game, Entry);
     game.genres = [...new Set(game.genres.flatMap((genre) => genre.split(" / ")).map((genre) => SYNONYMS[genre] ?? genre))];
-    (_a = game.art).cover && (_a.cover = coverSize(game.art.cover));
-    if (game.art.coverFallbacks) game.art.coverFallbacks = game.art.coverFallbacks.map(coverSize);
+    settleArt(game);
   }
   var editionsByWork = /* @__PURE__ */ new Map();
   for (const game of entries) if (game.work) editionsByWork.set(game.work, [...editionsByWork.get(game.work) ?? [], game]);
@@ -214,9 +264,26 @@ import { FileSystem, Image } from '@ps5-react/core';
   function warmCovers() {
     const icons = homebrewApps().map((app) => app.art.cover).filter(Boolean);
     const ranked = sortGames(games, "relevance").filter((game) => game.art.cover);
-    const front = new Set(sortGames(games, "newest").filter((game) => game.art.cover).slice(0, SHOWCASE_COVERS));
-    const warm = (games2) => games2.map((game) => game.art.cover);
-    Image.warm([...icons, ...warm(ranked.filter((game) => front.has(game))), ...warm(ranked.filter((game) => !front.has(game)))]);
+    // The newest covers first (the Discover page opens on them), then the rest in fetch order.
+    // Picked in one pass over the catalog instead of sorting the whole list a second time: that
+    // sort was the largest part of this call, which runs on the render thread right after startup
+    // (2026-12-28). The dates are zero-padded ISO, so the string compare is the date compare —
+    // the same reading state/catalog.js already gives `added` (addedOn).
+    const front = [];
+    for (const game of games) {
+      if (!game.art.cover) continue;
+      const date = game.releaseDate || "";
+      let at = front.length;
+      while (at > 0 && (front[at - 1].releaseDate || "") < date) at--;
+      if (at >= SHOWCASE_COVERS) continue;
+      front.splice(at, 0, game);
+      if (front.length > SHOWCASE_COVERS) front.pop();
+    }
+    // One pass over the ranked list instead of two filtered walks of it.
+    const showcase = new Set(front);
+    const ahead = [], behind = [];
+    for (const game of ranked) (showcase.has(game) ? ahead : behind).push(game.art.cover);
+    Image.warm([...icons, ...ahead, ...behind]);
     // A game is matched against a haystack built the first time it is matched (state/query.js), which
     // reads its page for the description: build them here, a lot at a time, so the first search does
     // not pay for the whole catalog in one frame. The hidden ones are never searched, so never built.

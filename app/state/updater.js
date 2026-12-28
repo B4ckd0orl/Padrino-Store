@@ -4,6 +4,7 @@
 // it. clear() spares that folder, so the copy survives the next update check.
 
 import { formatBytes } from './size.js';
+import { debug } from './debug-log.js';
 
   var SECTOR = 512;
   var MIN_IMAGE_BYTES = 1024 ** 2;
@@ -132,7 +133,7 @@ import { formatBytes } from './size.js';
         return null;
       }
       const launches = (pending2.launches || 0) + 1;
-      log(`v${pending2.version} is installed but v${version2} runs (launch ${launches} since)`);
+      debug(`v${pending2.version} is installed but v${version2} runs (launch ${launches} since)`);
       try {
         fs.writeFile(marker, JSON.stringify({ ...pending2, launches }));
       } catch (error2) {

@@ -5,8 +5,8 @@
     python -P tools/import-pegasus.py import [--cache <dir>] [--new] [--write] [--force] [--report <file>]
 
 Pegasus (https://pegasus-dl.dev) publishes open catalogs, listed at /api/catalogs: DLPSGame, Pippo,
-PFS and ZER0GAME, each a JSON feed of packages {titleId, title, version, category, sizeBytes,
-originalPosterUrl, description, downloadLinks: [{name, url}]}. The catalog's pegasus-0..3 records
+PFS, ZER0GAME and SuperPSX, each a JSON feed of packages {titleId, title, version, category, sizeBytes,
+originalPosterUrl, posterUrl, description, downloadLinks: [{name, url}]}. The catalog's pegasus-0..3 records
 come from older copies of them (pegasus-1 is Pippo's, pegasus-2 PFS's, pegasus-3 ZER0GAME's); they
 are left as they are.
 
@@ -22,7 +22,9 @@ game with its title id, or, for another region's, to the one game of the same ti
 of the same title but for its edition's words ("Persona 5 Royal" is "Persona 5 Royal Ultimate
 Edition"); --new adds the games the catalog lacks, and the other platform's edition of a catalog game
 as its twin (tools/catalog_editions.py), never as a second game. Every run rebuilds the "pegasus-<feed>" records from the
-cache, so a link gone upstream goes here too, and keeps the other sources' records byte for byte. A
+cache, so a link gone upstream goes here too, and keeps the other sources' records byte for byte. The
+one thing a rebuild never does is leave a game with nothing to download: a title the feeds bring no
+link for at all keeps the records it already has. A
 run that would take away more than 5% of them stops unless --force: a feed that shrank by mistake
 must not empty the catalog. Without --write it only prints, and --report saves, what it would change.
 """
@@ -49,7 +51,7 @@ SITE = "https://pegasus-dl.dev"
 UA = "Mozilla/5.0 (Overdrive catalog tool)"
 PREFIX = "pegasus-"
 # The feeds this tool reads; pegasus-0..3, the catalog's older Pegasus sources, are not among them.
-FEEDS = ("dlps", "pippo", "pfs", "zer0")
+FEEDS = ("dlps", "pippo", "pfs", "zer0", "superpsx")
 BRAKE = 0.05
 
 # provider, flow, catalog "providers" key: as import-pippo.py and import-superpsx.py write them.
@@ -313,7 +315,7 @@ def build_plan(args):
                 by_edition[(platform, edition_key(title))] = [target]
                 # The other platform's edition of a catalog game is its twin: one game, two editions.
                 other = by_edition.get(("ps4" if platform == "ps5" else "ps5", edition_key(title)), [])
-                cover = package.get("originalPosterUrl") or ""
+                cover = package.get("originalPosterUrl") or package.get("posterUrl") or ""
                 new_games[target] = {
                     "title": title, "platform": platform, "slug": slug, "region": region_of(package, links[0][0]),
                     "cover": RAW_COVER % cover if cover.startswith("https://image.api.playstation.com/") else cover,
@@ -354,8 +356,14 @@ def apply_plan(plan):
     touched = set(plan["records"]) | {tid for tid, rows in plan["releases"].items() if any(ours(r) for r in rows)}
     final = {}
     for title_id in sorted(touched):
-        kept = [r for r in plan["releases"].get(title_id, []) if not ours(r) or r["source"] in plan["kept_feeds"]]
+        existing = plan["releases"].get(title_id, [])
+        kept = [r for r in existing if not ours(r) or r["source"] in plan["kept_feeds"]]
         rows = kept + plan["records"].get(title_id, [])
+        # A game the feeds now bring nothing for keeps the records it already has: a title must
+        # never be left with no link at all, whatever upstream stopped publishing or stopped
+        # listing as a single file.
+        if not rows and existing:
+            rows = existing
         final[title_id] = rows
         body = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
         path = os.path.join(RELEASES, title_id + ".json")

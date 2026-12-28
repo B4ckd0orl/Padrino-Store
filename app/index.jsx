@@ -13,6 +13,7 @@ import { LocaleProvider, useLocale } from './i18n/index.js';
 import { SearchScreen } from './search/index.jsx';
 import { NO_FILTERS, getGame, mergeZstdNow, warmCovers } from './state/catalog.js';
 import { fetchUpdate } from './state/catalog-update.js';
+import { debug } from './state/debug-log.js';
 import { cancellation } from './state/download-sources.js';
 import { backgroundHold, backgroundRelease } from './state/net-turn.js';
 import { downloadQueue, storageRoots } from './state/downloads.js';
@@ -25,6 +26,9 @@ import { loadList, saveList } from './state/saved.js';
 import { StoreFreeze, StoreProvider, useStoreActions, useStoreState } from './state/store.jsx';
 import { Sidebar, SIDEBAR_W } from './ui/Sidebar.jsx';
 import { SettingsScreen } from './ui/SettingsScreen.jsx';
+import { TopBar } from './ui/TopBar.jsx';
+import { Background } from './ui/Background.jsx';
+import { TOPBAR_H } from './ui/tokens.js';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
   import { UpdateDialog } from './ui/UpdateDialog.jsx';
@@ -61,7 +65,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     // The store front stays mounted under every other screen; while hidden it lets its images go (the
     // decoded cache keeps them until another screen needs the room), so a game page or the Homebrew page
     // is not left fighting a full cache for its own.
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(StoreFreeze, { frozen: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "page", autoFocus: true, inert: !shown, children: /* @__PURE__ */ (0, jsx)(BrowsePage, {}) }) }) }) });
+    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: TOPBAR_H, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(StoreFreeze, { frozen: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "page", autoFocus: true, inert: !shown, children: /* @__PURE__ */ (0, jsx)(BrowsePage, {}) }) }) }) });
   }
   // The Homebrew page stays mounted while an app opened from it is on top, hidden like the store front,
   // so Back finds it as it was left: its filter, its scroll and the card focus came from.
@@ -69,7 +73,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     const { rtl } = useLocale();
     const { pop } = useNavActions();
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
+    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: TOPBAR_H, bottom: 60, ...side }, shown ? null : { display: "none" }], children: /* @__PURE__ */ (0, jsx)(ReleaseImages, { when: !shown, children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "homebrew-page", inert: !shown, children: /* @__PURE__ */ (0, jsx)(HomebrewScreen, { onBack: pop }) }) }) });
   }
   // When the store took its first breath, so its start is measured rather than guessed at: a change
   // that makes it slower should show up in this line.
@@ -90,7 +94,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     useInterfaceHaptics();
     const { bumpFeed } = useStoreActions();
     (0, useEffect)(() => {
-      console.log(`[startup] first screen after ${Date.now() - STARTED} ms`);
+      debug(`[startup] first screen after ${Date.now() - STARTED} ms`);
       // The cover warm starts once the first screens are up (state/catalog.js warmCovers), so its
       // background connections do not compete with the very first frames, while the covers the
       // player is looking at are already on their way.
@@ -147,9 +151,13 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
           jobs = downloadQueue().jobs();
           owned = jobs.flatMap((job) =>
             [job.artifact?.destination, job.downloadDestination].filter(Boolean));
-        } catch {}
+        } catch (failure) {
+          // Without the queue's list the sweep sees no owner and could take a live download's
+          // partials: said out loud instead of sweeping blind.
+          console.log(`[startup] the queue could not be asked what it owns: ${failure.message}`);
+        }
         const done = await repair({ fs: FileSystem, dirs, sets, owned, jobs, stateDir: `${roots[0]}/padrino-store` });
-        if (done.any) console.log(`[startup] swept ${done.removed.length} leftover file(s), ${done.freedBytes} bytes`);
+        if (done.any) debug(`[startup] swept ${done.removed.length} leftover file(s), ${done.freedBytes} bytes`);
       }, SWEEP_DELAY_MS);
       return () => {
         clearTimeout(id);
@@ -172,14 +180,16 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
     const side = rtl ? { left: 0, right: SIDEBAR_W } : { left: SIDEBAR_W, right: 0 };
     return (
       // Arabic and Urdu mirror every row and right-align every paragraph from here.
-      /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: "#121110" }, { direction: rtl ? "rtl" : "ltr" }], children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: [{ width: 1920, height: 1080, backgroundColor: "#06080a" }, { direction: rtl ? "rtl" : "ltr" }], children: [
+        /* @__PURE__ */ (0, jsx)(Background, {}),
         /* @__PURE__ */ (0, jsxs)(Sidebar, { children: [
+          /* @__PURE__ */ (0, jsx)(TopBar, {}),
           /* @__PURE__ */ (0, jsx)(BrowseLayer, { shown: onBrowse }),
           keepHomebrew ? /* @__PURE__ */ (0, jsx)(HomebrewLayer, { shown: onHomebrew }) : null,
           onBrowse || onHomebrew ? null : (
             // No background of its own: the root's canvas shows through, so a screen change does not
             // fill the whole screen twice. `screen` lets the sidebar's Into return to where it was left.
-            /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: 0, bottom: 0 }, side] : [{ position: "absolute", top: 0, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
+            /* @__PURE__ */ (0, jsx)(View, { style: immersive ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 } : top.name === "downloads" || top.name === "files" || top.name === "compress" || top.name === "settings" ? [{ position: "absolute", top: TOPBAR_H, bottom: 0 }, side] : [{ position: "absolute", top: TOPBAR_H, bottom: 60 }, side], children: /* @__PURE__ */ (0, jsx)(FocusScope, { focusKey: "screen", children: /* @__PURE__ */ (0, jsx)(Screen, { screen: top }) }) }, key)
           ),
           immersive ? null : /* @__PURE__ */ (0, jsx)(Legend, { screen: top.name, style: side }),
           /* @__PURE__ */ (0, jsx)(UpdateDialog, {}),
@@ -207,7 +217,7 @@ import { SettingsScreen } from './ui/SettingsScreen.jsx';
   // ever waits on: the Gate shows the startup notice while this build has not been seen, and
   // mounts the store straight after.
   function Boot() {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: "#121110" }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1920, height: 1080, backgroundColor: "#06080a" }, children: [
       // The music lives above the Gate: it plays while the startup notice is up and never unmounts
       // on the way into the store (Bgm.jsx: unmounting closes the player).
       /* @__PURE__ */ (0, jsx)(Bgm, {}),

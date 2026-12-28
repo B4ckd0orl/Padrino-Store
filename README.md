@@ -7,13 +7,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases/latest"><img src="https://img.shields.io/github/v/release/B4ckd0orl/Padrino-Store?style=for-the-badge&label=release&labelColor=1e1e1e&color=e09f3e" alt="Última release" width="170"></a>
-  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases"><img src="https://img.shields.io/github/downloads/B4ckd0orl/Padrino-Store/total?style=for-the-badge&label=downloads&labelColor=1e1e1e&color=e09f3e" alt="Descargas totales" width="185"></a>
-  <a href="https://github.com/B4ckd0orl/Padrino-Store/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/B4ckd0orl/Padrino-Store/build.yml?branch=main&style=for-the-badge&label=build&labelColor=1e1e1e&color=e09f3e" alt="Estado del build" width="160"></a>
+  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases/latest"><img src="https://img.shields.io/github/v/release/B4ckd0orl/Padrino-Store?style=for-the-badge&label=release&labelColor=1e1e1e&color=45e82b" alt="Última release" width="170"></a>
+  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases"><img src="https://img.shields.io/github/downloads/B4ckd0orl/Padrino-Store/total?style=for-the-badge&label=downloads&labelColor=1e1e1e&color=45e82b" alt="Descargas totales" width="185"></a>
+  <a href="https://github.com/B4ckd0orl/Padrino-Store/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/B4ckd0orl/Padrino-Store/build.yml?branch=main&style=for-the-badge&label=build&labelColor=1e1e1e&color=45e82b" alt="Estado del build" width="160"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases/latest/download/PadrinoStore.exfat"><img src="https://img.shields.io/badge/Descargar-PadrinoStore.exfat-e09f3e?style=for-the-badge&labelColor=1e1e1e&color=1e1e1e" alt="Descargar PadrinoStore.exfat" width="400"></a>
+  <a href="https://github.com/B4ckd0orl/Padrino-Store/releases/latest/download/PadrinoStore.exfat"><img src="https://img.shields.io/badge/Descargar-PadrinoStore.exfat-45e82b?style=for-the-badge&labelColor=1e1e1e&color=1e1e1e" alt="Descargar PadrinoStore.exfat" width="400"></a>
   <br>
   <sub>Imagen para instalación con ShadowMount+ · También disponible <a href="https://github.com/B4ckd0orl/Padrino-Store/releases/latest/download/update-app.zip"><b>update-app.zip</b></a> para instalación por carpeta</sub>
 </p>
@@ -22,7 +22,7 @@
 
 ## Qué es
 
-Padrino Store es una aplicación homebrew para PS5 que funciona como tienda de juegos: navegás un catálogo de más de 2.400 títulos con portadas, puntuaciones y filtros, y los descargás directo al disco de la consola. Sin PC intermedia, sin pasos extra.
+Padrino Store es una aplicación homebrew para PS5 que funciona como tienda de juegos: navegás un catálogo de más de 3.800 títulos con portadas, puntuaciones y filtros, y los descargás directo al disco de la consola. Sin PC intermedia, sin pasos extra.
 
 ---
 
@@ -31,7 +31,7 @@ Padrino Store es una aplicación homebrew para PS5 que funciona como tienda de j
 <table>
   <tr>
     <td width="50%" valign="top">
-      <b>2.400+ juegos</b><br>
+      <b>3.800+ juegos</b><br>
       Catálogo con portadas, Metacritic, tamaño y filtros por plataforma, estado y género. Curaduría editorial y destacados semanales.
     </td>
     <td width="50%" valign="top">
@@ -252,6 +252,8 @@ y te repone el icono.
 En CI corre en `ubuntu-24.04` con clang 18. **Cada push a `main`** construye y publica
 una release automáticamente: el tag es `v1.<run_number>` (siempre creciente), y la release
 incluye `PadrinoStore.exfat`, `update.zip` (imagen) y `update-app.zip` (carpeta).
+**Cada push también pasa la suite de tests** (`test.yml`): sintaxis, tests de la app y del
+framework, sin compilar nada.
 
 También podés disparar un build manual desde **Actions → Run workflow** eligiendo
 cualquier rama (útil para hotfix sin tocar `main`).
@@ -277,6 +279,23 @@ La imagen es un volumen exFAT con la carpeta de la app en la raíz, clusters de 
 y label `PADRINO`.
 
 </details>
+
+---
+
+## Neutralidad de contenido
+
+Padrino Store es un índice, no un repositorio: las fichas salen de catálogos públicos y los
+enlaces apuntan a archivos que suben sus propios autores o distribuidores. La app no guarda,
+no reedita y no reparte ningún archivo de juego, no altera los datos de su fuente y no
+afirma derechos sobre nada de lo que enlaza.
+
+- **Retirada**: si un título, una portada o un enlace no deberían estar, abrí un issue con
+  el motivo (hay plantilla para eso) y se revisa para sacarlo.
+- **Datos**: el catálogo se muestra tal cual lo publica su fuente; lo único que la app
+  cambia es lo propio de su interfaz (idioma, filtros, orden) y lo que traen sus
+  actualizaciones.
+- **Enlaces**: la descarga la hace la consola contra el host que el fichero nombra; el
+  repositorio no aloja paquetes de juegos.
 
 ---
 

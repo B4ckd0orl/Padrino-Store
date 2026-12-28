@@ -21,22 +21,27 @@ import { FileSystem } from '@ps5-react/core';
   // The marker decides whether the startup notice shows on the next launch, so its write is one
   // of the sync'd ones: a crash right after CONTINUAR must not lose it.
   var SYNCED = /* @__PURE__ */ new Set(["settings.json", "wishlist.json", "notice.json"]);
+  // Nothing the screens make comes near this: recent keeps 12 entries, searches 8, saved filters a
+  // handful. This is the last gate before the file, so a runaway array (a bug, a corrupt read) is
+  // cut to size instead of being written with no end — far above any list a player can build.
+  var MAX_LIST = 1000;
+  var capped = (list) => Array.isArray(list) && list.length > MAX_LIST ? list.slice(0, MAX_LIST) : list;
   function saveList(name, what, list) {
     try {
       FileSystem.mkdir(dir, { recursive: true });
-      FileSystem.writeFile(`${dir}/${name}.tmp`, JSON.stringify(list), { sync: SYNCED.has(name) });
+      FileSystem.writeFile(`${dir}/${name}.tmp`, JSON.stringify(capped(list)), { sync: SYNCED.has(name) });
       FileSystem.rename(`${dir}/${name}.tmp`, `${dir}/${name}`);
     } catch (error2) {
       console.log(`padrino: ${what} not saved: ${error2.message}`);
     }
   }
   function savedList(name, what) {
-    let list = loadList(name, what);
+    let list = capped(loadList(name, what));
     const listeners4 = /* @__PURE__ */ new Set();
     return {
       get: () => list,
       set: (next) => {
-        list = next;
+        list = capped(next);
         saveList(name, what, list);
         for (const listener of listeners4) listener(list);
       },
