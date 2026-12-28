@@ -8,6 +8,9 @@ name: test
 on:
   push:
   pull_request:
+  # Manual runs only: a push with [skip ci] in the message publishes nothing, so the suite can be
+  # re-checked on demand without cutting a release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +29,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # The test loader pins react to ps5-react/node_modules/react/index.js, which comes from the
+      # framework's own npm install and is not in git; without it the suite dies with ENOENT.
+      - name: Install the framework's npm packages
+        working-directory: ps5-react
+        run: npm ci
 
       - name: Run the app test suite
         run: npm run test:app
