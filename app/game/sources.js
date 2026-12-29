@@ -171,11 +171,16 @@ import { formatBytes } from '../state/size.js';
     // A backport is the game fixed for older firmware, or only the files to copy over it (a 40 MB
     // download, issue #47): the full game comes first whatever its host.
     isBackport(release) ? 1 : 0,
-    // An exFAT image installs straight onto a USB drive: among the sources every check passes,
-    // the console's own image format comes before any other, whatever host carries it.
+    // How the file is had outranks both how it is carried and who carries it: a source the app
+    // takes without the console's browser — a direct address, or a host page it reads itself —
+    // is the recommended one whenever the game has one, and neither an image format nor a host's
+    // rank moves it down (2026-12-29). The safety gates above still decide first, so a package
+    // the console refuses, a backport or an add-on is never recommended for being easy to get.
+    GROUP_RANK[describeSource(release).group],
+    // An exFAT image installs straight onto a USB drive: among the sources of one group, the
+    // console's own image format comes before any other, whatever host carries it.
     inferFormat(release) === "exfat" ? 0 : 1,
     hostRank(release),
-    GROUP_RANK[describeSource(release).group],
     HEALTH_RANK[release.health] ?? 1,
     release.source === "orbit" ? 0 : 1,
     release.requiresBrowser ? 1 : 0

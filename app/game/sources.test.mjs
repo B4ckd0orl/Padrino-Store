@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 
 register(new URL('../state/download-queue-test-loader.mjs', import.meta.url), import.meta.url);
-const { batchReleases, describeSource, preferredRelease, sourceSections } = await import('./sources.js');
+const { batchReleases, describeSource, isDlc, preferredRelease, sourceSections } = await import('./sources.js');
+const { kindOf } = await import('../state/release-kind.js');
+const { isPatchOnly } = await import('../state/release-sets.js');
+const { isPs5Package } = await import('../state/firmware.js');
 
 // Two sources every safety check passes (state/game/sources.js ranked) — same host, same group,
 // same health — the plain one first in the list, so only the format can move the recommendation.
@@ -37,6 +41,27 @@ test('the recommendation never crosses a safety gate for the format', () => {
   // A backport of the game, or only its files to copy over an install, stays behind the game.
   const backport = { ...image, id: 'backport', label: 'USA 10.xx BackPort 4.xx' };
   assert.equal(preferredRelease([plain, backport]), 0);
+});
+
+// How the file is had outranks how it is carried and who carries it (sources.js ranked): a source
+// the app takes without the console's browser is the recommended one whenever the game has one —
+// neither an exFAT image on a browser host nor a host's own rank moves it down (2026-12-29).
+const browserImage = { id: 'vf-image', provider: 'VikingFile', url: 'https://vikingfile.com/f/Fixture.exfat', label: 'USA', sizeBytes: 1073741824 };
+const directFile = { id: 'mirror-pkg', provider: 'Mirror', url: 'https://mirror.example.com/games/Fixture.pkg', label: 'USA', sizeBytes: 1073741824 };
+
+test('a source taken without the browser is recommended over an exFAT image that needs it', () => {
+  assert.equal(describeSource(browserImage).group, 'browser', 'the image row is still a browser row');
+  assert.equal(describeSource(browserImage).exfat, true, 'and it is an image');
+  assert.equal(describeSource(directFile).group, 'direct');
+  assert.equal(preferredRelease([browserImage, directFile]), 1, 'the direct row is recommended');
+});
+
+test('a page the app reads itself is recommended over a browser row of a better-ranked host', () => {
+  const confirmed = { id: 'vf-page', provider: 'VikingFile', url: 'https://vikingfile.com/f/Fixture.pkg', label: 'USA' };
+  const ownPage = { id: 'rootz-page', provider: 'Rootz', url: 'https://www.rootz.so/d/abc123', label: 'USA' };
+  assert.equal(describeSource(confirmed).group, 'browser');
+  assert.equal(describeSource(ownPage).group, 'page');
+  assert.equal(preferredRelease([confirmed, ownPage]), 1, 'the page row wins on the group, not on the host');
 });
 
 test('sections list exFAT images first and leave the rest in their own order', () => {
@@ -138,4 +163,44 @@ test('an update and a patch are listed under their own heading', () => {
   assert.deepEqual(at('update'), [1]);
   assert.deepEqual(at('patch'), [2]);
   assert.deepEqual(at('dlc'), [3]);
+});
+
+// The catalog's own release files, read straight from disk: the ranking is judged against every
+// game the data holds, not against the handful a unit test could spell out.
+const RELEASES = new URL('../data/releases/', import.meta.url);
+// A source of the game the console can have without opening the browser: a direct address or a
+// host page the app reads itself, alive, and carrying the game rather than an add-on, an update
+// or a patch. The gates ranked() puts ahead of the group — a dead link, a backport, a package the
+// console refuses — are left out here for the same reason they are left out there.
+const withoutBrowser = (release) => {
+  if (describeSource(release).group !== 'direct' && describeSource(release).group !== 'page') return false;
+  if (release.unavailableReason) return false;
+  if (['dlc', 'update', 'patch'].includes(kindOf(release))) return false;
+  return !isDlc(release) && !isPatchOnly(release) && !isPs5Package(release) && !/\bback\s*port\b/i.test(release.label || '');
+};
+
+test('the recommendation never needs the browser while the game has a source that does not', () => {
+  let games = 0;
+  let withSource = 0;
+  const wrong = [];
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(releases) || !releases.length) continue;
+    games += 1;
+    if (!releases.some(withoutBrowser)) continue;
+    withSource += 1;
+    // What is recommended may still be a row ranked() puts ahead of the group — an update, a
+    // backport, a package the console refuses — but never one the console's browser has to open.
+    const top = releases[preferredRelease(releases)];
+    if (describeSource(top).group !== 'browser') continue;
+    wrong.push(`${file}: ${top.provider}`);
+  }
+  assert.ok(games > 5000, `the catalog is on disk (${games} games)`);
+  assert.ok(withSource > 2000, `${withSource} games have a source the app takes without the browser`);
+  assert.equal(wrong.length, 0, `${wrong.length} games recommend a browser source anyway: ${wrong.slice(0, 5).join(', ')}`);
 });
