@@ -1,5 +1,8 @@
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
+// ADDED: dataNodes, written from the host's own pages after observing them (2026-12-28).
+
+import { debug } from "./debug-log.js";
 
 
   function webURL(value) {
@@ -20,7 +23,7 @@
     rootz: ["rootz.so"]
   };
   // The hosts this resolver reaches the file of without the browser, whatever the catalog says.
-  var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz"]);
+  var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "datanodes"]);
   var isHost = (host2, domain) => host2 === domain || host2.endsWith(`.${domain}`);
   // Archive.org answers 401 for a restricted item and 403 for one taken down. Neither is a
   // check a browser can pass: a login there gives the app no access, it only stays in the
@@ -49,7 +52,9 @@
     if (release.requiresBrowser || release.source?.startsWith("pegasus")) return "browser";
     return "direct";
   }
-  var decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  // The page's own entities, read as the browser reads them: the Continue button's value arrives as
+  // "Free Download &gt;&gt;" and is posted back as "Free Download >>".
+  var decode = (value) => value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
   function absolute(value, base) {
     value = decode(value);
     if (value.startsWith("//")) value = `${webURL(base).origin.split(":")[0]}:${value}`;
@@ -158,6 +163,142 @@
       const bytes = Number(head.headers?.["content-length"]);
       return { url: webURL(head.url || file).url, rejectHtml: true, ...Number.isSafeInteger(bytes) && bytes > 0 ? { expectedBytes: bytes } : {} };
     }
+    // Datanodes' own page carries the form its Continue button posts: op=download1 with the file's
+    // code and name, whose answer holds the countdown element with every field the second post
+    // needs (rand, dl-token, the free method). The countdown runs out on its own and that post
+    // answers with the file's address on the dlproxy gateway, which is validated with a HEAD like
+    // the other resolved hosts. A file behind a human check says so in the same element: it names
+    // a Cloudflare widget in its html, and that check is passed in the console's browser, as it is
+    // today, with nothing of it guessed here (2026-12-28).
+    var DATANODES_BUSY_MS = [5e3, 15e3, 3e4];
+    var DATANODES_MAX_WAIT_S = 60;
+    var CAPTCHA_WIDGET = /cf-turnstile|g-recaptcha|h-captcha/i;
+    // The page's own form fields, encoded the way a browser submits them.
+    function formBody(fields) {
+      return Object.entries(fields).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value ?? "")}`).join("&");
+    }
+    // The value of a named field in one tag of the page: hidden inputs and buttons alike.
+    function fieldValue(html, name) {
+      const tag = (html.match(/<(?:input|button)\b[^>]*>/gi) || []).find((value) => attribute(value, "name") === name);
+      return tag ? decode(attribute(tag, "value") || "") : "";
+    }
+    // The landing carries two fields called fname: one in the search form with the value "Download",
+    // one in the Continue form the file's own page posts, holding the file's name (seen 2026-12-28).
+    // Only the second is the one download1 wants, so the fields are read from that form alone; a
+    // landing without it is a page for a person, not a form the app can post.
+    function continueForm(html) {
+      const forms = html.match(/<form\b[^>]*>[\s\S]*?<\/form>/gi) || [];
+      return forms.find((value) => /id=["']downloadForm["']/i.test(value)) || forms.find((value) => /name=["']op["'][^>]*value=["']download1["']/i.test(value)) || "";
+    }
+    async function dataNodes(url, signal) {
+      const page = webURL(url);
+      const code = /^\/([a-z0-9]{12})(?:[/?]|$)/i.exec(page.path)?.[1];
+      if (!code) throw new BrowserRequired(url);
+      debug(`[sources] datanodes ${code} - posting its own form for the file`);
+      const landing = await request(url, { signal });
+      const html = await landing.text();
+      const form = continueForm(html);
+      const fname = fieldValue(form, "fname");
+      if (!fname) throw new BrowserRequired(url);
+      const start = await request(`${page.origin}/download`, {
+        signal,
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: page.origin, Referer: url },
+        body: formBody({ op: "download1", usr_login: "", id: code, fname, referer: url, method_free: fieldValue(form, "method_free") || "Free Download >>" })
+      });
+      const answer = await start.text();
+      const count = /<download-countdown\b[^>]*>/i.exec(answer)?.[0];
+      // No countdown element: the page wants a person, not a form.
+      if (!count) throw new BrowserRequired(url);
+      const widget = CAPTCHA_WIDGET.test(decode(attribute(count, "captcha-html") || "")) || /name=["'](?:cf-turnstile-response|g-recaptcha-response|h-captcha-response)/i.test(answer);
+      if (attribute(count, ":has-captcha") === "true" && widget)
+        throw new BrowserRequired(url, "Datanodes asks a human check. Open the source, then enter its final file URL.");
+      const seconds = Math.min(Math.max(Number(attribute(count, ":countdown")) || 0, 0), DATANODES_MAX_WAIT_S);
+      if (seconds) {
+        debug(`[sources] datanodes ${code} - waiting its ${seconds} s countdown`);
+        await pause(seconds * 1e3, signal);
+        if (signal?.aborted) throw new Error("Cancelled.");
+      }
+      const fields = {
+        op: "download2",
+        id: code,
+        rand: attribute(count, "rand") || "",
+        referer: attribute(count, "referer") || url,
+        method_free: decode(attribute(count, "free-method") || ""),
+        method_premium: decode(attribute(count, "premium-method") || ""),
+        g_captch__a: "1"
+      };
+      const token = attribute(count, "dl-token");
+      if (token) fields.dl_token = token;
+      // The second post is asked here rather than through request(): a busy answer is the host
+      // asking for a wait, not a check, so it is waited out (5 s, 15 s, 30 s, or its own
+      // Retry-After) before the browser is told anything.
+      const ask = () => http.request(`${page.origin}/download`, {
+        maxBytes: 1024 * 1024,
+        signal,
+        method: "POST",
+        followRedirects: false,
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "*/*", Origin: page.origin, Referer: `${page.origin}/download`, "X-Dn-Dl": "1" },
+        body: formBody(fields)
+      });
+      const busy = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
+      let next = await ask();
+      for (let attempt = 0; busy(next.status) && attempt < DATANODES_BUSY_MS.length; attempt += 1) {
+        const said = Number(next.headers?.["retry-after"]);
+        const wait = said > 0 ? Math.min(said, 300) * 1e3 : DATANODES_BUSY_MS[attempt];
+        console.log("[sources] datanodes", code, `- the host is busy (HTTP ${next.status}); waiting ${wait / 1e3} s`);
+        await pause(wait, signal);
+        if (signal?.aborted) throw new Error("Cancelled.");
+        next = await ask();
+      }
+      if (next.status === 404 || next.status === 410) throw new Error(`Source unavailable: HTTP ${next.status}. Choose another source.`);
+      // A refusal and a rate limit that outlived the waits read the same here as on FileKeeper's
+      // and Rootz's pages: the console's browser is the way past them.
+      if (next.status === 401 || next.status === 403 || next.status === 429) throw new BrowserRequired(url);
+      const gateway = `${page.origin}/download`;
+      const location2 = next.headers?.location;
+      let file = "";
+      if (location2) {
+        try {
+          file = absolute(location2, gateway);
+        } catch {
+          // An address the parser refuses (or an insecure one) is not followed: the answer below
+          // says so, and the browser stays the way out.
+          file = "";
+        }
+      }
+      console.log("[sources] datanodes", code, `answered HTTP ${next.status}`, file ? `with ${webURL(file).host}` : location2 ? "with an address the app will not follow" : "without a file");
+      if (!file) {
+        const body = await next.text();
+        // The host's own success answer is JSON with the file's address percent-encoded inside,
+        // which its page reads with decodeURIComponent before going to the file (read off the
+        // host's own script, 2026-12-28): a name with a space in it comes back as %20, which is
+        // the address the file is served at.
+        try {
+          const said = JSON.parse(body);
+          if (said?.url) file = absolute(decodeURIComponent(said.url).replace(/ /g, "%20"), gateway);
+        } catch {
+          // Not JSON, or an address the parser refuses: the answer is read as the page it is, below.
+        }
+        const candidate = anchor(body, "download-link") || anchor(body, "downloadbtn") || anchor(body, "downloadButton") || anchor(body, "direct-link");
+        if (!file && candidate) {
+          try {
+            file = absolute(candidate, gateway);
+          } catch {
+            file = "";
+          }
+        }
+        // The host's own refusal, in JSON: the check was required and not passed, or the token
+        // ran out. Either way the browser can answer it and this resolver cannot.
+        if (!file && /"error"\s*:/.test(body)) throw new BrowserRequired(url, "Datanodes refused the request. Open the source, then enter its final file URL.");
+        if (!file && !(next.status >= 200 && next.status < 400)) throw new Error(`Provider HTTP ${next.status}.`);
+        if (!file) throw new Error("Source unavailable: Datanodes gave no file. Choose another source.");
+      }
+      const head = await request(file, { method: "HEAD", signal });
+      if (htmlResponse(head) || head.status >= 300) throw new BrowserRequired(url);
+      const bytes = Number(head.headers?.["content-length"]);
+      return { url: webURL(head.url || file).url, rejectHtml: true, ...Number.isSafeInteger(bytes) && bytes > 0 ? { expectedBytes: bytes } : {} };
+    }
     async function resolve2(release, { signal, directURL } = {}) {
       if (directURL) return direct(directURL, signal);
       const url = release.browserUrl || release.url;
@@ -166,8 +307,9 @@
       if (kind === "direct") return { url: webURL(url).url, rejectHtml: true };
       if (kind === "manifest") throw new Error("Split manifests must be resolved by the queue.");
       // Buzzheavier's pages sit behind a Cloudflare check only a browser passes (403 to the app,
-      // 2026-10-17): its file link is captured from the console's browser, as Datanodes' is.
-      if (kind === "browser" || kind === "datanodes" || kind === "buzzheavier") throw new BrowserRequired(url);
+      // 2026-10-17): its file link is captured from the console's browser.
+      if (kind === "browser" || kind === "buzzheavier") throw new BrowserRequired(url);
+      if (kind === "datanodes") return dataNodes(url, signal);
       if (kind === "filekeeper") return fileKeeper(url, signal);
       if (kind === "rootz") return rootz(url, signal);
       const response = await request(url, { signal });

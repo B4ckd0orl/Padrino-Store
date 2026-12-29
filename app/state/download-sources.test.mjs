@@ -124,3 +124,150 @@ function padriHttp(sources) {
   ]);
 }
 const askedUrls = (http) => http.asked.map(([, url]) => url);
+
+// Datanodes' own pages: the landing carries the Continue form, its answer the countdown element,
+// and the second post the gateway's address for the file. Nothing of this needs the browser unless
+// the host says a human check is asked for (2026-12-28).
+const DN_PAGE = 'https://datanodes.to/8c5x96d8amgi';
+const DN_ORIGIN = 'https://datanodes.to';
+const DN_FILE = 'https://edge01.dlproxy.uk/f/token1/[DLPS]-CUSA52773.rar';
+const DN_BYTES = 39992984669;
+// The landing as it answers (2026-12-28): TWO fields are called fname, one in the search form
+// with the value "Download", one in the Continue form holding the file's name. Reading the first
+// one makes download1 answer with the site's home page instead of the countdown, so the fields
+// have to come from the Continue form alone.
+const DN_LANDING = `<html><body>
+<form method="GET" action="/search"><input type="hidden" name="fname" value="Download"><input name="q"></form>
+<form method="POST" action='' id="downloadForm" class="m-0 w-full">
+<input type="hidden" name="op" value="download1">
+<input type="hidden" name="usr_login" value="">
+<input type="hidden" name="id" value="8c5x96d8amgi">
+<input type="hidden" name="fname" value="[DLPS]-CUSA52773.rar">
+<input type="hidden" name="referer" value="">
+<button class="btn" type="submit" id="method_free" name="method_free" disabled value="Free Download &gt;&gt;">Continue</button>
+</form></body></html>`;
+const DN_COUNTDOWN = ({ captcha = false } = {}) => `<div class="dl-slot dl-slot-lanes has-check">
+        <download-countdown :countdown="0"
+                code="8c5x96d8amgi" referer="https://datanodes.to/8c5x96d8amgi" rand="mo3s22efokbqzveohwnxi7lmvsp6gvabdrij6i3lcm"
+                free-method="Free Download &gt;&gt;" premium-method=""
+                :has-captcha="${captcha}" captcha-html="${captcha ? DN_CAPTCHA_HTML : ''}"
+                :has-countdown="true" dl-token="1798502176.5.9ada297168c2b315f4fcb1a2"
+                name="[DLPS]-CUSA52773.rar" :is-premium="false"></download-countdown>
+      </div>`;
+const DN_CAPTCHA_HTML = '&lt;script src=&quot;https://challenges.cloudflare.com/turnstile/v0/api.js&quot; defer&gt;&lt;/script&gt;&lt;div class=&quot;cf-turnstile&quot; data-sitekey=&quot;0x4AAAAAAG6qXHCuCEeFPmQ-&quot;&gt;&lt;/div&gt;';
+
+// A Datanodes flow in full: GET the landing, POST download1 for the countdown, POST download2 for
+// the file, HEAD the file. The answers are the host's own words, kept as they were seen.
+function datanodesHttp({ countdown = DN_COUNTDOWN(), answer = { status: 302, headers: { location: DN_FILE } } } = {}) {
+  const posts = [];
+  const heads = [];
+  return {
+    posts,
+    heads,
+    async request(url, options = {}) {
+      const method = options.method || 'GET';
+      if (url === DN_PAGE && method === 'GET') return { status: 200, ok: true, url, headers: {}, text: async () => DN_LANDING };
+      if (url === `${DN_ORIGIN}/download` && method === 'POST') {
+        posts.push({ body: options.body, headers: options.headers, follow: options.followRedirects });
+        if (/(^|&)op=download1&/.test(options.body) || /(^|&)op=download1$/.test(options.body))
+          return { status: 200, ok: true, url, headers: {}, text: async () => countdown };
+        return { status: answer.status, ok: answer.status >= 200 && answer.status < 300, url, headers: answer.headers || {}, text: async () => answer.text ?? '' };
+      }
+      if (method === 'HEAD') {
+        heads.push(url);
+        return { status: 200, ok: true, url, headers: { 'content-type': 'application/x-compressed', 'content-length': String(DN_BYTES) } };
+      }
+      return { status: 404, ok: false, url, headers: {} };
+    },
+  };
+}
+const dnRelease = { url: DN_PAGE, requiresBrowser: true, provider: 'DataNodes' };
+const bodyField = (body, key) => new RegExp(`(?:^|&)${key}=([^&]*)`).exec(body)?.[1];
+
+test('a Datanodes source is a resolved kind, not a browser one', () => {
+  assert.equal(sourceKind(dnRelease), 'datanodes');
+  assert.ok(RESOLVED_KINDS.has('datanodes'));
+  assert.equal(pausedSource(dnRelease), false, 'the resolver reaches its file, so it is never paused');
+  assert.equal(pausedFilter('datanodes.to'), false, 'Datanodes stays in the host filter');
+});
+
+test('Datanodes posts its own form and gets the gateway file without the browser', async () => {
+  const http = datanodesHttp();
+  const out = await createSourceResolver({ http }).resolve(dnRelease, {});
+  assert.equal(out.url, DN_FILE);
+  assert.equal(out.expectedBytes, DN_BYTES);
+  assert.equal(out.rejectHtml, true);
+  assert.equal(http.posts.length, 2, 'download1 for the countdown, download2 for the file');
+  assert.equal(bodyField(http.posts[0].body, 'op'), 'download1');
+  assert.equal(decodeURIComponent(bodyField(http.posts[0].body, 'fname')), '[DLPS]-CUSA52773.rar', 'the Continue form’s own file name, not the search form’s “Download”');
+  assert.equal(decodeURIComponent(bodyField(http.posts[0].body, 'method_free')), 'Free Download >>', 'the page’s own button value, read as the browser reads it');
+  assert.equal(bodyField(http.posts[1].body, 'op'), 'download2');
+  assert.equal(bodyField(http.posts[1].body, 'rand'), 'mo3s22efokbqzveohwnxi7lmvsp6gvabdrij6i3lcm');
+  assert.equal(bodyField(http.posts[1].body, 'dl_token'), '1798502176.5.9ada297168c2b315f4fcb1a2');
+  assert.equal(bodyField(http.posts[1].body, 'g_captch__a'), '1');
+  assert.equal(http.posts[1].headers['X-Dn-Dl'], '1', 'the host’s own marker for a direct ask');
+  assert.equal(http.posts[1].follow, false, 'the gateway’s redirect is read, not followed blind');
+  assert.deepEqual(http.heads, [DN_FILE], 'the file itself is checked before the download starts');
+});
+
+test('a Datanodes file behind a human check opens the browser, and no second post leaves', async () => {
+  const http = datanodesHttp({ countdown: DN_COUNTDOWN({ captcha: true }) });
+  await assert.rejects(createSourceResolver({ http }).resolve(dnRelease, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.posts.length, 1, 'only the countdown was asked; the check belongs to the browser');
+});
+
+test("Datanodes' refusal of the second post falls back to the browser check", async () => {
+  const http = datanodesHttp({ answer: { status: 200, headers: {}, text: '{"error":"The robot check did not go through. The page reloads for a new one.","reload":1}' } });
+  await assert.rejects(createSourceResolver({ http }).resolve(dnRelease, {}), (error) => error instanceof BrowserRequired);
+});
+
+// The host's own success answer, as its page reads it: JSON with the file's address inside,
+// percent-encoded, on HTTP 200 (its own script posts with redirect:"manual" and decodes A.url,
+// so a redirect could never reach it — read off that script, 2026-12-28).
+test('Datanodes answers the second post with JSON carrying the file address', async () => {
+  const http = datanodesHttp({ answer: { status: 200, headers: { 'content-type': 'application/json' }, text: JSON.stringify({ url: encodeURIComponent(DN_FILE) }) } });
+  const out = await createSourceResolver({ http }).resolve(dnRelease, {});
+  assert.equal(out.url, DN_FILE, 'the address, decoded the way the host’s own page decodes it');
+  assert.equal(out.expectedBytes, DN_BYTES);
+  assert.equal(out.rejectHtml, true);
+  assert.deepEqual(http.heads, [DN_FILE]);
+});
+
+test('a Datanodes rate limit that never lifts opens the browser, like FileKeeper and Rootz', async () => {
+  const http = datanodesHttp();
+  const inner = http.request;
+  http.request = async (url, options = {}) => {
+    if (url === `${DN_ORIGIN}/download` && (options.method || 'GET') === 'POST' && /op=download2/.test(options.body || ''))
+      return { status: 429, ok: false, url, headers: { 'retry-after': '1' }, text: async () => 'Too many requests' };
+    return inner(url, options);
+  };
+  await assert.rejects(createSourceResolver({ http }).resolve(dnRelease, {}), (error) => error instanceof BrowserRequired);
+});
+
+test('a Datanodes page without its countdown form opens the browser', async () => {
+  const http = datanodesHttp({ countdown: '<html><body>Verify you are human</body></html>' });
+  await assert.rejects(createSourceResolver({ http }).resolve(dnRelease, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.posts.length, 1);
+});
+
+test('a Datanodes address without a file code opens the browser', async () => {
+  const http = datanodesHttp();
+  await assert.rejects(createSourceResolver({ http }).resolve({ url: 'https://datanodes.to/files', requiresBrowser: true }, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.posts.length, 0, 'nothing was asked without a code');
+});
+
+test('a busy Datanodes answer is waited out before the browser is told anything', async () => {
+  const http = datanodesHttp();
+  let asked = 0;
+  const inner = http.request;
+  http.request = async (url, options = {}) => {
+    if (url === `${DN_ORIGIN}/download` && (options.method || 'GET') === 'POST' && /op=download2/.test(options.body || '')) {
+      asked += 1;
+      if (asked <= 2) return { status: 429, ok: false, url, headers: { 'retry-after': '1' }, text: async () => '' };
+    }
+    return inner(url, options);
+  };
+  const out = await createSourceResolver({ http }).resolve(dnRelease, {});
+  assert.equal(asked, 3, 'the rate-limited asks wait out their own Retry-After, then the file is asked once more');
+  assert.equal(out.url, DN_FILE);
+});

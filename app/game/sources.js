@@ -100,7 +100,10 @@ import { formatBytes } from '../state/size.js';
       return "browser";
     }
     if (kind === "direct" || kind === "manifest") return "direct";
-    return kind === "browser" || kind === "datanodes" || kind === "unavailable" || GATED.has(kind) ? "browser" : "page";
+    // A source whose own page the app posts itself (FileKeeper, Rootz, Sharer, Datanodes) is a page
+    // read in the app, not one the console's browser has to open: only a host the app cannot reach
+    // the file of on its own is a browser row.
+    return kind === "browser" || kind === "unavailable" || GATED.has(kind) ? "browser" : "page";
   }
   // The firmware a source needs, from its label ("USA 10.xx Base", "10.xx BackPort 4.xx"): a backport
   // runs from the lowest firmware it names, anything else needs the highest. Null when it names none.
