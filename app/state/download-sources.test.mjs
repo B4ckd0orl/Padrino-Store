@@ -387,3 +387,55 @@ test('every catalog source has an address the URL parser accepts', () => {
   assert.deepEqual(broken, [], `${broken.length} sources still carry an unreadable address`);
 });
 
+// Mocha's share page is never its file: its own API says which of the two the share is, and only
+// the browser, past the Cloudflare check, comes away from a live one holding the file. A share the
+// host has let go is said in words instead, so the row reads as a dead link rather than as a
+// check the player could sit through (asked 2026-12-29: {"error":"Share link is inactive"}).
+test('a Mocha share the host still holds is the browser’s, behind its check', async () => {
+  const live = mockHttp([
+    { match: 'https://mocha.my/api/shares/AbC123XyZ', status: 200, json: { publicShare: { token: 'AbC123XyZ' } } },
+  ]);
+  await assert.rejects(
+    createSourceResolver({ http: live }).resolve({ url: 'https://mocha.my/share/AbC123XyZ' }, {}),
+    (error) => error instanceof BrowserRequired,
+    'a live share is a check only the browser passes'
+  );
+  assert.equal(live.asked.length, 1, 'the share is asked once, for its own word and nothing else');
+  assert.equal(live.asked[0][0], 'GET', 'its API is read, never posted to');
+  assert.equal(sourceKind({ url: 'https://mocha.my/share/AbC123XyZ' }), 'mocha');
+  assert.equal(sourceKind({ url: 'https://mocha.my/share/AbC123XyZ', flow: 'mocha' }), 'mocha');
+  assert.ok(!RESOLVED_KINDS.has('mocha'), 'the resolver never reaches this file on its own');
+  assert.equal(pausedSource({ url: 'https://mocha.my/share/AbC123XyZ' }), false, 'the page stays in the catalog the way Vikingfile’s does');
+  assert.equal(pausedFilter('mocha.my'), false, 'Mocha stays in the host filter');
+});
+
+test('a Mocha share the host has let go is a link that no longer works, not a check', async () => {
+  // The answer the host actually gives to every share in the catalog (asked 2026-12-29).
+  const gone = mockHttp([
+    { match: 'https://mocha.my/api/shares/GONE0000', status: 410, json: { error: 'Share link is inactive', signedNotice: null } },
+  ]);
+  await assert.rejects(
+    createSourceResolver({ http: gone }).resolve({ url: 'https://mocha.my/share/GONE0000' }, {}),
+    /HTTP 410/,
+    'the host’s own status for a share it no longer holds'
+  );
+  assert.equal(gone.asked.length, 1, 'one ask decides it, so no browser is opened for a dead link');
+  // The words read the same if the host ever sends them on a 200 instead of a status.
+  const said = mockHttp([
+    { match: 'https://mocha.my/api/shares/GONE0001', status: 200, json: { error: 'Share link is inactive' } },
+  ]);
+  await assert.rejects(
+    createSourceResolver({ http: said }).resolve({ url: 'https://mocha.my/share/GONE0001' }, {}),
+    /no longer works/
+  );
+});
+
+test('a Mocha address without a share token opens the browser rather than guessing', async () => {
+  const none = mockHttp([]);
+  await assert.rejects(
+    createSourceResolver({ http: none }).resolve({ url: 'https://mocha.my/share/' }, {}),
+    (error) => error instanceof BrowserRequired
+  );
+  assert.equal(none.asked.length, 0, 'nothing is asked of an address that names no share');
+});
+

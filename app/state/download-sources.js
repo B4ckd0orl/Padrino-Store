@@ -143,6 +143,33 @@ import { debug } from "./debug-log.js";
       if (response.status >= 300) throw new BrowserRequired(url, "The final file redirects with custom headers. Choose another source.");
       return { url: webURL(response.url || url).url, headers, rejectHtml: true };
     }
+    // Mocha's share page carries no file link of its own: the address that speaks for the share is
+    // its own API, and its answer says which of the two the source is. A share the host has let go
+    // answered HTTP 410 with {"error":"Share link is inactive"} to every share in the catalog
+    // (asked 2026-12-29), which `request` turns into the dead link it is — the page standing in for
+    // the file is no longer written into it, and no browser is opened for a link that is gone. A
+    // share it still holds answers behind a Cloudflare check only the browser passes, so the page
+    // goes to the browser and its file link is taken there (the API's own order: /api/shares/<token>,
+    // then /api/turnstile/verify, then /download?ticket=). The host's words are read as well, so
+    // the same answer on a 200 still reads as a dead link rather than as a check to sit through.
+    async function mocha(url, signal) {
+      const token = /^\/share\/([A-Za-z0-9._-]{4,128})$/.exec(webURL(url).path)?.[1];
+      if (!token) throw new BrowserRequired(url);
+      const answer = await request(`https://mocha.my/api/shares/${token}`, { signal, headers: { Accept: "application/json" } });
+      let body;
+      try {
+        body = await answer.json();
+      } catch {
+        // The address answered a page rather than its JSON: opening it is the browser's work.
+        throw new BrowserRequired(url);
+      }
+      // The host's own word for a share it no longer holds, sent on HTTP 200 where a status code
+      // would have said it. Anything else the app reads — a share it holds, an answer it cannot
+      // make out — is left to the browser, which can say what it is once it is looking at the page.
+      if (/inactive|not\s*found|expired|deleted|removed/i.test(String(body?.error || body?.message || "")))
+        throw new Error("Source unavailable: this share link no longer works. Choose another source.");
+      throw new BrowserRequired(url);
+    }
     // FileKeeper's page has no human check: a five-second countdown, then its Free Download button
     // posts op=download2 with the file's code, and the answer redirects to the file on Datanodes'
     // dlproxy.uk gateway. The page itself keeps the file in a cookie the engine never hands to the
@@ -347,6 +374,7 @@ import { debug } from "./debug-log.js";
       if (kind === "datanodes") return dataNodes(url, signal);
       if (kind === "filekeeper") return fileKeeper(url, signal);
       if (kind === "rootz") return rootz(url, signal);
+      if (kind === "mocha") return mocha(url, signal);
       const response = await request(url, { signal });
       const base = response.url || url;
       if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);

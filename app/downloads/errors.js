@@ -52,6 +52,11 @@ import { t } from '../i18n/core.js';
     [/Sharer has no file for this link|Sharer could not prepare this file/i, "linkGone", "otherSource"],
     [/Sharer needs this file's download password/i, "sharerLocked", "otherSource"],
     [/Sharer (?:is still preparing|'s downloads are paused)/i, "serverBusy", "busyWait"],
+    // A share the host has let go is said in words: Mocha's own API answered HTTP 410 with
+    // {"error":"Share link is inactive"} to every share in the catalog (asked 2026-12-29), and a
+    // status code already reads as a dead link below — these words are read too, so a host that
+    // moves them onto a 200 reads the same, instead of as a check the browser could pass.
+    [/share link no longer works/i, "linkGone", "otherSource"],
     // A host that turns free players away in words rather than a status: "server overloaded, upgrade
     // to premium for priority access". Waiting does not open it and the file is not gone - the way
     // out is another source, which is what the game now has.

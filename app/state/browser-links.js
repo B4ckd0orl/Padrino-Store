@@ -29,7 +29,11 @@ import { webURL } from './download-sources.js';
     // one, since there is no extension to find and no name to carry the title id (issue #6 again).
     if (host === "1fichier.com") return /^\/\?[A-Za-z0-9_-]{8,256}$/.test(path);
     if (host === "akirabox.com" || host === "akirabox.to") return /^\/[A-Za-z0-9_-]{4,64}\/(?:file|download)$/.test(path);
-    if (host === "mocha.my") return /^\/share\/[A-Za-z0-9._-]{4,128}$/.test(path);
+    // Its share page is the browser's and never its file (it answers HTML, 2026-12-29): the address
+    // the browser's own download click ends on, /api/shares/<token>/download?ticket=..., is the file
+    // the click was after — a route with no name of its own, so without it the capture could never
+    // take one, and with the page accepted the capture would have taken the page instead.
+    if (host === "mocha.my") return /^\/api\/shares\/[A-Za-z0-9._-]{4,128}\/download(?:[?#]|$)/.test(path);
     if (host === "gofile.io") return /^\/d\/[A-Za-z0-9]{4,64}$/.test(path);
     if (host === "rootz.so") return /^\/[A-Za-z0-9_-]{4,128}\/?$/.test(path);
     // Buzzheavier's file server, as its Download button's hx-redirect names it.
@@ -45,6 +49,8 @@ import { webURL } from './download-sources.js';
     // Its file lives at /<id>/file or /<id>/download; the bare route and /<id>/folder are its pages.
     if (bare === "akirabox.com" || bare === "akirabox.to") return !/^\/[A-Za-z0-9_-]{4,64}\/(?:file|download)$/.test(path);
     if (bare === "vikingfile.com" || bare === "vik1ngfile.site" || bare === "vik1ngf1le.online") return path.startsWith("/f/");
+    // Mocha's share page is its page; only the address its own download click ends on is the file.
+    if (bare === "mocha.my") return !/^\/api\/shares\/[A-Za-z0-9._-]{4,128}\/download(?:[?#]|$)/.test(path);
     if (["datanodes.to", "datanodes.co", "filekeeper.net", "datavaults.co"].includes(bare)) {
       // Their page is the bare 12-character route; the same route with a file under it is the file
       // itself (FileKeeper and Datanodes serve it there), so only the bare route is the page —

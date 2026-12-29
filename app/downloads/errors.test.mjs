@@ -16,6 +16,21 @@ test('the engine\'s own wording of the same page still reads as a browser check'
   assert.equal(title, 'errors.needsBrowser');
 });
 
+// A share the host has let go is said in words: Mocha's own API answered HTTP 410 with
+// {"error":"Share link is inactive"} to every share in the catalog (asked 2026-12-29), so the row
+// reads as a dead link and not as a check the player could sit through.
+test('a share the host has let go reads as a link that no longer works', () => {
+  const {title, action} = explainError('Source unavailable: HTTP 410. Choose another source.');
+  assert.equal(title, 'errors.linkGone', 'the status the host actually answers with');
+  assert.equal(action, 'errors.action.otherSource');
+  const words = explainError('Source unavailable: this share link no longer works. Choose another source.');
+  assert.equal(words.title, 'errors.linkGone', 'the same answer in words');
+  assert.equal(words.action, 'errors.action.otherSource');
+  // The queue's task prefix before the same wording is read past.
+  const {title: prefixed} = explainError('sources.resolve /share/GONE0000: Source unavailable: this share link no longer works. Choose another source.');
+  assert.equal(prefixed, 'errors.linkGone');
+});
+
 // ShadowMount's HTTP statuses are only statuses: "no such file or directory" says nothing about
 // what to do, so 404/410 read as what to check instead, and a busy answer as the wait it is
 // (issues #12 and #15: the raw line was shown on the downloads and files screens).
