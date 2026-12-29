@@ -320,3 +320,46 @@ test('every 1fichier row of the catalog is a browser row', () => {
   assert.ok(games > 1100, `${games} games carry one`);
   assert.deepEqual(wrong, [], `${wrong.length} 1fichier rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
 });
+
+// FileCrypt's /Container/<id>.html is the host's own check page: HTTP 403 with Cloudflare's "Just
+// a moment..." behind it for every address asked on 2026-12-29, including two no catalog row could
+// name and two routes of an API the host might have had, all 44 of them the same wall. Nothing
+// behind it says whether the file is there, so the row is the browser's for that reason alone —
+// never a page the app reads itself, and never a direct file whose place the challenge page would
+// take (state/download-sources.js PAGE_HOSTS). The kind comes from the catalog's own
+// requiresBrowser flag today; this guard holds the group however it is spelled: 334 rows across
+// 274 games, read from the catalog's own release files on 2026-12-29. The rows are paused besides
+// (state/paused-hosts.js), out of every game and out of Browse's host filter.
+test('every FileCrypt row of the catalog is a browser row', () => {
+  const wrong = [];
+  let rows = 0;
+  let games = 0;
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(releases)) continue;
+    let mine = 0;
+    for (const release of releases) {
+      let host;
+      try {
+        host = new URL(release.browserUrl || release.url || '').host.replace(/^www\./, '');
+      } catch {
+        continue;
+      }
+      if (!/(?:^|\.)filecrypt\.cc$/.test(host)) continue;
+      rows += 1;
+      mine += 1;
+      const group = describeSource(release).group;
+      if (group === 'browser') continue;
+      wrong.push(`${file}: ${release.url} (${group})`);
+    }
+    if (mine) games += 1;
+  }
+  assert.ok(rows > 300, `${rows} FileCrypt rows are on disk`);
+  assert.ok(games > 250, `${games} games carry one`);
+  assert.deepEqual(wrong, [], `${wrong.length} FileCrypt rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
+});

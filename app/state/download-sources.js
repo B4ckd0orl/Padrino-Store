@@ -3,6 +3,7 @@
 // ADDED: dataNodes, written from the host's own pages after observing them (2026-12-28).
 // ADDED: akirabox, from its own API, which says what a share is without the page's check (2026-12-29).
 // ADDED: fichier, from the host's own 404, which says the file is gone before its countdown (2026-12-29).
+// MODIFIED: PAGE_HOSTS, with filecrypt.cc, whose address is the host's own check page (2026-12-29).
 
 import { debug } from "./debug-log.js";
 
@@ -31,16 +32,20 @@ import { debug } from "./debug-log.js";
   var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "datanodes"]);
   var isHost = (host2, domain) => host2 === domain || host2.endsWith(`.${domain}`);
   // A host whose catalog address is its page and never its file, so the address says nothing about
-  // what asking for it answers: all four were asked on 2026-12-29 and every one returned the
+  // what asking for it answers: all five were asked on 2026-12-29 and every one returned the
   // host's own HTML. AkiraBox's /<id>/file carries a sessionStorage hop to /downloads, 1fichier's
   // /?token is the page that waits out a countdown, Keeplinks' /p41/ wraps the next host's page
-  // inside its own ads. Only the browser comes away from any of them holding the file. AkiraBox's
-  // row and 1fichier's are the two of the four with a kind of their own (akirabox, fichier): each
-  // asks the host whether the share is still there before the browser is opened — AkiraBox at its
-  // API, 1fichier at its own address — and the address here still names its page rather than its
-  // file. 1fichier.com keeps its place in the list: without a key of its own in hosts2 above, its
-  // addresses would read as a browser page again rather than as a share with a verdict of its own.
-  var PAGE_HOSTS = ["akirabox.com", "akirabox.to", "keeplinks.org", "1fichier.com"];
+  // inside its own ads, and FileCrypt's /Container/<id>.html the host's own check (HTTP 403, "Just
+  // a moment..."), which answered the same for an address no catalog row could name — so nothing
+  // behind it says whether the file is there at all. Only the browser comes away from any of them
+  // holding the file. AkiraBox's row and 1fichier's are the two of the five with a kind of their
+  // own (akirabox, fichier): each asks the host whether the share is still there before the
+  // browser is opened — AkiraBox at its API, 1fichier at its own address — and the address here
+  // still names its page rather than its file. FileCrypt's rows carry the catalog's own
+  // requiresBrowser flag; this list is what keeps one that did not from reading as a direct file.
+  // 1fichier.com keeps its place for the same reason: without a key of its own in hosts2 above,
+  // its addresses would read as a browser page again rather than as a share with a verdict.
+  var PAGE_HOSTS = ["akirabox.com", "akirabox.to", "keeplinks.org", "1fichier.com", "filecrypt.cc"];
   function pageHost(host2) {
     // 1fichier's generated a-<n>.1fichier.com/<token> is the file itself, not its wait page.
     if (/^a-[a-z0-9-]+\.1fichier\.com$/.test(host2)) return false;

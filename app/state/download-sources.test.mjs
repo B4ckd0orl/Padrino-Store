@@ -575,3 +575,35 @@ test('1fichier’s generated file address is the file itself, had directly', asy
   assert.equal(http.asked.length, 0, 'a direct address is handed over, never asked');
 });
 
+// FileCrypt answers every address the same way: HTTP 403 with Cloudflare's own "Just a moment..."
+// page behind it, whatever the user agent — 40 of the catalog's 334 addresses asked on 2026-12-29
+// with two user agents, plus two addresses no catalog row could name and two routes of an API the
+// host might have had, every one of the 44 the same wall. Nothing behind it says whether the file
+// is there, so unlike Mocha's API, AkiraBox's and 1fichier's own 404 there is no word of its own
+// to read without the browser: the 403 is the host's check and never a dead link, and `request`'s
+// own answer to it — BrowserRequired, never "Source unavailable" — is the right one. Its rows are
+// paused besides (state/paused-hosts.js PAUSED_FILTERS): out of every game and out of Browse's
+// host filter, and nothing here unpauses them.
+const FILECRYPT = { url: 'https://filecrypt.cc/Container/D6A7AE08FE.html', browserUrl: 'https://filecrypt.cc/Container/D6A7AE08FE.html', requiresBrowser: true, provider: 'Filecrypt' };
+const FILECRYPT_WALL = { match: /^https:\/\/filecrypt\.cc\//, status: 403, text: '<title>Just a moment...</title>' };
+
+test('a FileCrypt source is a browser row and stays out of the catalog', () => {
+  assert.equal(sourceKind(FILECRYPT), 'browser', 'the catalog’s own flag speaks for it, and the host is never asked');
+  assert.equal(pausedSource(FILECRYPT), true, 'its host is paused, so its rows are out of every game');
+  assert.equal(pausedFilter('filecrypt'), true, 'and out of Browse’s host filter');
+});
+
+test('a FileCrypt address goes to the browser, and its wall is never a dead link', async () => {
+  const http = mockHttp([FILECRYPT_WALL]);
+  await assert.rejects(createSourceResolver({ http }).resolve(FILECRYPT, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked.length, 0, 'nothing is asked of a host whose answer says nothing about the file');
+  // Asked anyway — a final address pasted by hand — its 403 still reads as the check it is.
+  const pasted = mockHttp([FILECRYPT_WALL]);
+  await assert.rejects(
+    createSourceResolver({ http: pasted }).resolve(FILECRYPT, { directURL: FILECRYPT.url }),
+    (error) => error instanceof BrowserRequired,
+    'a wall is the browser’s to pass, never a link that stopped working'
+  );
+  assert.deepEqual(pasted.asked, [['HEAD', FILECRYPT.url, undefined, undefined]], 'one head asks, and the answer is a check');
+});
+
