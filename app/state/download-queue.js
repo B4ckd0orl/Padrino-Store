@@ -17,6 +17,7 @@ import { currentConnections } from './connections.js';
 import { debug } from './debug-log.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
+import { builtInBrowser } from './browser-engine.js';
 import { readJSON } from './read-json.js';
 import { releaseAwake, requestAwake } from './keep-awake.js';
 import { finishedHeaders, inspectHeaders, optionalHeaders } from './archive-headers.js';
@@ -2594,12 +2595,27 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         deletions.set(job2, deletion);
         return deletion;
       },
-      openBrowser(id) {
+      // `fallback` opens the PS5's browser instead of the page inside the app: the page asks for it
+      // when its engine cannot show the page (downloads/PageBrowser.jsx), and it counts from there.
+      openBrowser(id, { fallback = false } = {}) {
         const job2 = find(id);
         if (job2.state !== "awaiting-browser") return;
         const source2 = job2.parts ? job2.currentSource : job2.release;
         const viking = sourceKind(source2) === "vikingfile" || vikingLinkPage(source2);
         const anchor = viking ? "" : captureAnchor(job2.titleId);
+        // The page inside the app takes the check when its engine came up: no capture is armed on
+        // the PS5's browser (nothing there reads), the page's own events carry the links — offered
+        // back here one by one, taken like the player's own pasted link (continueWithLinks) — and
+        // the dialog becomes the page (captureState "page", downloads/CaptureLayer.jsx).
+        if (!fallback && builtInBrowser()) {
+          if (jobs.some((other) => other !== job2 && other.captureState === "page"))
+            throw new Error("Another download's page is open. Close it first.");
+          stopCapture(job2);
+          job2.captureState = "page";
+          delete job2.captureError;
+          change();
+          return;
+        }
         if (browserCapture && (viking || anchor)) {
           if (captures.has(id)) return;
           // A verification may be done while another download runs: the captured link waits in the

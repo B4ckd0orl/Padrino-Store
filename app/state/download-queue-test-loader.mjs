@@ -6,7 +6,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const react = pathToFileURL(resolvePath(here, '../../ps5-react/node_modules/react/index.js')).href;
-const core = 'data:text/javascript,export const FileSystem = {dataDir:"/data",exists:()=>false,readFile:()=>"",mkdir:()=>{},writeFile:()=>{},rename:()=>{}};export const Http = {};export const Image = {warm:()=>{}};export const DeviceInfo = {get:()=>({firmware:"13.200.000"})};';
+const core = 'data:text/javascript,export const FileSystem = {dataDir:"/data",exists:()=>false,readFile:()=>"",mkdir:()=>{},writeFile:()=>{},rename:()=>{}};export const Http = {};export const Image = {warm:()=>{}};export const DeviceInfo = {get:()=>({firmware:"13.200.000"})};export const WebBrowser = {status:()=>{const s=globalThis.__webBrowserStatus;if(s instanceof Error)throw s;return s??{state:"unsupported",detail:""}}};';
 
 export async function resolve(specifier, context, nextResolve) {
   if (specifier === '@ps5-react/core') return {url: core, shortCircuit: true};

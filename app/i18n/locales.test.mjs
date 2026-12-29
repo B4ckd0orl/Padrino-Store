@@ -214,6 +214,28 @@ test('every language carries the connections strings', () => {
   assert.equal(t('settings.connectionsDetail'), 'How many connections one download opens at once. Lower it if the console or the router struggles with 64.');
 });
 
+// The page inside the app (downloads/PageBrowser.jsx) names itself and its controller hints in
+// every language: no non-English console gets an English-only instruction over the page, and the
+// blocked-windows count compiles with its {count} placeholder in all of them.
+test('every language carries the in-page browser strings', () => {
+  const dir = new URL('./locales/', import.meta.url);
+  const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
+  assert.ok(locales.length >= 28, `${locales.length} idiomas`);
+  for (const file of locales) {
+    const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    for (const key of ['browser.blocked', 'browser.failed', 'browser.help', 'hints.pointer', 'hints.reload', 'hints.scroll']) {
+      assert.equal(typeof catalog[key], 'string', `${file} falta ${key}`);
+      assert.ok(catalog[key].length > 0, `${file} ${key} vacía`);
+      assert.doesNotThrow(() => compile(catalog[key]), `${file} ${key}`);
+    }
+    assert.ok(catalog['browser.blocked'].includes('{count}'), `${file} browser.blocked sin el contador`);
+  }
+  configure(read, en);
+  setLocale('en');
+  assert.equal(t('browser.blocked', {count: 3}), '3 windows blocked');
+  assert.equal(t('hints.pointer'), 'Move pointer');
+});
+
 // The per-feature tests above only check their own strings, so a language could still ship half
 // a catalog and pass. This full pass (4.9) covers every file the picker offers.
 test('every language carries every English string', () => {
