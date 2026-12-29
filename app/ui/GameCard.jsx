@@ -5,8 +5,8 @@ import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { prefetchWhenSettled } from '../game/art.js';
 import { focusEnd, focusStart, latin, useLocale, useT } from '../i18n/index.js';
-import { genreLabel, isInstalledGame, onCdn } from '../state/catalog.js';
-import { dlcIds } from '../data/dlc.js';
+import { genreLabel, isInstalledGame, onCdn, vrOf } from '../state/catalog.js';
+import { addonIds, dlcIds } from '../data/dlc.js';
 import { formatSize } from '../state/size.js';
 import { useStoreActions, useStoreState, useWishlist } from '../state/store.jsx';
 import { CardFocus } from './CardFocus.jsx';
@@ -126,6 +126,14 @@ import { Text, View, motion, transitions, useIsFocused } from '@ps5-react/core';
             // corner, clear of the heart at the upper right. The queue drops the installed cache on
             // every install, and the card reads it fresh whenever focus or a screen brings it back.
             isInstalledGame(game) ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 12, bottom: 12, borderRadius: 4, backgroundColor: colors.ok, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentInk, lineHeight: 20 }, children: t2("game.installed") }) }) : null,
+            // Add-ons the store lists for the game that its download does not already carry
+            // (data/dlc.js): the "DLC included" badge along the top says the download carries
+            // them, so the two marks never stand on one card for the same add-ons.
+            addonIds.has(game.id) && !dlcIds.has(game.id) ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 12, bottom: 44, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: "DLC" }) }) : null,
+            // The VR the catalog records for the game or for an edition of it (state/catalog.js
+            // vrOf, the reach the VR facet filters by): read before anything is opened, in the
+            // corner the wishlist and the marks along the top leave free.
+            vrOf(game) ? /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 12, bottom: 12, borderRadius: 4, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 3 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 16, fontWeight: 700, color: colors.accentFg, lineHeight: 20 }, children: "VR" }) }) : null,
             onCdn(game) ? /* @__PURE__ */ (0, jsx)(CdnMark, {}) : null,
             /* @__PURE__ */ (0, jsx)(CardFocus, { focused, width, height: box.height, platforms: game.platforms })
           ]

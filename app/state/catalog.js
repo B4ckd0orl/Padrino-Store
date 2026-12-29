@@ -48,24 +48,33 @@ import { FileSystem, Image } from '@ps5-react/core';
     const seen = new Set(primary ? [primary] : []);
     const chain = [];
     const add = (url) => {
-      if (url && !dark(url) && !seen.has(url)) {
-        seen.add(url);
-        chain.push(url);
+      if (!url || dark(url) || seen.has(url)) return;
+      seen.add(url);
+      chain.push(url);
+      // A copy the repository hosts brings its jsDelivr twin with it: the same bytes from a second
+      // CDN, tried before any different art is (the rule the primary has always had, now on every
+      // copy the derivation adds, so one host's outage never costs a game its whole chain).
+      const twin = url.startsWith(STORE_RAW) ? STORE_MIRROR + url.slice(STORE_RAW.length) : null;
+      if (twin && !seen.has(twin)) {
+        seen.add(twin);
+        chain.push(twin);
       }
     };
     // The primary's exact copy goes first: when the repository's own host fails, the same bytes
     // come from the mirror before any different art is tried.
     if (primary?.startsWith(STORE_RAW)) add(STORE_MIRROR + primary.slice(STORE_RAW.length));
     const own = `${STORE_RAW}covers/${game.id}.jpg`;
-    if (localCovers.has(game.id) && primary !== own) {
-      add(own);
-      add(`${STORE_MIRROR}covers/${game.id}.jpg`);
-    }
+    if (localCovers.has(game.id) && primary !== own) add(own);
     for (const url of art.coverFallbacks ?? []) add(coverSize(url));
     // Steam's portrait last: some URL of the entry (its art or its hero) names the app, and the
     // cover-shaped file Steam serves for it is not the header.jpg the catalog often holds.
     const app = [primary, ...chain, art.hero, art.logo].map(steamApp).find((id) => id && !STEAM_NO_ART.has(id));
     if (app) add(`https://cdn.cloudflare.steamstatic.com/steam/apps/${app}/library_600x900.jpg`);
+    // The hero after every cover-shaped copy: a wide banner cropped to the card is still the game,
+    // while the next failure down is the title box. 851 listed games have no second copy at all and
+    // name a hero, so this is the chain's last link for them (2026-12-29). The store's width goes
+    // on it like on any other PlayStation URL, which is what the cover chain's test checks.
+    if (art.hero) add(coverSize(art.hero));
     // A primary that cannot answer leaves the first live copy in its place, so a game whose only
     // art was dark keeps showing art rather than its title.
     art.cover = primary ?? chain.shift() ?? null;
@@ -381,6 +390,10 @@ import { FileSystem, Image } from '@ps5-react/core';
   var REGION_CODES = ["EUR", "USA", "JPN", "ASIA", "HK", "KOR"];
   var regions = new Map(entries.map((game) => [game, editionsOf(game).map((edition2) => edition2.region).find(Boolean) ?? ""]));
   var regionOf = (game) => regions.get(game) ?? "";
+  // The VR a game plays on, from its own entry or any edition's — the same reach the VR facet
+  // filters by (FACETS below), so the card's mark and the filter cannot disagree on a game
+  // (ui/GameCard.jsx, Fase 10 2026-12-29).
+  var vrOf = (game) => editionsOf(game).some((edition2) => edition2.vr?.length > 0);
   var FACETS = [
     {
       key: "platform",
@@ -550,4 +563,4 @@ import { FileSystem, Image } from '@ps5-react/core';
     return formatNumber2(n);
   }
 
-export { CDN_HOST, FACETS, NO_FILTERS, SORTS, TOP_RATED_MIN, activeCount, addedAt, editionsOf, facetLabel, facetSummary, facetTitle, featureLabel, filterGames, formatCount, formatDate3, fromArchive, genreLabel, genres, getGame, isHidden, isInstalledGame, listedId, mergeZstdNow, onCdn, optionLabel, ratingScore, regionOf, relatedGames, showcase, sortGames, sortLabel, summaryOf, toggleValue, warmCovers };
+export { CDN_HOST, FACETS, NO_FILTERS, SORTS, TOP_RATED_MIN, activeCount, addedAt, editionsOf, facetLabel, facetSummary, facetTitle, featureLabel, filterGames, formatCount, formatDate3, fromArchive, genreLabel, genres, getGame, isHidden, isInstalledGame, listedId, mergeZstdNow, onCdn, optionLabel, ratingScore, regionOf, relatedGames, showcase, sortGames, sortLabel, summaryOf, toggleValue, vrOf, warmCovers };

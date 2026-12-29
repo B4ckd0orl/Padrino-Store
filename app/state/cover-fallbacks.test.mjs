@@ -68,6 +68,24 @@ test('the steam portrait is derived from the app id, once and only when it exist
   assert.equal(riftbreaker.art.coverFallbacks.filter((url) => url === own).length, 1);
 });
 
+// The hero the entry already names is the last copy in the chain (Fase 10): the listed games whose
+// cover had no second copy at all fall back to their own banner, cropped to the card, instead of
+// the title box — and a PlayStation banner still carries the store's width like every other
+// PlayStation URL in the chain.
+test('the hero is the last copy a card falls back to', () => {
+  const games = filterGames({ filters: NO_FILTERS, query: '', wishlist: [] });
+  const heroLast = games.filter((game) => game.art.hero && game.art.coverFallbacks.at(-1) === game.art.hero);
+  assert.ok(heroLast.length > 500, `${heroLast.length} juegos con el hero al final de la cadena`);
+  const game = getGame('PPSA19591');
+  assert.notEqual(game.art.cover, game.art.hero, 'la portada sigue siendo la portada');
+  assert.equal(game.art.coverFallbacks.at(-1), game.art.hero, 'el hero cierra la cadena');
+  assert.ok(!game.art.cover.includes(game.art.hero), 'el hero nunca ocupa la portada');
+  const psn = getGame('PPSA34579');
+  const banner = psn.art.hero.replace(/([?&]w=)\d+/, '$1440');
+  assert.equal(psn.art.coverFallbacks.at(-1), banner, 'el banner de PlayStation con el ancho de la tienda');
+  assert.ok(!psn.art.coverFallbacks.includes(psn.art.hero), 'sin el ancho original en la cadena');
+});
+
 // The derivation leans on data/cover-local.js for files that exist: every id it names has to
 // really have covers/<id>.jpg, or the derived copy would be a 404 the tools never check.
 test('the local-cover list only names files the repository holds', () => {
