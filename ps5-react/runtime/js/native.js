@@ -636,6 +636,57 @@ export const BrowserCapture = Object.freeze({
   },
 });
 
+let webPage = null;
+let stopWebPolling = null;
+
+function pollWebPage() {
+  for (const event of host().webBrowser.poll()) {
+    if (!webPage) return;
+    webPage(event);
+  }
+}
+
+/**
+ * One web page drawn inside the app by the console's own WebKit ("webBrowser" in app.json, PS5 only).
+ * Its downloads are not saved: the app hears where each one is. See docs/NATIVE-API.md.
+ */
+export const WebBrowser = Object.freeze({
+  /** @returns {{state: 'ready' | 'off' | 'guard' | 'failed' | 'unsupported', detail: string}} */
+  status: () => host().webBrowser?.status() ?? {state: 'unsupported', detail: ''},
+  /**
+   * Opens the page; throws when the engine is not ready or another page is open. `listener` receives
+   * its events, a `frame` with the image name to draw among them.
+   * @param {string} url
+   * @param {(event: {type: 'loading' | 'page' | 'loaded' | 'failed' | 'frame' | 'download' | 'popup' | 'crashed',
+   *   url: string, links: string[], filename: string, mime: string, image: string, error: string}) => void} listener
+   */
+  open(url, listener) {
+    if (typeof listener !== 'function') throw new TypeError('WebBrowser.open: expected a function');
+    const browser = host().webBrowser;
+    if (!browser) throw new Error('WebBrowser.open: this host has no web browser');
+    browser.open(url);
+    webPage = listener;
+    stopWebPolling ??= onFrameUnbatched(pollWebPage);
+    const own = action => (...values) => { if (webPage === listener) action(...values); };
+    return {
+      width: browser.width,
+      height: browser.height,
+      navigate: own(next => browser.navigate(next)),
+      back: own(() => browser.back()),
+      reload: own(() => browser.reload()),
+      move: own((x, y) => browser.move(x, y)),
+      press: own((down, x, y) => browser.press(down, x, y)),
+      scroll: own((x, y, dx, dy) => browser.scroll(x, y, dx, dy)),
+      close: own(() => {
+        webPage = null;
+        stopWebPolling?.();
+        stopWebPolling = null;
+        browser.close();
+      }),
+    };
+  },
+});
+
 const pendingImages = new Map();
 // Finished loads the host has handed over and no listener has received yet, by id in arrival order.
 const arrivedImages = new Map();

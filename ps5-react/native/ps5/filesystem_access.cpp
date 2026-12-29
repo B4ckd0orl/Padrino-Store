@@ -3,6 +3,7 @@
 // Additional attribution term: see LICENSE-ATTRIBUTION.
 #include "filesystem_access.hpp"
 #include "crash_log.hpp"
+#include "web_browser.hpp"
 #include "app_config.hpp"
 #include "host_platform.hpp"
 #include "platform/ps5/system.hpp"
@@ -243,6 +244,8 @@ void initialize_filesystem_access() {
     // An already-initialized library can return an error from sceNetInit;
     // successful pool creation establishes that sockets can be attempted.
     if (network.pool < 0) return elevation::Status::transport_error;
+    // System modules load only while the title is still in its sandbox (video::preload_platform_decoder).
+    web_browser::prepare();
     // The helper this build ships is what has always worked, on every firmware: it goes first, so
     // a console with no enabler running behaves exactly as it always did. A loaded homebrew enabler
     // is the second chance, and is what carries firmware 14.00+, where the helper can die before

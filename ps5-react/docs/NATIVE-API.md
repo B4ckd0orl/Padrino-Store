@@ -17,7 +17,7 @@ Controller.setLightBar('#38bdf8');
 ## Contract
 
 The modules in `runtime/js/native.js` wrap `globalThis.__ps5ReactNative`, which
-each host installs before the bundle runs. Its exact shape (ABI v15) is
+each host installs before the bundle runs. Its exact shape (ABI v24) is
 documented in [`native/shared/host_api.hpp`](../native/shared/host_api.hpp).
 `native/shared/host_api.cpp` implements the filesystem with POSIX and the object
 itself; `native/ps5/` and `native/desktop/` implement the platform functions.
@@ -735,3 +735,35 @@ Native shape: `browser.capture(prefix, suffix, timeoutSeconds)` returns a task
 ID; `browser.cancel(id)` requests cancellation; `browser.poll()` consumes
 terminal results. Calls submit/poll synchronously on the render thread; all
 payload transport runs on the worker.
+
+## WebBrowser (ABI v24)
+
+One web page drawn inside the app by the console's own WebKit, for a site a person has to pass
+themselves. `"webBrowser": true` in `app.json` builds it in (console filesystem access needed).
+PS5 only; the desktop preview reports `unsupported`.
+
+```js
+import {WebBrowser} from '@ps5-react/core';
+if (WebBrowser.status().state === 'ready') {
+  const page = WebBrowser.open('https://example.com/', event => {
+    if (event.type === 'frame') setImage(event.image);     // <Image layer imageName={image} />
+    if (event.type === 'download') start(event.url);       // the engine's own transfer is already stopped
+  });
+}
+```
+
+The engine loads only while the app starts, before it leaves its sandbox; `status()` then says
+`ready`, or why not: `off` (the player uses the PS5's browser), `guard` (the start before this one
+never reached its first frame, so it stays off until the player chooses it again), or `failed` with
+the step in `detail`. `browser-map.elf`, sent to the payload loader on port 9021, makes the
+system's libraries visible to the app until it closes.
+
+A page is 1280x720. `move`, `press(down, x, y)`, `scroll(x, y, dx, dy)`, `back`, `reload`,
+`navigate` and `close` drive it. A `download` event names the final address and, in `links`, the
+ones the click went through; a `page` event lists the same for a page that opened. A window the
+page asks for never opens: `popup` carries its address. Certificates that fail are refused, and
+cookies last until the app closes. How the engine is driven follows Pegasus DL+ (GPL-3.0-or-later).
+
+Native shape: `webBrowser.status()`, `webBrowser.open(url)`, `navigate(url)`, `back()`, `reload()`,
+`move(x, y)`, `press(down, x, y)`, `scroll(x, y, dx, dy)`, `close()` and `poll()`; one page at a
+time, all synchronous on the render thread.

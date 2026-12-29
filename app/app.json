@@ -12,5 +12,6 @@
   "filesystemAccess": "console",
   "networking": true,
   "video": true,
+  "webBrowser": true,
   "timeoutSeconds": 0
 }

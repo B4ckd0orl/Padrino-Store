@@ -1,7 +1,7 @@
 // Copyright (C) 2026 half144 and PS5 React contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional attribution term: see LICENSE-ATTRIBUTION.
-// Native API contract (ABI v23) between the hosts and `@ps5-react/core`. The input actions hosts
+// Native API contract (ABI v24) between the hosts and `@ps5-react/core`. The input actions hosts
 // pass to `__ps5ReactDispatch` are a separate contract with its own version (runtime/js/input.js).
 //
 // host_api.cpp (shared) installs `globalThis.__ps5ReactNative` through
@@ -78,6 +78,13 @@
 //   browser.capture(prefix, suffix, timeoutSeconds, rejected, resume) ABI v7; Vikingfile capture task bound to a filename, or to any file when suffix is "/"; rejected: up to six refused links
 //   browser.cancel(id)            stops the read-only payload by closing its connection
 //   browser.poll()                state/error/url; consumes terminal results
+//   webBrowser.status()            ABI v24; {state: 'ready' | 'off' | 'guard' | 'failed' | 'unsupported', detail}: the page
+//                                  drawn inside the app by the console's WebKit ("webBrowser" in app.json);
+//                                  its engine loads only when the app starts (web_browser.hpp)
+//   webBrowser.open(url) / navigate(url) / close() / back() / reload() one page at a time
+//   webBrowser.move(x, y) / press(down, x, y) / scroll(x, y, dx, dy) in the page's width x height pixels
+//   webBrowser.poll()              [{type, url, links, filename, mime, image, error}] since the last call; type
+//                                  'loading' | 'page' | 'loaded' | 'failed' | 'frame' | 'download' | 'popup' | 'crashed'
 //   lan.broadcast(port, message, timeoutMs, maxReplies) ABI v9; task ID; one UDP datagram to
 //                                  255.255.255.255:port, replies gathered off-thread for 100..10000 ms
 //                                  (at most 64, 4 KiB each); four queries at a time; needs networking
@@ -304,3 +311,4 @@ JSValue ps5_react_lan_api(JSContext* ctx);
 JSValue ps5_react_video_api(JSContext* ctx);
 // ABI v13: the connected sink's audio capabilities (audio_output_api.cpp).
 JSValue ps5_react_audio_output_api(JSContext* ctx);
+JSValue ps5_react_web_browser_api(JSContext* ctx);
