@@ -55,7 +55,7 @@ import { vikingLinkPage } from './viking-capture.js';
   var PAUSED_FILTERS = /* @__PURE__ */ new Set([
     "datavaults", "buzzheavier", "rapidgator", "filecrypt",
     "ranoz", "transfer", "mega", "urlvanish", "fileditchfiles", "tinyurl", "fuckingfast",
-    "1024terabox"
+    "1024terabox", "keeplinks.org"
   ]);
   function pausedSource(release) {
     if (disabled(release)) return true;

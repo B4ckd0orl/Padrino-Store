@@ -90,7 +90,9 @@ import { formatBytes } from '../state/size.js';
     const edition2 = split >= 0 && text.slice(split + 3).toLowerCase().startsWith(host2) ? text.slice(0, split) : text;
     return provider.toLowerCase().startsWith(edition2.toLowerCase()) ? "" : edition2;
   }
-  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier"]);
+  // A source only the browser gets the file out of: the page waits on a human check (Vikingfile's
+  // and Mocha's Cloudflare widgets, Buzzheavier's own), so the row says so before it is picked.
+  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier", "mocha"]);
   function access(release) {
     const first = release.parts?.[0]?.sources[0] ?? release;
     let kind;

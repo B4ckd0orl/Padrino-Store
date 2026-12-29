@@ -20,11 +20,23 @@ import { debug } from "./debug-log.js";
     vikingfile: ["vikingfile.com", "vik1ngfile.site", "vik1ngf1le.online"],
     datanodes: ["datanodes.to"],
     filekeeper: ["filekeeper.net"],
-    rootz: ["rootz.so"]
+    rootz: ["rootz.so"],
+    mocha: ["mocha.my"]
   };
   // The hosts this resolver reaches the file of without the browser, whatever the catalog says.
   var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "datanodes"]);
   var isHost = (host2, domain) => host2 === domain || host2.endsWith(`.${domain}`);
+  // A host whose catalog address is its page and never its file, so the address says nothing about
+  // what asking for it answers: all four were asked on 2026-12-29 and every one returned the
+  // host's own HTML. AkiraBox's /<id>/file carries a sessionStorage hop to /downloads, 1fichier's
+  // /?token is the page that waits out a countdown, Keeplinks' /p41/ wraps the next host's page
+  // inside its own ads. Only the browser comes away from any of them holding the file.
+  var PAGE_HOSTS = ["akirabox.com", "akirabox.to", "keeplinks.org", "1fichier.com"];
+  function pageHost(host2) {
+    // 1fichier's generated a-<n>.1fichier.com/<token> is the file itself, not its wait page.
+    if (/^a-[a-z0-9-]+\.1fichier\.com$/.test(host2)) return false;
+    return PAGE_HOSTS.some((domain) => host2 === domain || host2.endsWith(`.${domain}`));
+  }
   // Archive.org answers 401 for a restricted item and 403 for one taken down. Neither is a
   // check a browser can pass: a login there gives the app no access, it only stays in the
   // console's browser. The status, when it is that refusal, else null.
@@ -48,8 +60,13 @@ import { debug } from "./debug-log.js";
     if (provider === "mediafire" && host2.startsWith("download")) return "direct";
     if (provider === "vikingfile" && /^\/d\//.test(path) && !release.browserUrl) return "direct";
     if (provider) return provider;
+    // The catalog's own word that a source needs the browser comes before any address of its own:
+    // FileDitch's address ends in .exfat and is still its page — a 302 to ?fdg=1 and HTML after,
+    // seen 2026-12-29 — so the extension test below could never have reached the flag.
+    if (release.requiresBrowser) return "browser";
+    if (pageHost(host2)) return "browser";
     if (host2 === "archive.org" && path.startsWith("/download/") || host2 === "github.com" && path.includes("/releases/download/") || /\.(?:ffpfsc|ffpfs|ffpkg|exfat|pkg|zip|rar|7z)(?:[?#]|$)/i.test(path)) return "direct";
-    if (release.requiresBrowser || release.source?.startsWith("pegasus")) return "browser";
+    if (release.source?.startsWith("pegasus")) return "browser";
     return "direct";
   }
   // The page's own entities, read as the browser reads them: the Continue button's value arrives as

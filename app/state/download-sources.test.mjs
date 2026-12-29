@@ -1,9 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { BrowserRequired, RESOLVED_KINDS, createSourceResolver, sourceKind } from './download-sources.js';
 import { pausedFilter, pausedSource } from './paused-hosts.js';
 import { turnBusy } from './net-turn.js';
+
+// The catalog's own release files, read straight from disk: the classification is judged against
+// every address the data holds, not against the handful a unit test could spell out.
+const RELEASES = new URL('../data/releases/', import.meta.url);
+function catalogSources() {
+  const out = [];
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (Array.isArray(releases)) out.push(...releases.filter((release) => release && typeof release === 'object').map((release) => ({ file, release })));
+  }
+  return out;
+}
+// An address that was asked on 2026-12-29 and answered with the host's own page instead of a
+// file. Every one of them was called a direct source, so the app wrote that page where the file
+// belongs: Mocha's /share/ carries a Turnstile check, AkiraBox's /<id>/file a sessionStorage hop
+// to /downloads, 1fichier's /?token a countdown, Keeplinks' /p41/ the next host's page inside its
+// own ads, and FileDitch's /<id>/<file> a 302 to ?fdg=1 with HTML after it.
+const PAGE_ROUTES = [
+  [/^mocha\.my$/, /^\/share\//],
+  [/^akirabox\.(?:com|to)$/, /\/(?:file|download)$/],
+  [/^1fichier\.com$/, /^\?/],
+  [/^(?:www\.)?keeplinks\.org$/, /^\/p\d+\//],
+  [/^(?:fileditchfiles\.st|theditch\.st)$/, /./],
+];
 
 // Rootz's page only sends the browser to its proxy address, which redirects straight to the CDN
 // file: the resolver asks for it, so a Rootz source never waits for a browser check.
@@ -314,3 +344,46 @@ test('a busy answer that never lifts means what the status meant', async () => {
   );
   assert.equal(asks, 3, 'the two waits, then the refusal');
 });
+
+// A source the app reads as its own file has to be one. The catalog holds addresses that are the
+// host's page, and calling them direct is what put the host's HTML in the file's place: this reads
+// every release file, so a host joining the data later cannot slip in as a direct source either.
+test('a catalog address that is the host’s page is never classified as a direct file', () => {
+  const wrong = [];
+  for (const { file, release } of catalogSources()) {
+    const url = release.browserUrl || release.url || '';
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch {
+      continue;
+    }
+    const isPage = PAGE_ROUTES.some(([host, path]) => host.test(parsed.host) && path.test(`${parsed.pathname}${parsed.search}`));
+    if (!isPage) continue;
+    let kind;
+    try {
+      kind = sourceKind(release);
+    } catch (failure) {
+      kind = `threw ${failure.message}`;
+    }
+    if (kind === 'direct') wrong.push(`${file}: ${url}`);
+  }
+  assert.deepEqual(wrong, [], `${wrong.length} page addresses still read as a direct file`);
+});
+
+// An address the parser refuses throws out of sourceKind, and every caller that reads a kind has
+// to catch it or a single malformed record takes a whole screen down with it. Two FileKeeper
+// records did exactly that (2026-12-29): one with a raw space in its file name, one with two
+// addresses written into the same field.
+test('every catalog source has an address the URL parser accepts', () => {
+  const broken = [];
+  for (const { file, release } of catalogSources()) {
+    try {
+      sourceKind(release);
+    } catch (failure) {
+      broken.push(`${file}: ${release.browserUrl || release.url || '<no address>'}`);
+    }
+  }
+  assert.deepEqual(broken, [], `${broken.length} sources still carry an unreadable address`);
+});
+
