@@ -439,3 +439,73 @@ test('a Mocha address without a share token opens the browser rather than guessi
   assert.equal(none.asked.length, 0, 'nothing is asked of an address that names no share');
 });
 
+// AkiraBox's /<id>/file page carries a Cloudflare Turnstile widget: the page's own button posts
+// /api/files/<id>/download with the widget's token, and every ask without one is refused with
+// HTTP 403 {"ok":false,"error":"Please complete the check below the button.","captcha":true} —
+// small files and large ones alike, with the page's own cookie and referer (asked 2026-12-29) —
+// so only the console's browser, past the check, comes away from a live one holding the file.
+// The same API says what the share is without any check: GET /api/files/<id> names the file (or
+// the folder) it is and answers HTTP 404 {"ok":false,"error":"File not found."} for one the host
+// has let go — 39 of the 150 ids sampled in the catalog were gone. Both domains answer from the
+// same store, so a .to row is asked at akirabox.to, which knows the same files.
+const AKIRA = { url: 'https://akirabox.com/RMKGJOk2m1oP/file', browserUrl: 'https://akirabox.com/RMKGJOk2m1oP/file', requiresBrowser: true, provider: 'AkiraBox' };
+const AKIRA_API = 'https://akirabox.com/api/files/RMKGJOk2m1oP';
+
+test('an AkiraBox source is its own kind and still ends at the browser', () => {
+  assert.equal(sourceKind(AKIRA), 'akirabox');
+  assert.ok(!RESOLVED_KINDS.has('akirabox'), 'the resolver never reaches this file on its own');
+  assert.equal(pausedSource(AKIRA), false, 'its host is in the console test list, so its rows stay');
+  assert.equal(pausedFilter('akirabox.com'), false, 'AkiraBox stays in the host filter');
+});
+
+test('a live AkiraBox share is asked once, then left to the browser and its check', async () => {
+  const http = mockHttp([{ match: AKIRA_API, status: 200, json: { ok: true, file: { id: 'RMKGJOk2m1oP', kind: 'file' } } }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(AKIRA, {}), (error) => error instanceof BrowserRequired);
+  assert.deepEqual(http.asked, [['GET', AKIRA_API, undefined, undefined]], 'its own API, never the file page');
+});
+
+test('an AkiraBox file the host no longer has is a dead link, not a browser check', async () => {
+  const http = mockHttp([{ match: AKIRA_API, status: 404, json: { ok: false, error: 'File not found.' } }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(AKIRA, {}), /HTTP 404/);
+  assert.equal(http.asked.length, 1, 'one ask decides it, so no browser is opened for a link that is gone');
+});
+
+test('an AkiraBox refusal the host words itself reads as a dead link too', async () => {
+  // The host's own word on HTTP 200, where a status would have said it — Mocha's own pattern.
+  const http = mockHttp([{ match: AKIRA_API, status: 200, json: { ok: false, error: 'File not found.' } }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(AKIRA, {}), /no longer works/);
+  assert.equal(http.asked.length, 1);
+});
+
+test('an AkiraBox folder the host still holds is the browser’s, like a file', async () => {
+  const folder = { ...AKIRA, url: 'https://akirabox.com/Pbe3PJd1JGlX/folder', browserUrl: 'https://akirabox.com/Pbe3PJd1JGlX/folder' };
+  const http = mockHttp([{ match: 'https://akirabox.com/api/files/Pbe3PJd1JGlX', status: 200, json: { ok: true, file: { id: 'Pbe3PJd1JGlX', kind: 'folder' } } }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(folder, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked.length, 1, 'the folder is named, and a folder is not a file to download');
+});
+
+test('an AkiraBox address that names no file route is the browser’s without being asked', async () => {
+  const http = mockHttp([]);
+  await assert.rejects(createSourceResolver({ http }).resolve({ url: 'https://akirabox.com/downloads' }, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked.length, 0, 'nothing is asked of an address that names no file: a bare path read as an id could be called dead');
+});
+
+test('an AkiraBox answer that is a page rather than its JSON leaves the check to the browser', async () => {
+  const http = {
+    asked: [],
+    async request(url, options = {}) {
+      this.asked.push([options.method || 'GET', url]);
+      return { status: 200, ok: true, url, headers: {}, json: async () => { throw new SyntaxError('Unexpected token <'); } };
+    },
+  };
+  await assert.rejects(createSourceResolver({ http }).resolve(AKIRA, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked.length, 1, 'its own API is asked; a page back is not a verdict about the file');
+});
+
+test('an AkiraBox .to row asks its own origin, which shares the same files', async () => {
+  const row = { ...AKIRA, url: 'https://akirabox.to/EL73g7nxy39B/file', browserUrl: 'https://akirabox.to/EL73g7nxy39B/file' };
+  const http = mockHttp([{ match: 'https://akirabox.to/api/files/EL73g7nxy39B', status: 200, json: { ok: true, file: { id: 'EL73g7nxy39B', kind: 'file' } } }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(row, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked[0][1], 'https://akirabox.to/api/files/EL73g7nxy39B');
+});
+

@@ -91,8 +91,9 @@ import { formatBytes } from '../state/size.js';
     return provider.toLowerCase().startsWith(edition2.toLowerCase()) ? "" : edition2;
   }
   // A source only the browser gets the file out of: the page waits on a human check (Vikingfile's
-  // and Mocha's Cloudflare widgets, Buzzheavier's own), so the row says so before it is picked.
-  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier", "mocha"]);
+  // and Mocha's Cloudflare widgets, Buzzheavier's own, AkiraBox's Turnstile), so the row says so
+  // before it is picked — and never reads as a page the app takes on its own.
+  var GATED = /* @__PURE__ */ new Set(["vikingfile", "buzzheavier", "mocha", "akirabox"]);
   function access(release) {
     const first = release.parts?.[0]?.sources[0] ?? release;
     let kind;

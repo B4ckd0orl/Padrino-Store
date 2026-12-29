@@ -204,3 +204,36 @@ test('the recommendation never needs the browser while the game has a source tha
   assert.ok(withSource > 2000, `${withSource} games have a source the app takes without the browser`);
   assert.equal(wrong.length, 0, `${wrong.length} games recommend a browser source anyway: ${wrong.slice(0, 5).join(', ')}`);
 });
+
+// AkiraBox's file page waits on a Turnstile check only the console's browser passes
+// (state/download-sources.js akirabox), so its rows are browser rows however the kind is spelled:
+// never a page the app reads itself, and so never a row the sheet can put above a source it can
+// have. The kind lives in GATED for the same reason (game/sources.js access).
+test('every AkiraBox row of the catalog is a browser row', () => {
+  const wrong = [];
+  let rows = 0;
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(releases)) continue;
+    for (const release of releases) {
+      let host;
+      try {
+        host = new URL(release.browserUrl || release.url || '').host.replace(/^www\./, '');
+      } catch {
+        continue;
+      }
+      if (!/(?:^|\.)akirabox\.(?:com|to)$/.test(host)) continue;
+      rows += 1;
+      const group = describeSource(release).group;
+      if (group === 'browser') continue;
+      wrong.push(`${file}: ${release.url} (${group})`);
+    }
+  }
+  assert.ok(rows > 10000, `${rows} AkiraBox rows are on disk`);
+  assert.deepEqual(wrong, [], `${wrong.length} AkiraBox rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
+});

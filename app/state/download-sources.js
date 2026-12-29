@@ -1,6 +1,7 @@
 // reconstructed from the esbuild bundle in eboot.bin
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 // ADDED: dataNodes, written from the host's own pages after observing them (2026-12-28).
+// ADDED: akirabox, from its own API, which says what a share is without the page's check (2026-12-29).
 
 import { debug } from "./debug-log.js";
 
@@ -21,7 +22,8 @@ import { debug } from "./debug-log.js";
     datanodes: ["datanodes.to"],
     filekeeper: ["filekeeper.net"],
     rootz: ["rootz.so"],
-    mocha: ["mocha.my"]
+    mocha: ["mocha.my"],
+    akirabox: ["akirabox.com", "akirabox.to"]
   };
   // The hosts this resolver reaches the file of without the browser, whatever the catalog says.
   var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "datanodes"]);
@@ -30,7 +32,10 @@ import { debug } from "./debug-log.js";
   // what asking for it answers: all four were asked on 2026-12-29 and every one returned the
   // host's own HTML. AkiraBox's /<id>/file carries a sessionStorage hop to /downloads, 1fichier's
   // /?token is the page that waits out a countdown, Keeplinks' /p41/ wraps the next host's page
-  // inside its own ads. Only the browser comes away from any of them holding the file.
+  // inside its own ads. Only the browser comes away from any of them holding the file. AkiraBox's
+  // row is the one of the four with a kind of its own (akirabox): it asks the host's API whether
+  // the share is still there before the browser is opened, and the address here still names its
+  // page rather than its file.
   var PAGE_HOSTS = ["akirabox.com", "akirabox.to", "keeplinks.org", "1fichier.com"];
   function pageHost(host2) {
     // 1fichier's generated a-<n>.1fichier.com/<token> is the file itself, not its wait page.
@@ -168,6 +173,40 @@ import { debug } from "./debug-log.js";
       // make out — is left to the browser, which can say what it is once it is looking at the page.
       if (/inactive|not\s*found|expired|deleted|removed/i.test(String(body?.error || body?.message || "")))
         throw new Error("Source unavailable: this share link no longer works. Choose another source.");
+      throw new BrowserRequired(url);
+    }
+    // AkiraBox's /<id>/file page is the host's own page: its download button renders a Cloudflare
+    // Turnstile widget (sitekey 0x4AAAAAAFCEoSHFCWK4n32K) and only with the widget's token posts
+    // /api/files/<id>/download, which answers the file's address. Every ask without one is refused
+    // with HTTP 403 {"ok":false,"error":"Please complete the check below the button.",
+    // "captcha":true} — small files and large ones alike, with the page's own cookie and referer
+    // (asked 2026-12-29) — so only the console's browser, past the check, comes away from a live
+    // one holding the file. The same API says what the share is without any check:
+    // GET /api/files/<id> names the file (or the folder) it is and answers HTTP 404
+    // {"ok":false,"error":"File not found."} for one the host has let go — which is the dead link
+    // it is, said here instead of sent to the browser to look at; on that word the job moves to its
+    // next source like any other 404 (asked for 150 of the catalog's 10.719 ids: 111 there, 39
+    // gone). A live one goes on to the browser exactly as it did before, its check and all. Only
+    // the file's own route is read as a share: a bare address could name anything, and called
+    // dead it would hide a source that is there.
+    async function akirabox(url, signal) {
+      const page = webURL(url);
+      const id = /^\/([A-Za-z0-9]{4,64})\/(?:file|download|folder)(?:[/?#]|$)/.exec(page.path)?.[1];
+      if (!id) throw new BrowserRequired(url);
+      const answer = await request(`${page.origin}/api/files/${id}`, { signal, headers: { Accept: "application/json" } });
+      let body;
+      try {
+        body = await answer.json();
+      } catch {
+        // The address answered a page rather than its JSON — a check of its own, a page that is
+        // not the API: what it is, the browser can say once it is looking at it.
+        throw new BrowserRequired(url);
+      }
+      // The host's own word for a file it no longer holds, on HTTP 200 where a status would have
+      // said it (Mocha answers the same way). Anything else the app reads — a file it holds, a
+      // folder, an answer that makes no sense — is left to the browser.
+      if (body?.ok === false || /not\s*found|no longer|expired|removed|deleted/i.test(String(body?.error || body?.message || "")))
+        throw new Error("Source unavailable: this link no longer works. Choose another source.");
       throw new BrowserRequired(url);
     }
     // FileKeeper's page has no human check: a five-second countdown, then its Free Download button
@@ -375,6 +414,7 @@ import { debug } from "./debug-log.js";
       if (kind === "filekeeper") return fileKeeper(url, signal);
       if (kind === "rootz") return rootz(url, signal);
       if (kind === "mocha") return mocha(url, signal);
+      if (kind === "akirabox") return akirabox(url, signal);
       const response = await request(url, { signal });
       const base = response.url || url;
       if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);
