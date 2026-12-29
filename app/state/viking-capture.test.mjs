@@ -132,6 +132,51 @@ test('a response header naming another file is refused', async () => {
   );
 });
 
+// Each check of the capture's validation says which one refused: they were one sentence between
+// them, so a capture that failed on the console could not say whether the link was gone, the page
+// had answered instead of the file, or the response carried no size at all (2026-12-29). The
+// catalogue's own /d/ routes answered 404 to every one of five asked that day, and "failed
+// validation or expired, reopen the page" sent the player back to a page that was never the
+// problem: a status the host gives is read as that status, the way it is everywhere else.
+const answer = (status, headers = {}, body = 'x') => ({
+  async request(target, options) {
+    assert.equal(options.headers.Range, 'bytes=0-0');
+    return { status, ok: status >= 200 && status < 300, url: target, headers, text: async () => body };
+  },
+});
+const link = `https://vik1ngf1le.online/d/JbQIQC9EMm/${encodeURIComponent(filename)}`;
+const OK = {
+  'content-range': `bytes 0-0/${bytes}`,
+  'content-length': '1',
+  'content-type': 'application/octet-stream',
+  etag: '"viking"',
+};
+
+test('a link the host no longer serves says so as a status, not as a retry', async () => {
+  await assert.rejects(validateVikingCapture(answer(404, { 'content-type': 'text/html' }, '<html>404</html>'), link, metadata), /HTTP 404/);
+  await assert.rejects(validateVikingCapture(answer(410, { 'content-type': 'application/json' }, '{}'), link, metadata), /HTTP 410/);
+});
+
+test('a page answering where the file should be says it is a page', async () => {
+  await assert.rejects(
+    validateVikingCapture(answer(200, { 'content-type': 'text/html; charset=utf-8' }, '<html>check</html>'), link, metadata),
+    /opens a web page, not the file/,
+    'named before the range, which a page served with 200 also lacks'
+  );
+  await assert.rejects(
+    validateVikingCapture(answer(200, { 'content-type': 'application/json' }, '{}'), link, metadata),
+    /answered a document, not the file/
+  );
+});
+
+test('each remaining check says which one refused', async () => {
+  await assert.rejects(validateVikingCapture(answer(200, { 'content-type': 'application/octet-stream', 'content-length': '1' }), link, metadata), /does not serve a byte range/);
+  await assert.rejects(validateVikingCapture(answer(206, { ...OK, 'content-length': '9' }, 'ninebytes'), link, metadata), /did not serve the byte/);
+  await assert.rejects(validateVikingCapture(answer(206, { 'content-range': 'bytes 0-0/*', 'content-length': '1', 'content-type': 'application/octet-stream', etag: '"viking"' }), link, metadata), /did not say how large/);
+  await assert.rejects(validateVikingCapture(answer(206, { ...OK, 'content-range': 'bytes 0-0/12345' }), link, metadata), /not the size of the selected release/);
+  await assert.rejects(validateVikingCapture(answer(206, { ...OK, etag: '', 'last-modified': '' }), link, metadata), /no stable identity/);
+});
+
 // A vault may open any of Vikingfile's mirrors: the capture's page mode recognizes the /f/ page URL
 // in browser memory only when the payload knows the host, so every mirror has to be on both lists.
 test('a Vikingfile file page is recognized on every mirror', () => {

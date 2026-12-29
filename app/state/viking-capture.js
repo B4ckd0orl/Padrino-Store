@@ -105,12 +105,30 @@ import { sourceKind, webURL } from './download-sources.js';
     }
   }
   async function validateVikingCapture(http, url, metadata, signal) {
+    // Five checks, each saying which one refused: they were one sentence between them, so a capture
+    // that failed on the console could not say whether the link was gone, the page had answered
+    // instead of the file, the size was another file's or the response carried no identity at all
+    // (2026-12-29). Every sentence is one the queue already words elsewhere, so the row reads the
+    // same as it does for the same answer from any other host.
     if (!matchingVikingURL(url, metadata.filename)) throw new Error("Captured link does not match the selected file.");
     const response = await rangeProbe(http, url, signal);
+    // A link the host no longer serves: the catalog's own /d/ routes all answered 404 when asked
+    // (five of five, 2026-12-29), and "failed validation or expired, reopen the page" sent the
+    // player back to a page that was never the problem. The status says what to do, as it does
+    // everywhere else: gone is another source, a busy host is a wait.
+    if (!response.ok) throw new Error(`Captured link answered HTTP ${response.status}. Choose another source.`);
+    const type = String(response.headers?.["content-type"] || "");
+    // The page answering where the file should be, named before the range: a host that serves its
+    // page does it with 200, and "does not serve a byte range" would have pointed the wrong way.
+    if (/html/i.test(type)) throw new Error("This link opens a web page, not the file. Choose another source.");
+    if (/json|xml|text\//i.test(type)) throw new Error("Captured link answered a document, not the file. Reopen the page and retry.");
+    if (response.status !== 206) throw new Error("Captured file does not serve a byte range. Reopen the page and retry.");
+    if (Number(response.headers?.["content-length"]) !== 1) throw new Error("Captured file did not serve the byte it was asked for. Reopen the page and retry.");
+    if ((await response.text()).length !== 1) throw new Error("Captured file did not serve the byte it was asked for. Reopen the page and retry.");
     const range = /^bytes 0-0\/(\d+)$/i.exec(response.headers?.["content-range"] || "");
     const bytes = Number(range?.[1]);
-    if (!response.ok || response.status !== 206 || Number(response.headers?.["content-length"]) !== 1 || /html|json|xml|text\//i.test(response.headers?.["content-type"] || "") || (await response.text()).length !== 1 || !Number.isSafeInteger(bytes) || bytes <= 0 || !matchingSize(bytes, metadata))
-      throw new Error("Captured file failed validation or expired. Reopen the page and retry.");
+    if (!Number.isSafeInteger(bytes) || bytes <= 0) throw new Error("Captured file did not say how large it is. Reopen the page and retry.");
+    if (!matchingSize(bytes, metadata)) throw new Error("Captured file is not the size of the selected release. Reopen the page and retry.");
     const disposition = response.headers?.["content-disposition"];
     if (disposition) {
       const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];

@@ -23,6 +23,8 @@ test('a share the host has let go reads as a link that no longer works', () => {
   const {title, action} = explainError('Source unavailable: HTTP 410. Choose another source.');
   assert.equal(title, 'errors.linkGone', 'the status the host actually answers with');
   assert.equal(action, 'errors.action.otherSource');
+  // The capture's own sentence for the same status (Fase 9), read the same way.
+  assert.equal(explainError('Captured link answered HTTP 404. Choose another source.').title, 'errors.linkGone');
   const words = explainError('Source unavailable: this share link no longer works. Choose another source.');
   assert.equal(words.title, 'errors.linkGone', 'the same answer in words');
   assert.equal(words.action, 'errors.action.otherSource');
