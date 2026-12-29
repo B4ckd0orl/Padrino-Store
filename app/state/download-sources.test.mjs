@@ -509,3 +509,69 @@ test('an AkiraBox .to row asks its own origin, which shares the same files', asy
   assert.equal(http.asked[0][1], 'https://akirabox.to/api/files/EL73g7nxy39B');
 });
 
+// 1fichier's /?token address is the page that waits out a countdown over a form this app never
+// posts, so only the console's browser comes away from a live one holding the file. The address
+// says what the share is before that: HTTP 404, whose page says the file is not there, for one the
+// host has let go — the dead link, said here instead of sent to the browser to look at — and its
+// countdown page for one it still holds. Asked on 2026-12-29 for 100 of the catalog's 3.250
+// addresses twice each: 32 answered 404 both times, 63 answered the IP restriction this host puts
+// in front of the app's own network, 5 answered a countdown, and no address changed its answer
+// between the two asks. Every answer but the host's own 404 stays the browser's to look at: the
+// restriction says nothing about the file.
+const FICHIER = { url: 'https://1fichier.com/?wjakc3dgin5aa5rze4co', browserUrl: 'https://1fichier.com/?wjakc3dgin5aa5rze4co', requiresBrowser: true, provider: '1fichier.com' };
+const FICHIER_PAGE = { status: 200, text: '<html><head><title>1fichier.com: Cloud Storage</title></head><body>var ct = 60;</body></html>' };
+
+test('a 1fichier source is its own kind and still ends at the browser', () => {
+  assert.equal(sourceKind(FICHIER), 'fichier');
+  assert.ok(!RESOLVED_KINDS.has('fichier'), 'the resolver never reaches this file on its own');
+  assert.equal(pausedSource(FICHIER), false, 'its host is in the console test list, so its rows stay');
+  assert.equal(pausedFilter('1fichier.com'), false, '1fichier stays in the host filter');
+});
+
+test('a 1fichier link the host still holds is the browser’s, behind its countdown', async () => {
+  const http = mockHttp([{ match: FICHIER.url, ...FICHIER_PAGE }]);
+  await assert.rejects(createSourceResolver({ http }).resolve(FICHIER, {}), (error) => error instanceof BrowserRequired);
+  assert.deepEqual(http.asked, [['GET', FICHIER.url, undefined, undefined]], 'the address itself is asked once, and only to hear the host');
+});
+
+test('a 1fichier link the host has let go is a dead link, not a browser check', async () => {
+  // mockHttp answers HTTP 404 to an address it holds no route for: the host's own answer to a
+  // file it no longer has (asked twice each on 2026-12-29 — "The requested file does not exist"
+  // and "Fichier introuvable … supprimé" are the two wordings its 404 page carries).
+  const http = mockHttp([]);
+  const gone = { ...FICHIER, url: 'https://1fichier.com/?xjcfgyu1me4x9p3leyav', browserUrl: 'https://1fichier.com/?xjcfgyu1me4x9p3leyav' };
+  await assert.rejects(createSourceResolver({ http }).resolve(gone, {}), /HTTP 404/);
+  assert.equal(http.asked.length, 1, 'one ask decides it, so no browser is opened for a link that is gone');
+});
+
+test('a 1fichier address the host tags with its own is still its share', async () => {
+  // 261 rows of the catalog carry the host's own &af= tag after the token, and 18 a stray ? of
+  // its own before it: the share is the same, and both are asked for it.
+  const share = (url) => ({ ...FICHIER, url, browserUrl: url });
+  const route = [{ match: /^https:\/\/1fichier\.com\/\?/, ...FICHIER_PAGE }];
+  for (const url of ['https://1fichier.com/?7ks75h9e10d5iv52teod&af=4186346', 'https://1fichier.com/?mfdjl9xwxofq7r40q21p?&af=795144']) {
+    const http = mockHttp(route);
+    await assert.rejects(createSourceResolver({ http }).resolve(share(url), {}), (error) => error instanceof BrowserRequired);
+    assert.equal(http.asked.length, 1, `the tag after the token does not hide the share from the ask (${url})`);
+  }
+});
+
+test('a 1fichier address that names no share is the browser’s without being asked', async () => {
+  const http = mockHttp([]);
+  // The site's own routes: a /dir/ path read as a share could be called dead by mistake, and the
+  // catalog holds 21 of them (the three asked on 2026-12-29 answered 200 with a listing).
+  await assert.rejects(createSourceResolver({ http }).resolve({ ...FICHIER, url: 'https://1fichier.com/dir/73uVeCjq', browserUrl: 'https://1fichier.com/dir/73uVeCjq' }, {}), (error) => error instanceof BrowserRequired);
+  assert.equal(http.asked.length, 0, 'nothing is asked of an address that names no share');
+});
+
+test('1fichier’s generated file address is the file itself, had directly', async () => {
+  // The address the browser comes away with on a live one: the file, not its wait page, so it is
+  // never asked — and never sent back to the browser it came from.
+  const file = { url: 'https://a-18.1fichier.com/AbCdEfGhIj', browserUrl: 'https://a-18.1fichier.com/AbCdEfGhIj', requiresBrowser: true, provider: '1fichier.com' };
+  assert.equal(sourceKind(file), 'direct');
+  const http = mockHttp([]);
+  const resolved = await createSourceResolver({ http }).resolve(file, {});
+  assert.equal(resolved.url, file.url);
+  assert.equal(http.asked.length, 0, 'a direct address is handed over, never asked');
+});
+

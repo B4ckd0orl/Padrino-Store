@@ -278,3 +278,45 @@ test('every Mocha row of the catalog is a browser row', () => {
   assert.ok(games > 1100, `${games} games carry one`);
   assert.deepEqual(wrong, [], `${wrong.length} Mocha rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
 });
+
+// 1fichier's /?token address is the page that waits out a countdown over a form this app never
+// posts, and its own address says what the share is before that: HTTP 404 for a file the host has
+// let go, its wait page for one it still holds (state/download-sources.js fichier). Either way the
+// row is a browser row — never a page the app reads itself, and so never a row the sheet can put
+// above a source it can have. The kind lives in GATED for the same reason (game/sources.js access):
+// 3.279 rows across 1.241 games, read from the catalog's own release files on 2026-12-29. The
+// file's own a-<n>.1fichier.com address is the file itself and stays direct, so it is left out
+// here the way the resolver leaves it out.
+test('every 1fichier row of the catalog is a browser row', () => {
+  const wrong = [];
+  let rows = 0;
+  let games = 0;
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(releases)) continue;
+    let mine = 0;
+    for (const release of releases) {
+      let host;
+      try {
+        host = new URL(release.browserUrl || release.url || '').host.replace(/^www\./, '');
+      } catch {
+        continue;
+      }
+      if (!/(?:^|\.)1fichier\.com$/.test(host) || /^a-[a-z0-9-]+\.1fichier\.com$/.test(host)) continue;
+      rows += 1;
+      mine += 1;
+      const group = describeSource(release).group;
+      if (group === 'browser') continue;
+      wrong.push(`${file}: ${release.url} (${group})`);
+    }
+    if (mine) games += 1;
+  }
+  assert.ok(rows > 3000, `${rows} 1fichier rows are on disk`);
+  assert.ok(games > 1100, `${games} games carry one`);
+  assert.deepEqual(wrong, [], `${wrong.length} 1fichier rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
+});

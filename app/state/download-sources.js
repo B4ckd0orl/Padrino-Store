@@ -2,6 +2,7 @@
 // MODIFIED: archiveRefusal, so an Archive.org 401/403 is a dead link, not a browser check.
 // ADDED: dataNodes, written from the host's own pages after observing them (2026-12-28).
 // ADDED: akirabox, from its own API, which says what a share is without the page's check (2026-12-29).
+// ADDED: fichier, from the host's own 404, which says the file is gone before its countdown (2026-12-29).
 
 import { debug } from "./debug-log.js";
 
@@ -23,7 +24,8 @@ import { debug } from "./debug-log.js";
     filekeeper: ["filekeeper.net"],
     rootz: ["rootz.so"],
     mocha: ["mocha.my"],
-    akirabox: ["akirabox.com", "akirabox.to"]
+    akirabox: ["akirabox.com", "akirabox.to"],
+    fichier: ["1fichier.com"]
   };
   // The hosts this resolver reaches the file of without the browser, whatever the catalog says.
   var RESOLVED_KINDS = /* @__PURE__ */ new Set(["filekeeper", "rootz", "datanodes"]);
@@ -33,9 +35,11 @@ import { debug } from "./debug-log.js";
   // host's own HTML. AkiraBox's /<id>/file carries a sessionStorage hop to /downloads, 1fichier's
   // /?token is the page that waits out a countdown, Keeplinks' /p41/ wraps the next host's page
   // inside its own ads. Only the browser comes away from any of them holding the file. AkiraBox's
-  // row is the one of the four with a kind of its own (akirabox): it asks the host's API whether
-  // the share is still there before the browser is opened, and the address here still names its
-  // page rather than its file.
+  // row and 1fichier's are the two of the four with a kind of their own (akirabox, fichier): each
+  // asks the host whether the share is still there before the browser is opened — AkiraBox at its
+  // API, 1fichier at its own address — and the address here still names its page rather than its
+  // file. 1fichier.com keeps its place in the list: without a key of its own in hosts2 above, its
+  // addresses would read as a browser page again rather than as a share with a verdict of its own.
   var PAGE_HOSTS = ["akirabox.com", "akirabox.to", "keeplinks.org", "1fichier.com"];
   function pageHost(host2) {
     // 1fichier's generated a-<n>.1fichier.com/<token> is the file itself, not its wait page.
@@ -64,6 +68,9 @@ import { debug } from "./debug-log.js";
     const provider = Object.keys(hosts2).find((name) => hosts2[name].some((domain) => isHost(host2, domain)));
     if (provider === "mediafire" && host2.startsWith("download")) return "direct";
     if (provider === "vikingfile" && /^\/d\//.test(path) && !release.browserUrl) return "direct";
+    // 1fichier's generated a-<n>.1fichier.com/<token> is the file itself, not its wait page —
+    // the same reading pageHost makes below — so a row on one of those is had directly.
+    if (provider === "fichier" && /^a-[a-z0-9-]+\.1fichier\.com$/.test(host2)) return "direct";
     if (provider) return provider;
     // The catalog's own word that a source needs the browser comes before any address of its own:
     // FileDitch's address ends in .exfat and is still its page — a 302 to ?fdg=1 and HTML after,
@@ -207,6 +214,24 @@ import { debug } from "./debug-log.js";
       // folder, an answer that makes no sense — is left to the browser.
       if (body?.ok === false || /not\s*found|no longer|expired|removed|deleted/i.test(String(body?.error || body?.message || "")))
         throw new Error("Source unavailable: this link no longer works. Choose another source.");
+      throw new BrowserRequired(url);
+    }
+    // 1fichier's own address carries the verdict: HTTP 404, whose page says the file is not there
+    // ("The requested file does not exist", or the host's own "Fichier introuvable … supprimé"),
+    // which `request` turns into the dead link it is — the job moves to its next source instead of
+    // opening the browser for a file that is not there. Asked on 2026-12-29 for 100 of the
+    // catalog's 3.250 addresses, twice each: 32 answered 404 both times, 63 answered the IP
+    // restriction this host puts in front of the app's own network, 5 answered the countdown page
+    // of a file it still holds, and no address changed its answer between the two asks. So only the
+    // host's own 404 is read as a verdict here: every other answer is the browser's to look at, as
+    // it was before — the restriction says nothing about the file, and the countdown page waits on
+    // a form this app never posts. The site's own routes (/dir/, /console, /remove/) name no share
+    // at all and go to the browser without being asked: a path read as a share could be called dead
+    // by mistake.
+    async function fichier(url, signal) {
+      const page = webURL(url);
+      if (!/^\/\?[A-Za-z0-9]{6,32}(?:[?&#]|$)/.test(page.path)) throw new BrowserRequired(url);
+      await request(page.url, { signal });
       throw new BrowserRequired(url);
     }
     // FileKeeper's page has no human check: a five-second countdown, then its Free Download button
@@ -415,6 +440,7 @@ import { debug } from "./debug-log.js";
       if (kind === "rootz") return rootz(url, signal);
       if (kind === "mocha") return mocha(url, signal);
       if (kind === "akirabox") return akirabox(url, signal);
+      if (kind === "fichier") return fichier(url, signal);
       const response = await request(url, { signal });
       const base = response.url || url;
       if (response.headers?.["content-disposition"]?.includes("attachment")) return direct(base, signal);
