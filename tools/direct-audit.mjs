@@ -126,25 +126,74 @@ for (const entry of report.hosts.slice(0, 20)) {
 // What the host answers when it is asked for one of its own files. A page where the file should
 // be is a host a resolver has to read; an answer the file itself is a host already had directly;
 // 404/410 says the link is gone rather than gated. Nothing is written to the catalog either way.
+//
+// Two hosts answer for the share itself from an API that carries no check, and their pages —
+// HTML on every answer, live link or not — cannot say which of the two it is: Mocha's
+// /api/shares/<token> answers HTTP 410 {"error":"Share link is inactive"} for a share the host
+// has let go, and AkiraBox's /api/files/<id> answers HTTP 404 {"ok":false,"error":"File not
+// found."} for one it has (asked 2026-12-29: every Mocha share sampled that day, and 39 of 150
+// AkiraBox ids, were gone). Those two are asked at the API instead, so the report says gone or
+// check for them rather than the page both always return.
+const shareApi = (address) => {
+  let url;
+  try {
+    url = new URL(address);
+  } catch {
+    return '';
+  }
+  const token = /^\/share\/([A-Za-z0-9._-]{4,128})$/.exec(url.pathname);
+  if (/(?:^|\.)mocha\.my$/.test(url.host) && token) return `https://mocha.my/api/shares/${token[1]}`;
+  const file = /^\/([A-Za-z0-9]{4,64})\/(?:file|download|folder)\/?$/.exec(url.pathname);
+  if (/(?:^|\.)akirabox\.(?:com|to)$/.test(url.host) && file) return `${url.origin}/api/files/${file[1]}`;
+  return '';
+};
+// The API's own words: gone when it says the share is not there (or refuses with a status that
+// says so), check when it says the share stands — the page and its check are the browser's work
+// from there — and page only when the API hands back something that is not its JSON at all.
+const shareVerdict = (status, text) => {
+  if (status === 404 || status === 410) return 'gone';
+  if (status === 401 || status === 403) return 'wall';
+  if (status === 429) return 'busy';
+  if (status >= 500) return 'error';
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return 'page';
+  }
+  if (!body || typeof body !== 'object') return 'page';
+  const said = String(body.error || body.message || '');
+  if (body.ok === false || /inactive|not\s*found|no longer|expired|removed|deleted/i.test(said)) return 'gone';
+  return 'check';
+};
 const UA = 'Mozilla/5.0 (PlayStation 5/14.42) PadrinoStore/1.0 (link audit; one GET per sample)';
 async function probe(address) {
   const started = Date.now();
+  const api = shareApi(address);
   try {
-    const response = await fetch(address, {
+    const response = await fetch(api || address, {
       redirect: 'follow',
       signal: AbortSignal.timeout(15000),
-      headers: { 'User-Agent': UA, Accept: '*/*', Range: 'bytes=0-1023' },
+      headers: { 'User-Agent': UA, Accept: api ? 'application/json' : '*/*', ...(api ? {} : { Range: 'bytes=0-1023' }) },
     });
     let head = '';
     if (response.body) {
       const reader = response.body.getReader();
-      const { value } = await reader.read();
+      // The API's own answer has to arrive whole to be read as JSON — one chunk of a page is all
+      // the page verdict needs, so the two read as far as each one needs and no further.
+      const limit = api ? 16384 : 400;
+      const decoder = new TextDecoder();
+      while (head.length < limit) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        head += decoder.decode(value, { stream: true }).slice(0, limit - head.length);
+      }
       await reader.cancel().catch(() => {});
-      head = new TextDecoder().decode(value || new Uint8Array()).slice(0, 400);
     }
     const type = String(response.headers.get('content-type') || '');
     let verdict;
-    if (response.status === 404 || response.status === 410) verdict = 'gone';
+    if (api) verdict = shareVerdict(response.status, head);
+    else if (response.status === 404 || response.status === 410) verdict = 'gone';
     else if (response.status === 401 || response.status === 403) verdict = 'wall';
     else if (response.status === 429) verdict = 'busy';
     else if (response.status >= 500) verdict = 'error';

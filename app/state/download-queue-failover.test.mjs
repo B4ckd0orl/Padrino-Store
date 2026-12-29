@@ -11,7 +11,7 @@ const {createDownloadQueue} = await import('./download-queue.js');
 // job so the player picks. Nothing is switched once a byte has been written.
 const ROOT = '/data';
 
-function harness({answers}) {
+function harness({answers, resolve}) {
   const files = new Map();
   const dirs = new Set([ROOT, ROOT + '/downloads', ROOT + '/downloads/files']);
   const fs = {
@@ -58,7 +58,10 @@ function harness({answers}) {
   const queue = createDownloadQueue({
     fs, downloads, formats, dataDir: ROOT, platform: 'desktop',
     notifications: {show: (text) => notices.push(text)}, power: {keepAwake() {}},
-    sources: {resolve: async (entry) => ({url: entry.url})},
+    // The resolver is the default pass-through unless a test hands in its own: the two below have
+    // the source die while it is being resolved, which is where Mocha's and AkiraBox's hosts say
+    // a link is gone, before any transfer begins.
+    sources: {resolve: resolve ?? (async (entry) => ({url: entry.url}))},
   });
   return {queue, files, dirs, notices, attempts: () => attempts};
 }
@@ -132,4 +135,46 @@ test('a source gone after bytes were written does not switch', async () => {
   assert.equal(job.state, 'failed', 'half a file on disk stays with the source that wrote it');
   assert.equal(job.release.provider, 'filekeeper.net');
   assert.equal(job.fallbacks.length, 1);
+});
+
+// Mocha's own API answers HTTP 410 {"error":"Share link is inactive"} for a share the host has let
+// go, and its resolver words that "Source unavailable: HTTP 410. Choose another source." before a
+// byte is asked for (the answer given to every Mocha share asked on 2026-12-29). That is
+// a confirmed death like a transfer's own 404, so the player's switch (2026-12-28) has to run from
+// the resolve as well — and nothing above exercised that: every switch there had the host refuse
+// during the transfer, never while the source was still being resolved. AkiraBox's resolver says
+// the same words on HTTP 404, so this is the path both hosts' dead links take.
+const mochaShare = {id: 'source-mocha', filename: 'game.pkg', url: 'https://mocha.my/share/GONE0000', provider: 'mocha.my', format: 'pkg', sizeBytes: 4096};
+
+test('a source the resolver says is gone moves the job to its next equivalent source', async () => {
+  const {queue, notices, attempts} = harness({
+    answers: ['ok'],
+    resolve: async (entry) => {
+      if (/mocha\.my/.test(entry.url)) throw new Error('Source unavailable: HTTP 410. Choose another source.');
+      return {url: entry.url};
+    },
+  });
+  const id = queue.enqueue(game, mochaShare, ROOT, {alternatives: [alternative]});
+  const job = await settled(queue, id, ['file-downloaded', 'failed']);
+  assert.equal(job.state, 'file-downloaded', job.error);
+  assert.equal(job.release.provider, 'archive.org', 'the job now runs on the other host');
+  assert.equal(job.message, 'downloads.switchedSource', 'the row says what happened');
+  assert.ok(notices.includes('downloads.switchedSource'), 'the player is told about the switch');
+  assert.equal(attempts(), 1, 'the dead source never transferred: its word came while it was resolved');
+  assert.equal(job.fallbacks.length, 0, 'the list it walked is spent');
+});
+
+test('a source the resolver says is gone with nothing to switch to fails, never at the browser', async () => {
+  // The 185 games whose every row is a Mocha share end here: the host says the link is gone, the
+  // job says so in the same words, and no browser is opened for a link that is not there.
+  const {queue} = harness({
+    answers: ['ok'],
+    resolve: async () => {
+      throw new Error('Source unavailable: HTTP 410. Choose another source.');
+    },
+  });
+  const id = queue.enqueue(game, mochaShare, ROOT, {});
+  const job = await settled(queue, id, ['failed', 'awaiting-browser']);
+  assert.equal(job.state, 'failed', 'a link the host says is gone is not a check to sit through');
+  assert.match(job.error, /HTTP 410/, 'the host’s own words stay on the job');
 });

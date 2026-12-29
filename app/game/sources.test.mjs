@@ -237,3 +237,44 @@ test('every AkiraBox row of the catalog is a browser row', () => {
   assert.ok(rows > 10000, `${rows} AkiraBox rows are on disk`);
   assert.deepEqual(wrong, [], `${wrong.length} AkiraBox rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
 });
+
+// Mocha's share page waits on a Cloudflare check only the console's browser passes, and its own
+// API says which of its shares the host still holds (state/download-sources.js mocha): a share it
+// has let go answers HTTP 410 and reads as the dead link it is, a live one goes on to the browser.
+// Either way the row is a browser row — never a page the app reads itself, and so never a row the
+// sheet can put above a source it can have. The kind lives in GATED for the same reason
+// (game/sources.js access): 2.578 rows across 1.157 games, counted with tools/direct-audit.mjs
+// on 2026-12-29.
+test('every Mocha row of the catalog is a browser row', () => {
+  const wrong = [];
+  let rows = 0;
+  let games = 0;
+  for (const file of readdirSync(RELEASES).filter((name) => name.endsWith('.json'))) {
+    let releases;
+    try {
+      releases = JSON.parse(readFileSync(new URL(file, RELEASES), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(releases)) continue;
+    let mine = 0;
+    for (const release of releases) {
+      let host;
+      try {
+        host = new URL(release.browserUrl || release.url || '').host.replace(/^www\./, '');
+      } catch {
+        continue;
+      }
+      if (!/(?:^|\.)mocha\.my$/.test(host)) continue;
+      rows += 1;
+      mine += 1;
+      const group = describeSource(release).group;
+      if (group === 'browser') continue;
+      wrong.push(`${file}: ${release.url} (${group})`);
+    }
+    if (mine) games += 1;
+  }
+  assert.ok(rows > 2500, `${rows} Mocha rows are on disk`);
+  assert.ok(games > 1100, `${games} games carry one`);
+  assert.deepEqual(wrong, [], `${wrong.length} Mocha rows are not browser rows: ${wrong.slice(0, 3).join(', ')}`);
+});
