@@ -470,6 +470,8 @@
     "settings.autoPowerOffDetail": "Konsol mati sendiri 30 detik setelah antrean unduhan selesai.",
     "settings.speedLimit": "Batas kecepatan",
     "settings.speedLimitDetail": "Menyisakan bandwidth untuk perangkat lain. Pembaruan aplikasi tidak pernah dibatasi.",
+    "settings.connections": "Koneksi per unduhan",
+    "settings.connectionsDetail": "Berapa koneksi yang dibuka satu unduhan sekaligus. Turunkan bila konsol atau router kewalahan dengan 64.",
     "settings.speedUnlimited": "Tanpa batas",
     "settings.subtitle": "Kelola unduhan, bahasa, dan data",
     "settings.title": "Pengaturan",

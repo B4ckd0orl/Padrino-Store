@@ -87,14 +87,33 @@ import { debug } from "./debug-log.js";
       resolve();
     });
   });
+  // A server asking for a pause — a rate limit, a full gateway — or briefly failing is not a human
+  // check: the browser would meet the same answer. So a busy status (408, 425, 429 or any 5xx) on
+  // the way to a file is a wait, not a verdict: the link is asked again after 5 s, 15 s and 30 s —
+  // the host's own Retry-After up to five minutes when it sends one — and only a third refusal goes
+  // on to what the status means for that source (the browser check, or the dead link).
+  var BUSY_WAITS_MS = [5e3, 15e3, 3e4];
+  var busyAnswer = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
   var FILEKEEPER_COUNTDOWN_MS = 5e3;
   // Rootz answers a burst of asks with 429 (a set's parts resolve one after another), so one waits
   // and asks once more before its check goes to the browser.
   var ROOTZ_RETRY_MS = 3e3;
-  function createSourceResolver({ http }) {
+  // `busyWaits` is injectable like the queue's own waits, so a test passes milliseconds instead of
+  // seconds; the console always gets the [5, 15, 30] above.
+  function createSourceResolver({ http, busyWaits = BUSY_WAITS_MS }) {
     async function request(url, options = {}) {
       webURL(url);
-      const response = await http.request(url, { maxBytes: 1024 * 1024, ...options });
+      const ask = () => http.request(url, { maxBytes: 1024 * 1024, ...options });
+      let response = await ask();
+      // The pause, asked again each time (see BUSY_WAITS_MS above). The host's own Retry-After wins
+      // over the clock: a gateway that says "60" is not asked again at 5 s.
+      for (let attempt = 0; busyAnswer(response.status) && attempt < busyWaits.length; attempt += 1) {
+        const said = Number(response.headers?.["retry-after"]);
+        const wait = said > 0 ? Math.min(said, 300) * 1e3 : busyWaits[attempt];
+        await pause(wait, options.signal);
+        if (options.signal?.aborted) throw new Error("Cancelled.");
+        response = await ask();
+      }
       if (response.status === 404 || response.status === 410) throw new Error(`Source unavailable: HTTP ${response.status}. Choose another source.`);
       if ([401, 403, 429].includes(response.status)) throw new BrowserRequired(url);
       if (!response.ok && !(response.status >= 300 && response.status < 400)) throw new Error(`Provider HTTP ${response.status}.`);
@@ -170,7 +189,6 @@ import { debug } from "./debug-log.js";
     // the other resolved hosts. A file behind a human check says so in the same element: it names
     // a Cloudflare widget in its html, and that check is passed in the console's browser, as it is
     // today, with nothing of it guessed here (2026-12-28).
-    var DATANODES_BUSY_MS = [5e3, 15e3, 3e4];
     var DATANODES_MAX_WAIT_S = 60;
     var CAPTCHA_WIDGET = /cf-turnstile|g-recaptcha|h-captcha/i;
     // The page's own form fields, encoded the way a browser submits them.
@@ -241,11 +259,11 @@ import { debug } from "./debug-log.js";
         headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "*/*", Origin: page.origin, Referer: `${page.origin}/download`, "X-Dn-Dl": "1" },
         body: formBody(fields)
       });
-      const busy = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
+      const busy = busyAnswer;
       let next = await ask();
-      for (let attempt = 0; busy(next.status) && attempt < DATANODES_BUSY_MS.length; attempt += 1) {
+      for (let attempt = 0; busy(next.status) && attempt < BUSY_WAITS_MS.length; attempt += 1) {
         const said = Number(next.headers?.["retry-after"]);
-        const wait = said > 0 ? Math.min(said, 300) * 1e3 : DATANODES_BUSY_MS[attempt];
+        const wait = said > 0 ? Math.min(said, 300) * 1e3 : BUSY_WAITS_MS[attempt];
         console.log("[sources] datanodes", code, `- the host is busy (HTTP ${next.status}); waiting ${wait / 1e3} s`);
         await pause(wait, signal);
         if (signal?.aborted) throw new Error("Cancelled.");

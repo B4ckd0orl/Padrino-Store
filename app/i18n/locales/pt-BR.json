@@ -578,6 +578,8 @@
     "settings.autoPowerOffDetail": "O console se desliga 30 segundos depois que a fila de downloads terminar.",
     "settings.speedLimit": "Limite de velocidade",
     "settings.speedLimitDetail": "Deixa banda para outros dispositivos. Atualizações do app nunca são limitadas.",
+    "settings.connections": "Conexões por download",
+    "settings.connectionsDetail": "Quantas conexões um download abre ao mesmo tempo. Reduza se o console ou o roteador não aguentam 64.",
     "settings.speedUnlimited": "Ilimitado",
     "settings.subtitle": "Gerencie downloads, idioma e dados",
     "settings.title": "Configurações",

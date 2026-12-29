@@ -467,6 +467,8 @@
     "settings.autoPowerOffDetail": "يُغلق الجهاز نفسه بعد 30 ثانية من انتهاء طابور التنزيل.",
     "settings.speedLimit": "حد السرعة",
     "settings.speedLimitDetail": "يترك سعة للأجهزة الأخرى. لا تُقيَّد تحديثات التطبيق أبدًا.",
+    "settings.connections": "اتصالات لكل تنزيل",
+    "settings.connectionsDetail": "عدد الاتصالات التي يفتحها التنزيل الواحد في وقت واحد. خفّضه إذا كان الجهاز أو الموجّه لا يتحمل 64.",
     "settings.speedUnlimited": "غير محدود",
     "settings.subtitle": "إدارة التنزيلات واللغة والبيانات",
     "settings.title": "الإعدادات",

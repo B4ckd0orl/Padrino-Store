@@ -611,6 +611,8 @@
   "settings.autoPowerOffDetail": "下載佇列完成後30秒，主機會自動關機。",
   "settings.speedLimit": "限速",
   "settings.speedLimitDetail": "為其他裝置保留頻寬。應用程式更新不受此限速影響。",
+  "settings.connections": "每個下載的連線數",
+  "settings.connectionsDetail": "一次下載同時開啟多少個連線。如果主機或路由器撐不住 64，就調低。",
   "settings.speedUnlimited": "不限速",
   "settings.subtitle": "管理下載、語言與資料",
   "settings.title": "設定",

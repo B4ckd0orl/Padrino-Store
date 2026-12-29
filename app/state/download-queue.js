@@ -6,11 +6,14 @@
 // MODIFIED: a source that answers HTTP 429 or 5xx (rate-limited or busy, not gone) is asked again by
 // itself, 3 minutes later and then 10, instead of failing at once; only a third refusal fails.
 // MODIFIED: a file under 1 KB is refused with what the source sent: no game ever comes that small.
+// MODIFIED: how many parallel connections a download opens comes from Settings (state/connections.js,
+// 64 by default, what this always used here), read when the job is enqueued.
 
 import { INCOMPLETE_PART, STALE_PARTIAL, cause } from '../downloads/errors.js';
 import { MAX_LINKS } from '../downloads/pasted-links.js';
 import { t } from '../i18n/core.js';
 import { archivePassword } from './archive-password.js';
+import { currentConnections } from './connections.js';
 import { debug } from './debug-log.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
@@ -55,14 +58,6 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
   // A LinkVault page adds its own check and a mirror page before the host's, so a link capture gets
   // the payload's longest window.
   var LINK_CAPTURE_SECONDS = 300;
-  // Datanodes' dlproxy.uk gateway (FileKeeper's files too) can answer every range HTTP 503 with
-  // Retry-After: 60 for a while. The engine honours it, with its connections down to a few, and the
-  // download sits at 0 MB/s for minutes; a new transfer of the same link, which Pause and Resume
-  // start, goes on at full speed at once (issue #77). So a download from it that gets nothing for
-  // STALL_MS starts over by itself, from what it has written. A third start in a row with nothing
-  // received asks the source for a new link; past STALL_RESTARTS the engine's own retries decide.
-  var STALL_MS = 9e4;
-  var STALL_RESTARTS = 10;
   // The folder an extraction is written to, and its game's under homebrew: the source's file name
   // without the ".binary" a source of unknown format downloads under. Jobs extracted before used it
   // with that suffix, so ownedPaths claims both.
@@ -1020,7 +1015,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.options.rangeBytes = job2.checkpointRangeBytes = rangeBytes;
           change();
         }
-        task = downloads.enqueue({ ...job2.options, rejectHtml: true, mirrors: void 0, connections: 64, adaptive: true, rangeBytes: job2.options.rangeBytes, destination: job2.downloadDestination, storageRoot: job2.root, recoverCompleted: true });
+        task = downloads.enqueue({ ...job2.options, rejectHtml: true, mirrors: void 0, connections: currentConnections(), adaptive: true, rangeBytes: job2.options.rangeBytes, destination: job2.downloadDestination, storageRoot: job2.root, recoverCompleted: true });
         active2.task = task;
         const stalled = stallWatch(job2, task);
         unsubscribe = task.subscribe((progress) => {
@@ -1610,7 +1605,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           const task = downloads.enqueue({
             ...part.options,
             rejectHtml: true,
-            connections: 64,
+            connections: currentConnections(),
             adaptive: true,
             destination: part.destination,
             storageRoot: job2.root,

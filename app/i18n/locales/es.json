@@ -571,6 +571,8 @@
     "settings.sound": "Sonido",
     "settings.speedLimit": "Límite de velocidad",
     "settings.speedLimitDetail": "Deja ancho de banda a otros dispositivos. Las actualizaciones de la app nunca se limitan.",
+    "settings.connections": "Conexiones por descarga",
+    "settings.connectionsDetail": "Cuántas conexiones abre cada descarga a la vez. Bájalo si la consola o el router no aguantan 64.",
     "settings.speedUnlimited": "Sin límite",
     "settings.subtitle": "Gestioná descargas, idioma y datos",
     "settings.title": "Ajustes",

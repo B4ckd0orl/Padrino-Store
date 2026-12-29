@@ -571,6 +571,8 @@
     "settings.sound": "Zvuk",
     "settings.speedLimit": "Omezení rychlosti",
     "settings.speedLimitDetail": "Uvolní šířku pásma pro jiná zařízení. Aktualizace aplikace se nikdy neomezují.",
+    "settings.connections": "Připojení ke stažení",
+    "settings.connectionsDetail": "Kolik spojení otevře jedno stažení najednou. Snižte je, když konzole nebo router se 64 nestíhají.",
     "settings.speedUnlimited": "Bez omezení",
     "settings.subtitle": "Spravujte stahování, jazyk a data",
     "settings.title": "Nastavení",

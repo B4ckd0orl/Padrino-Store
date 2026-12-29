@@ -573,6 +573,8 @@
     "settings.autoPowerOffDetail": "De console schakelt zichzelf 30 seconden nadat de downloadwachtrij klaar is uit.",
     "settings.speedLimit": "Snelheidslimiet",
     "settings.speedLimitDetail": "Houdt bandbreedte vrij voor andere apparaten. App-updates worden nooit beperkt.",
+    "settings.connections": "Verbindingen per download",
+    "settings.connectionsDetail": "Hoeveel verbindingen één download tegelijk opent. Verlaag het als de console of de router 64 niet aankan.",
     "settings.speedUnlimited": "Onbeperkt",
     "settings.title": "Instellingen",
     "settings.vibration": "Trillen tijdens het bladeren",

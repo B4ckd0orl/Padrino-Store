@@ -467,6 +467,8 @@
     "settings.autoPowerOffDetail": "डाउनलोड कतार के समाप्त होने के 30 सेकंड बाद कंसोल स्वयं बंद हो जाता है।",
     "settings.speedLimit": "स्पीड सीमा",
     "settings.speedLimitDetail": "दूसरे डिवाइसों के लिए बैंडविड्थ छोड़ता है। ऐप अपडेट कभी सीमित नहीं होते।",
+    "settings.connections": "प्रति डाउनलोड कनेक्शन",
+    "settings.connectionsDetail": "एक डाउनलोड एक साथ कितने कनेक्शन खोलता है। कंसोल या राउटर 64 नहीं संभाल पाए तो घटा दें।",
     "settings.speedUnlimited": "असीमित",
     "settings.subtitle": "डाउनलोड, भाषा और डेटा प्रबंधित करें",
     "settings.title": "सेटिंग्स",

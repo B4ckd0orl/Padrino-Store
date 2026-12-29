@@ -571,6 +571,8 @@
     "settings.sound": "Dźwięk",
     "settings.speedLimit": "Limit prędkości",
     "settings.speedLimitDetail": "Zostawia pasmo innym urządzeniom. Aktualizacje aplikacji nigdy nie są ograniczane.",
+    "settings.connections": "Połączenia na pobieranie",
+    "settings.connectionsDetail": "Ile połączeń otwiera jedno pobieranie naraz. Zmniejsz je, jeśli konsola lub router nie radzą sobie z 64.",
     "settings.speedUnlimited": "Bez limitu",
     "settings.subtitle": "Zarządzaj pobraniami, językiem i danymi",
     "settings.title": "Ustawienia",

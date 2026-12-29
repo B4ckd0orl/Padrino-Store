@@ -611,6 +611,8 @@
     "settings.autoPowerOffDetail": "A consola desliga-se 30 segundos depois de a fila de transferências terminar.",
     "settings.speedLimit": "Limite de velocidade",
     "settings.speedLimitDetail": "Deixa largura de banda para outros dispositivos. As atualizações de aplicações nunca são limitadas.",
+    "settings.connections": "Ligações por transferência",
+    "settings.connectionsDetail": "Quantas ligações cada transferência abre de uma vez. Reduza se a consola ou o router não aguentam 64.",
     "settings.speedUnlimited": "Ilimitado",
     "settings.subtitle": "Gerir transferências, idioma e dados",
     "settings.title": "Definições",

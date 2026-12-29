@@ -470,6 +470,8 @@
     "settings.autoPowerOffDetail": "下载队列完成后30秒，主机会自动关机。",
     "settings.speedLimit": "限速",
     "settings.speedLimitDetail": "为其他设备保留带宽。应用更新始终不限速。",
+    "settings.connections": "每个下载的连接数",
+    "settings.connectionsDetail": "一次下载同时打开多少个连接。如果主机或路由器撑不住 64，就调低。",
     "settings.speedUnlimited": "不限速",
     "settings.subtitle": "管理下载、语言和数据",
     "settings.title": "设置",

@@ -271,3 +271,46 @@ test('a busy Datanodes answer is waited out before the browser is told anything'
   assert.equal(asked, 3, 'the rate-limited asks wait out their own Retry-After, then the file is asked once more');
   assert.equal(out.url, DN_FILE);
 });
+
+// A busy answer on the way to a file is a wait, not a verdict, for every host the resolver reaches
+// without the browser (BUSY_WAITS_MS): 5 s, 15 s and 30 s on the console, milliseconds here, and
+// the host's own Retry-After when it sends one. Only a third refusal goes on to what the status
+// means for that source.
+const MF_PAGE = 'https://www.mediafire.com/file/abc/game.pkg';
+const MF_FILE = 'https://download123.mediafire.com/abc/game.pkg';
+
+test('a busy answer while resolving is waited out and the link asked again', async () => {
+  let asks = 0;
+  const http = {
+    async request(url) {
+      if (url === MF_PAGE) {
+        asks += 1;
+        if (asks <= 2) return { status: 503, ok: false, url, headers: {}, text: async () => 'busy' };
+        return { status: 200, ok: true, url, headers: { 'content-type': 'text/html' }, text: async () => `<html><a id="downloadButton" href="${MF_FILE}">download</a></html>` };
+      }
+      return { status: 200, ok: true, url, headers: { 'content-length': '4096' } };
+    },
+  };
+  const out = await createSourceResolver({ http, busyWaits: [5, 5] }).resolve({ url: MF_PAGE }, {});
+  assert.equal(asks, 3, 'the two waits, then the page that carries the file');
+  assert.equal(out.url, MF_FILE, 'the file itself, checked like any other source');
+});
+
+test('a busy answer that never lifts means what the status meant', async () => {
+  let asks = 0;
+  const http = {
+    async request(url) {
+      if (url === MF_PAGE) {
+        asks += 1;
+        return { status: 429, ok: false, url, headers: {}, text: async () => 'Too many requests' };
+      }
+      return { status: 200, ok: true, url, headers: {} };
+    },
+  };
+  await assert.rejects(
+    createSourceResolver({ http, busyWaits: [5, 5] }).resolve({ url: MF_PAGE }, {}),
+    (error) => error instanceof BrowserRequired,
+    'a rate limit that outlived the waits is still the browser`s way past it'
+  );
+  assert.equal(asks, 3, 'the two waits, then the refusal');
+});

@@ -467,6 +467,8 @@
     "settings.autoPowerOffDetail": "ڈاؤن لوڈ کی قطار ختم ہونے کے 30 سیکنڈ بعد کنسول خود بخود بند ہو جاتا ہے۔",
     "settings.speedLimit": "رفتار کی حد",
     "settings.speedLimitDetail": "دوسرے آلات کے لیے بینڈوڈتھ چھوڑتا ہے۔ ایپ اپڈیٹس کبھی محدود نہیں ہوتیں۔",
+    "settings.connections": "فی ڈاؤن لوڈ رابطے",
+    "settings.connectionsDetail": "ایک ڈاؤن لوڈ ایک ساتھ کتنے رابطے کھولتا ہے۔ اگر کنسول یا راؤٹر 64 نہیں سنبھال سکتا تو کم کر دیں.",
     "settings.speedUnlimited": "لامحدود",
     "settings.subtitle": "ڈاؤن لوڈ، زبان اور ڈیٹا کا انتظام کریں",
     "settings.title": "ترتیبات",

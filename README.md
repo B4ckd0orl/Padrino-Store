@@ -150,6 +150,7 @@ en el disco donde está instalada.
 
 - **Backup**: exportá wishlist, historial de búsquedas y favoritos a un archivo JSON; importalos cuando quieras desde Ajustes → Datos.
 - **Límite de velocidad**: elegí un tope de descarga desde Ajustes para dejar ancho de banda a otros dispositivos.
+- **Conexiones por descarga**: elegí entre 64, 32, 16 o 8 conexiones simultáneas por descarga desde Ajustes; 64 es la más rápida, y bajarla ayuda si la consola o el router no siguen el ritmo.
 - **Interfaz de consola**: Descargas y Ajustes rediseñados con tarjetas, animaciones y panel de actividad en tiempo real.
 
 ---

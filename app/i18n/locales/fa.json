@@ -467,6 +467,8 @@
     "settings.autoPowerOffDetail": "کنسول ۳۰ ثانیه پس از پایان صف دانلود خودبه‌خود خاموش می‌شود.",
     "settings.speedLimit": "محدودیت سرعت",
     "settings.speedLimitDetail": "پهنای باند را برای دستگاه‌های دیگر نگه می‌دارد. به‌روزرسانی‌های برنامه هرگز محدود نمی‌شوند.",
+    "settings.connections": "اتصال‌ها به ازای هر دانلود",
+    "settings.connectionsDetail": "تعداد اتصال‌هایی که هر دانلود همزمان باز می‌کند. اگر کنسول یا روتر ۶۴ اتصال را تحمل نمی‌کند، کمترش کن.",
     "settings.speedUnlimited": "نامحدود",
     "settings.subtitle": "مدیریت دانلودها، زبان و داده‌ها",
     "settings.title": "تنظیمات",

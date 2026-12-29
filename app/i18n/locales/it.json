@@ -470,6 +470,8 @@
     "settings.autoPowerOffDetail": "La console si spegne 30 secondi dopo che la coda di download è terminata.",
     "settings.speedLimit": "Limite di velocità",
     "settings.speedLimitDetail": "Lascia banda agli altri dispositivi. Gli aggiornamenti dell'app non sono mai limitati.",
+    "settings.connections": "Connessioni per download",
+    "settings.connectionsDetail": "Quante connessioni apre ogni download alla volta. Riducile se la console o il router non reggono 64.",
     "settings.speedUnlimited": "Illimitata",
     "settings.subtitle": "Gestisci download, lingua e dati",
     "settings.title": "Impostazioni",

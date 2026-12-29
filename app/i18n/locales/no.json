@@ -571,6 +571,8 @@
     "settings.sound": "Lyd",
     "settings.speedLimit": "Fartsgrense",
     "settings.speedLimitDetail": "Gir båndbredde til andre enheter. App-oppdateringer begrenses aldri.",
+    "settings.connections": "Tilkoblinger per nedlasting",
+    "settings.connectionsDetail": "Hvor mange tilkoblinger en nedlasting åpner om gangen. Senk den hvis konsollen eller ruteren ikke takler 64.",
     "settings.speedUnlimited": "Ubegrenset",
     "settings.subtitle": "Håndter nedlastinger, språk og data",
     "settings.title": "Innstillinger",

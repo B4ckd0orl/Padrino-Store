@@ -571,6 +571,8 @@
     "settings.sound": "Sound",
     "settings.speedLimit": "Speed limit",
     "settings.speedLimitDetail": "Leaves bandwidth for other devices. App updates are never limited.",
+    "settings.connections": "Connections per download",
+    "settings.connectionsDetail": "How many connections one download opens at once. Lower it if the console or the router struggles with 64.",
     "settings.speedUnlimited": "Unlimited",
     "settings.subtitle": "Manage downloads, language and data",
     "settings.title": "Settings",

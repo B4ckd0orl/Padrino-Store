@@ -194,6 +194,26 @@ test('every language carries the queue-finished strings', () => {
   assert.equal(t('settings.autoPowerOffDetail'), 'The console turns itself off 30 seconds after the download queue has finished.');
 });
 
+// The connections row of the settings screen (state/connections.js, ui/SettingsScreen.jsx) names
+// itself in every language: no non-English console gets an English-only row under the speed limit.
+test('every language carries the connections strings', () => {
+  const dir = new URL('./locales/', import.meta.url);
+  const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
+  assert.ok(locales.length >= 28, `${locales.length} idiomas`);
+  for (const file of locales) {
+    const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    for (const key of ['settings.connections', 'settings.connectionsDetail']) {
+      assert.equal(typeof catalog[key], 'string', `${file} falta ${key}`);
+      assert.ok(catalog[key].length > 0, `${file} ${key} vacía`);
+      assert.doesNotThrow(() => compile(catalog[key]), `${file} ${key}`);
+    }
+  }
+  configure(read, en);
+  setLocale('en');
+  assert.equal(t('settings.connections'), 'Connections per download');
+  assert.equal(t('settings.connectionsDetail'), 'How many connections one download opens at once. Lower it if the console or the router struggles with 64.');
+});
+
 // The per-feature tests above only check their own strings, so a language could still ship half
 // a catalog and pass. This full pass (4.9) covers every file the picker offers.
 test('every language carries every English string', () => {

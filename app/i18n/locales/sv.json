@@ -571,6 +571,8 @@
     "settings.sound": "Ljud",
     "settings.speedLimit": "Hastighetsgräns",
     "settings.speedLimitDetail": "Lämnar bandbredd till andra enheter. Appuppdateringar begränsas aldrig.",
+    "settings.connections": "Anslutningar per nedladdning",
+    "settings.connectionsDetail": "Hur många anslutningar en nedladdning öppnar samtidigt. Sänk den om konsolen eller routern inte klarar 64.",
     "settings.speedUnlimited": "Obegränsad",
     "settings.subtitle": "Hantera nedladdningar, språk och data",
     "settings.title": "Inställningar",

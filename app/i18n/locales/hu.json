@@ -571,6 +571,8 @@
     "settings.sound": "Hang",
     "settings.speedLimit": "Sebességkorlát",
     "settings.speedLimitDetail": "Sávszességet hagy más eszközöknek. Az alkalmazásfrissítések soha nincsenek korlátozva.",
+    "settings.connections": "Kapcsolatok letöltésenként",
+    "settings.connectionsDetail": "Hány kapcsolatot nyit meg egyszerre egy letöltés. Csökkentse, ha a konzol vagy a router nem bírja a 64-et.",
     "settings.speedUnlimited": "Korlátlan",
     "settings.subtitle": "Letöltések, nyelv és adatok kezelése",
     "settings.title": "Beállítások",

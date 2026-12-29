@@ -467,6 +467,8 @@
     "settings.autoPowerOffDetail": "ডাউনলোড সারি শেষ হওয়ার ৩০ সেকেন্ড পর কনসোলটি নিজে থেকেই বন্ধ হয়ে যায়।",
     "settings.speedLimit": "গতির সীমা",
     "settings.speedLimitDetail": "অন্য ডিভাইসের জন্য ব্যান্ডউইথ রাখে। অ্যাপ আপডেট কখনো সীমিত হয় না।",
+    "settings.connections": "প্রতি ডাউনলোডে সংযোগ",
+    "settings.connectionsDetail": "একসাথে একটি ডাউনলোড কয়টি সংযোগ খোলে। কনসোল বা রাউটার ৬৪ সামলাতে না পারলে কমিয়ে নিন।",
     "settings.speedUnlimited": "সীমাহীন",
     "settings.subtitle": "ডাউনলোড, ভাষা এবং ডেটা পরিচালনা করুন",
     "settings.title": "সেটিংস",

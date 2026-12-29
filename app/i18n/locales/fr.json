@@ -470,6 +470,8 @@
     "settings.autoPowerOffDetail": "La console s'éteint 30 secondes après la fin de la file de téléchargement.",
     "settings.speedLimit": "Limite de vitesse",
     "settings.speedLimitDetail": "Laisse de la bande passante aux autres appareils. Les mises à jour de l'app ne sont jamais limitées.",
+    "settings.connections": "Connexions par téléchargement",
+    "settings.connectionsDetail": "Le nombre de connexions qu'un téléchargement ouvre à la fois. Baissez-le si la console ou le routeur suit mal 64.",
     "settings.speedUnlimited": "Illimitée",
     "settings.subtitle": "Gérez les téléchargements, la langue et les données",
     "settings.title": "Réglages",

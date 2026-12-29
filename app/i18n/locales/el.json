@@ -571,6 +571,8 @@
     "settings.sound": "Ήχος",
     "settings.speedLimit": "Όριο ταχύτητας",
     "settings.speedLimitDetail": "Αφήνει εύρος ζώνης για άλλες συσκευές. Οι ενημερώσεις εφαρμογής δεν περιορίζονται ποτέ.",
+    "settings.connections": "Συνδέσεις ανά λήψη",
+    "settings.connectionsDetail": "Πόσες συνδέσεις ανοίγει κάθε λήψη ταυτόχρονα. Μειώστε τις, αν η κονσόλα ή ο δρομέας δεν αντέχει τις 64.",
     "settings.speedUnlimited": "Χωρίς όριο",
     "settings.subtitle": "Διαχείριση ληψέων, γλώσσας και δεδομένων",
     "settings.title": "Ρυθμίσεις",

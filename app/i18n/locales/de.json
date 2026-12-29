@@ -470,6 +470,8 @@
     "settings.autoPowerOffDetail": "Die Konsole schaltet sich 30 Sekunden nach dem Ende der Download-Warteschlange selbst ab.",
     "settings.speedLimit": "Tempolimit",
     "settings.speedLimitDetail": "Lässt Bandbreite für andere Geräte. Updates sind nie begrenzt.",
+    "settings.connections": "Verbindungen pro Download",
+    "settings.connectionsDetail": "Wie viele Verbindungen ein Download gleichzeitig öffnet. Senke die Zahl, wenn die Konsole oder der Router mit 64 nicht zurechtkommt.",
     "settings.speedUnlimited": "Unbegrenzt",
     "settings.subtitle": "Downloads, Sprache und Daten verwalten",
     "settings.title": "Einstellungen",

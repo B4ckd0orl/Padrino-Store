@@ -571,6 +571,8 @@
     "settings.sound": "Âm thanh",
     "settings.speedLimit": "Giới hạn tốc độ",
     "settings.speedLimitDetail": "Dành băng thông cho thiết bị khác. Cập nhật ứng dụng không bao giờ bị giới hạn.",
+    "settings.connections": "Kết nối mỗi lượt tải",
+    "settings.connectionsDetail": "Mỗi lượt tải mở bao nhiêu kết nối cùng lúc. Giảm nếu máy console hoặc router không chịu được 64.",
     "settings.speedUnlimited": "Không giới hạn",
     "settings.subtitle": "Quản lý tải xuống, ngôn ngữ và dữ liệu",
     "settings.title": "Cài đặt",
