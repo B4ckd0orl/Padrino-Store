@@ -35,6 +35,10 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - La ventana de consejos de descarga ya no busca un botón cuando no hay consejos que mostrar.
 - Al elegir «Otra fuente» desde Opciones, el foco vuelve al botón que abrió esa lista.
 - Las tarjetas de fuente, el panel de detalle y la barra superior usan ya los bordes y fondos compartidos de la app.
+- Si el conjunto de archivos de un juego está dañado, sus fuentes ya aparecen listadas en el selector en vez de dejarlo vacío.
+- El aviso de ShadowMount ya no aparece al abrir una ficha que todavía no tiene ninguna descarga empezada.
+- El botón de volver ya no nombra la biblioteca cuando regresa a una ficha que ya no está en el catálogo.
+- Volver atrás ya no puede pisar otro cambio que ocurra en el mismo momento.
 
 ## Archivo
 

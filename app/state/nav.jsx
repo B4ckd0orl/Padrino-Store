@@ -53,7 +53,11 @@ import { useFocus } from '@ps5-react/core';
           const list = current.current;
           if (list.length === 1) return false;
           const back2 = list[list.length - 2];
-          setStack(list.slice(0, -1));
+          // One Circle press is one step back. The focus manager walks the scopes innermost first
+          // and stops at the first onBack that returns true, so a single press reaches only one
+          // handler; the updater still takes the state it is given, so a push queued in the same
+          // batch is no longer overwritten by a stack computed before it.
+          setStack((prev) => (prev.length === 1 ? prev : prev.slice(0, -1)));
           if (back2.from) focusLater(back2.from);
           return true;
         },

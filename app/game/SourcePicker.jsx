@@ -19,7 +19,11 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     browser: { title: "sources.section.browser", icon: "external" },
     dlc: { title: "sources.section.dlc", icon: "download", note: "sources.section.dlcNote" },
     update: { title: "sources.section.update", icon: "restart", note: "sources.section.updateNote" },
-    patch: { title: "sources.section.patch", icon: "download", note: "sources.section.patchNote" }
+    patch: { title: "sources.section.patch", icon: "download", note: "sources.section.patchNote" },
+    // A set whose volumes are missing or unreadable (state/release-sets.js): named here so a sheet
+    // that would otherwise open with nothing in it still lists what there is. The rows are shown,
+    // never queued — the queue refuses them.
+    unavailable: { title: "downloads.panel.unavailable", icon: "alert" }
   };
   // Whether the source suits this console: a tinted icon and words, readable without the colour.
   function StatusLine({ status }) {
@@ -63,7 +67,9 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       ] }),
       items.map(({ release, index }, row) => {
         const { name, detail: detail2, size, status, zstd, exfat } = describeSource(release);
-        return /* @__PURE__ */ (0, jsx)(View, { autoFocus: index === selected || revealed && row === 0, onPress: () => onPick(index), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: "#12171b" } : null], children: /* @__PURE__ */ (0, jsx)(
+        // A row with no picker behind it (an unavailable set) is listed but never queued: without
+        // onPress and without autoFocus it is not focusable, so the D-pad passes straight over it.
+        return /* @__PURE__ */ (0, jsx)(View, { ...(onPick ? { onPress: () => onPick(index) } : {}), autoFocus: Boolean(onPick) && (index === selected || revealed && row === 0), style: (_state) => [{ position: "relative", minHeight: 84, flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 }, _state.focused ? { backgroundColor: "#12171b" } : null], children: /* @__PURE__ */ (0, jsx)(
           RowFace,
           {
             icon,
@@ -211,6 +217,19 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
           recommended: -1,
           revealed: false,
           onPick: pick2
+        }
+      ) : null,
+      // Listed, never queued: these rows have no source to press, and without them a game whose
+      // whole set is broken opened a sheet with a header and nothing under it.
+      count("unavailable") ? /* @__PURE__ */ (0, jsx)(
+        Section2,
+        {
+          group: "unavailable",
+          items: sections.find(({ group }) => group === "unavailable").items,
+          selected,
+          recommended: -1,
+          revealed: false,
+          onPick: null
         }
       ) : null,
       batch.length > 1 && submitAll ? /* @__PURE__ */ (0, jsx)(View, { onPress: () => {

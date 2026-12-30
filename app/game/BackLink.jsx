@@ -18,8 +18,9 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     const { stack } = useNavState();
     const previous = stack[stack.length - 2];
     if (!previous) return t2("game.back.browse");
-    // A homebrew app can leave the catalog while its page is open: the label then names the library.
-    if (previous.name === "game") return getGame(previous.id)?.title ?? t2("game.back.browse");
+    // A page can outlive its game in the catalog: the title is then gone, and naming the library
+    // would point at a screen Back does not go to. The label falls back to just "back".
+    if (previous.name === "game") return getGame(previous.id)?.title ?? t2("hints.back");
     const key = SECTION_KEY[previous.name] ?? `game.back.${previous.name}`;
     const label = t2(key);
     // t() hands back the key itself when a catalog has no entry: the player never sees that.
