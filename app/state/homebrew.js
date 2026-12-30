@@ -25,7 +25,7 @@ import { debug } from './debug-log.js';
 import { FileSystem, Http } from '@ps5-react/core';
 
   var API = "https://prosperostore.net/api/v1";
-  var DIR = `${FileSystem.dataDir}/overdrive`;
+  var DIR = `${FileSystem.dataDir}/padrino-store`;
   var CACHE = `${DIR}/homebrew.json`;
   var PREFIX = "hb-";
   var MAX_BYTES = 4 * 1024 * 1024;
@@ -156,7 +156,7 @@ import { FileSystem, Http } from '@ps5-react/core';
   if (apps.length) status = "ready";
   var request = null;
   async function fetchJSON(path) {
-    const response = await Http.request(`${API}/${path}`, { headers: { Accept: "application/json", "User-Agent": "Overdrive" }, maxBytes: MAX_BYTES });
+    const response = await Http.request(`${API}/${path}`, { headers: { Accept: "application/json", "User-Agent": "Padrino Store" }, maxBytes: MAX_BYTES });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   }

@@ -14,8 +14,6 @@ import { px } from './scale.js';
     chevronUp: ["m18 15-6-6-6 6"],
     chevronRight: ["m9 18 6-6-6-6"],
     chevronLeft: ["m15 18-6-6 6-6"],
-    arrowLeft: ["m12 19-7-7 7-7", "M19 12H5"],
-    arrowRight: ["m12 5 7 7-7 7", "M5 12h14"],
     heart: ["M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"],
     check: ["M20 6 9 17l-5-5"],
     x: ["M18 6 6 18", "m6 6 12 12"],
@@ -72,7 +70,7 @@ import { px } from './scale.js';
       "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"
     ]
   };
-  var MIRRORED = { chevronLeft: "chevronRight", chevronRight: "chevronLeft", arrowLeft: "arrowRight" };
+  var MIRRORED = { chevronLeft: "chevronRight", chevronRight: "chevronLeft" };
   function Icon({ name, size = 16, color = "#f2f6f4", fill: fill2 = "none", strokeWidth = 2, fixed = false }) {
     const { rtl } = useLocale();
     const drawn = rtl && !fixed ? MIRRORED[name] ?? name : name;

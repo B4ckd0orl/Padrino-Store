@@ -26,6 +26,9 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - Se retiró la fila «Control desde el móvil» de Ajustes.
 - Los datos guardados se protegen de listas corruptas (tope de 1.000 entradas).
 - Las listas y galerías abren más rápido: carátulas precargadas y menos descargas al abrir fotos.
+- La biblioteca termina ya con el nombre de Padrino Store en los 28 idiomas.
+- Al abrir una ficha desde Archivos, Comprimir o Ajustes, el botón de volver ya no sale con texto sin traducir.
+- La pantalla de bienvenida usa ahora los mismos colores que el resto de la app.
 
 ## Archivo
 

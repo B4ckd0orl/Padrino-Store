@@ -42,9 +42,9 @@ import { FocusScope, Text, View, motion } from '@ps5-react/core';
       downloadQueue().confirmCapturedFile(job2.id, false);
       return true;
     }, children: /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#000000f2" }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1380, gap: 30, borderRadius: 18, borderWidth: 2, borderColor: "#2a2a2f", backgroundColor: "#17171a", padding: 48 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, color: "#f2f2f3", lineHeight: 48 }, children: t2("capture.confirm.title") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, color: "#f2f6f4", lineHeight: 48 }, children: t2("capture.confirm.title") }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 1260, fontFamily: "Inter-Regular", fontSize: 24, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: job2.title }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { ...INSTRUCTION, width: 1260, color: "#f2f2f3", numberOfLines: 2, ellipsizeMode: "tail" }, children: `${job2.captureFile.name || t2("capture.confirm.noName")} \xB7 ${formatBytes(job2.captureFile.bytes)}` }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { ...INSTRUCTION, width: 1260, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail" }, children: `${job2.captureFile.name || t2("capture.confirm.noName")} \xB7 ${formatBytes(job2.captureFile.bytes)}` }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 1260, fontFamily: "Inter-Regular", fontSize: 24, color: "#a3a3ab", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("capture.confirm.detail") }),
       /* @__PURE__ */ (0, jsx)(Button2, { label: t2("capture.confirm.accept"), icon: "download", onPress: () => downloadQueue().confirmCapturedFile(job2.id, true) }),
       /* @__PURE__ */ (0, jsx)(Button2, { label: t2("capture.confirm.refuse"), variant: "outline", onPress: () => downloadQueue().confirmCapturedFile(job2.id, false) })

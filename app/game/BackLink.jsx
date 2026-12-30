@@ -10,12 +10,20 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View, useIsFocused } from '@ps5-react/core';
 
+  // The screens whose back label has no game.back.* key of its own: their section title already
+  // exists in every locale, so the label is built from it and no new key is added.
+  var SECTION_KEY = { files: "nav.files", compress: "nav.compress", settings: "settings.title" };
   function useOrigin() {
     const t2 = useT();
     const { stack } = useNavState();
     const previous = stack[stack.length - 2];
+    if (!previous) return t2("game.back.browse");
     // A homebrew app can leave the catalog while its page is open: the label then names the library.
-    return previous.name === "game" ? getGame(previous.id)?.title ?? t2("game.back.browse") : t2(`game.back.${previous.name}`);
+    if (previous.name === "game") return getGame(previous.id)?.title ?? t2("game.back.browse");
+    const key = SECTION_KEY[previous.name] ?? `game.back.${previous.name}`;
+    const label = t2(key);
+    // t() hands back the key itself when a catalog has no entry: the player never sees that.
+    return label === key ? t2("game.back.browse") : label;
   }
   function Label2() {
     const focused = useIsFocused();
