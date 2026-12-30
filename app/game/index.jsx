@@ -7,11 +7,13 @@ import { URLDialog } from '../downloads/URLDialog.jsx';
 import { DownloadTipsDialog } from './DownloadTipsDialog.jsx';
 import { StreamChoiceDialog } from './StreamChoiceDialog.jsx';
 import { About } from './About.jsx';
+import { DownloadButton } from './DownloadButton.jsx';
 import { GameFacts } from './GameFacts.jsx';
 import { GameHero } from './GameHero.jsx';
 import { InstallToast, TOAST_MS } from './InstallToast.jsx';
 import { MediaGallery } from './MediaGallery.jsx';
 import { OptionsSheet } from './OptionsSheet.jsx';
+import { CARD, RAIL_INNER, RAIL_W, RailLabel } from './Rail.jsx';
 import { ShotViewer } from './ShotViewer.jsx';
 import { SourcePicker } from './SourcePicker.jsx';
 import { VersionSheet } from './VersionSheet.jsx';
@@ -38,7 +40,9 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/
   }
   function Related({ games: games2, onOpenGame }) {
     const t2 = useT();
-    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { marginTop: 120 }, children: [
+    // MODIFIED (R4): Related lives in the page's left column now; the rail took the old right
+    // column out of the row, so the 120 px lead-in above it is the column's 30 px gap.
+    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, children: [
       /* @__PURE__ */ (0, jsx)(SectionHeader, { title: t2("game.moreLikeThis") }),
       /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", columnGap: 24 }, children: games2.slice(0, 5).map(
         (other) => /* @__PURE__ */ (0, jsx)(GameCard, { game: other, width: CARD_WIDTH2, onPress: () => onOpenGame(other) }, other.id)
@@ -85,24 +89,33 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View } from '@ps5-react/
       }
     }, [game.id]);
     const onAction = useFavoriteAction(game);
+    const t2 = useT();
     const back2 = () => {
       onBack();
       return true;
     };
+    // Down from the rail goes to the screenshots, or else to the description's Show more: without
+    // either named, focus took the nearest card of "More like this" past the description.
+    const nextDown = game.shots.length > 0 ? "game:shots" : about.length > 0 ? "game:about" : void 0;
     return /* @__PURE__ */ (0, jsx)(FocusScope, { trap: true, autoFocus: true, onBack: back2, onAction, children: /* @__PURE__ */ (0, jsxs)(View, { style: { position: "relative", flex: 1 }, children: [
-      /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { flex: 1 }, children: [
-        /* @__PURE__ */ (0, jsx)(GameHero, { onRequestDialog: setDialog, game, download, onBack, onDownloaded: () => setToast("complete") }),
-        /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 60, paddingBottom: 96 }, children: [
-          /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 84 }, children: [
-            /* @__PURE__ */ (0, jsxs)(View, { style: { width: 1052, gap: 84 }, children: [
-              game.shots.length > 0 ? /* @__PURE__ */ (0, jsx)(MediaGallery, { shots: game.shots, nextDown: about.length > 0 ? "game:about" : void 0, onOpen: setViewing }) : null,
-              about.length > 0 ? /* @__PURE__ */ (0, jsx)(About, { paragraphs: about }) : null,
-              game.features.length > 0 ? /* @__PURE__ */ (0, jsx)(Features, { features: game.features }) : null
-            ] }),
-            /* @__PURE__ */ (0, jsx)(GameFacts, { game })
-          ] }),
+      // MODIFIED (R4): a fixed band over a content row — the left column scrolls the page, the
+      // right rail keeps the download, its sources and the facts always in view
+      // (plan-descargas.md, mockups/game-h.html).
+      /* @__PURE__ */ (0, jsx)(GameHero, { game, onBack }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, minHeight: 0, flexDirection: "row", gap: 34, paddingHorizontal: 48, paddingTop: 26, paddingBottom: 32 }, children: [
+        /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 30 }, children: [
+          game.shots.length > 0 ? /* @__PURE__ */ (0, jsx)(MediaGallery, { shots: game.shots, nextDown: about.length > 0 ? "game:about" : void 0, onOpen: setViewing }) : null,
+          about.length > 0 ? /* @__PURE__ */ (0, jsx)(About, { paragraphs: about }) : null,
+          game.features.length > 0 ? /* @__PURE__ */ (0, jsx)(Features, { features: game.features }) : null,
           related.length > 0 ? /* @__PURE__ */ (0, jsx)(Related, { games: related, onOpenGame }) : null
-        ] })
+        ] }) }),
+        /* @__PURE__ */ (0, jsx)(View, { style: { width: RAIL_W, flexShrink: 0 }, children: /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18 }, children: [
+          /* @__PURE__ */ (0, jsx)(DownloadButton, { onRequestDialog: setDialog, game, start: download, onDownloaded: () => setToast("complete"), nextDown }),
+          /* @__PURE__ */ (0, jsxs)(View, { style: CARD, children: [
+            /* @__PURE__ */ (0, jsx)(RailLabel, { title: t2("game.details") }),
+            /* @__PURE__ */ (0, jsx)(GameFacts, { game, heading: false, width: RAIL_INNER })
+          ] })
+        ] }) }) })
       ] }),
       viewing === null ? null : /* @__PURE__ */ (0, jsx)(ShotViewer, { shots: game.shots, start: viewing, onClose: (index) => {
         setViewing(null);

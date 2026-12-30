@@ -30,7 +30,9 @@ import { Text, View } from '@ps5-react/core';
     const inProgress = BUSY.includes(status) || status === "paused";
     const disabled = DISABLED.includes(status);
     const ink2 = dark ? INK.dark : disabled ? INK.disabled : INK.light;
-    return /* @__PURE__ */ (0, jsxs)(View, { style: [{ height: 72, width: 408, flexDirection: "row", alignItems: "center", paddingHorizontal: 30 }, inProgress ? { justifyContent: "space-between" } : { justifyContent: "center" }], children: [
+    // MODIFIED (R4): the label fills the rail's CTA (64 px tall, card-width) instead of the
+    // 408x72 button the hero used to draw.
+    return /* @__PURE__ */ (0, jsxs)(View, { style: [{ height: 64, alignSelf: "stretch", flexDirection: "row", alignItems: "center", paddingHorizontal: 30 }, inProgress ? { justifyContent: "space-between" } : { justifyContent: "center" }], children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 16, color: dark ? colors.accentFg : disabled ? colors.muted : colors.fg }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [{ fontFamily: "Inter-Regular", fontSize: 23 }, ink2], children: t2(text) })

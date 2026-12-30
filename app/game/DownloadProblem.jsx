@@ -8,8 +8,9 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View, useIsFocused } from '@ps5-react/core';
 
+  // MODIFIED (R4): both notes stretch to the rail card's width instead of the hero's 408 px.
   function ProblemNote({ title, action }) {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 408, flexDirection: "row", gap: 15 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { alignSelf: "stretch", flexDirection: "row", gap: 15 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "alert", size: 16, color: colors.fg }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 600, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: title }),
@@ -26,8 +27,10 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(Icon, { name: "chevronRight", size: 14, color: focused ? colors.fg : colors.muted })
     ] });
   }
+  // MODIFIED (R4): one of the two sub-actions under the CTA — half the card's row, 48 px tall
+  // (mockup `.subacts .sa`), where it used to be a full-width row of its own.
   function MoreOptions({ focusKey, nextFocusDown, onPress }) {
-    return /* @__PURE__ */ (0, jsx)(View, { focusKey, nextFocusDown, onPress, style: (_state) => [{ position: "relative", marginHorizontal: -18, height: 54, width: 444, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 9, paddingHorizontal: 18 }, _state.focused ? { backgroundColor: "#12171b" } : null], children: /* @__PURE__ */ (0, jsx)(TriggerFace, {}) });
+    return /* @__PURE__ */ (0, jsx)(View, { focusKey, nextFocusDown, onPress, style: (_state) => [{ position: "relative", height: 48, flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderRadius: 12, borderWidth: 1, borderColor: "#45e82b66", backgroundColor: "#06080a99", paddingHorizontal: 18 }, _state.focused ? { backgroundColor: "#0c1014" } : null], children: /* @__PURE__ */ (0, jsx)(TriggerFace, {}) });
   }
 
 export { MoreOptions, ProblemNote };

@@ -16,7 +16,9 @@ import { Text, View } from '@ps5-react/core';
   // (“Dimensione del download” is 253 px), pushing the value out of the panel. The labels stay
   // in English, the shortest; the title and the values (dates, sizes) follow the language.
   var label = (key) => en[key];
-  function GameFacts({ game }) {
+  // MODIFIED (R4): the panel takes the rail card's width and can drop its own heading, which the
+  // rail's mono eyebrow (`// DETAILS`) replaces.
+  function GameFacts({ game, width = 432, heading = true }) {
     const t2 = useT();
     const releases = game.releases || [];
     const preferred = releases[preferredRelease(releases)];
@@ -53,9 +55,9 @@ import { Text, View } from '@ps5-react/core';
       completion === null ? null : [label("game.facts.completion"), completion],
       size
     ].filter(Boolean);
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { width: 432 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, borderBottomWidth: 1, borderColor: "#45e82b33" }, children: rows.map(
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { width }, children: [
+      heading ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: t2("game.details") }) : null,
+      /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: heading ? 24 : 0, borderBottomWidth: 1, borderColor: "#45e82b33" }, children: rows.map(
         ([label, value]) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 24, borderTopWidth: 1, borderColor: "#45e82b33", paddingVertical: 18 }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", lineHeight: 30 }, children: label }),
           typeof value === "string" ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", textAlign: "end", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: value }) : value

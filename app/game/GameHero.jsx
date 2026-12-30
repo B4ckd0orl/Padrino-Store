@@ -1,21 +1,17 @@
 // reconstructed from the esbuild bundle in eboot.bin
+// MODIFIED (R4): the top of the game page is a fixed band above the content row
+// (plan-descargas.md, mockups/game-h.html): back link, cover, title and meta only. The download
+// button, the favorite and the details panel moved to the right rail, so nothing here scrolls.
 
 import '../assets/Inter-Regular.ttf';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useState } from 'react';
 import { BackLink } from './BackLink.jsx';
-import { DownloadButton } from './DownloadButton.jsx';
-  import { COVER, LOGO } from './art.js';
-import { canDownload } from './releases.js';
 import { SPAN_MAX, fitBytes } from '../i18n/fit.js';
 import { latin, useLocale, useT } from '../i18n/index.js';
-import { genreLabel, formatCount, listedId } from '../state/catalog.js';
-import { useStoreActions, useWishlist } from '../state/store.jsx';
-import { Button2 } from '../ui/Button.jsx';
+import { genreLabel, formatCount } from '../state/catalog.js';
 import { Cover } from '../ui/Cover.jsx';
-import { GameLogo } from '../ui/GameLogo.jsx';
 import { Icon } from '../ui/Icon.jsx';
-import { WishHeart } from '../ui/WishHeart.jsx';
 import { colors } from '../ui/colors.js';
 import { EASE_OUT } from '../ui/ease.js';
 import { Image, Text, View, motion } from '@ps5-react/core';
@@ -29,7 +25,8 @@ import { Image, Text, View, motion } from '@ps5-react/core';
       Image,
       {
         source: { uri },
-        style: [{ position: "absolute", left: 0, right: 0, top: 0, height: 900, backgroundColor: "#12171b" }, game.art.tint ? { backgroundColor: game.art.tint } : null],
+        // The band is 352 px tall; the art bleeds past its top edge (mockup `.band .bg`).
+        style: [{ position: "absolute", left: 0, right: 0, top: -40, height: 420, backgroundColor: "#12171b" }, game.art.tint ? { backgroundColor: game.art.tint } : null],
         resizeMode: "cover",
         onError: () => setFailed((previous) => [...previous, uri])
       },
@@ -66,42 +63,19 @@ import { Image, Text, View, motion } from '@ps5-react/core';
       ] })
     ] });
   }
-  function GameHero({ game, download, onBack, onDownloaded, onRequestDialog }) {
-    const t2 = useT();
+  function GameHero({ game, onBack }) {
     const { rtl } = useLocale();
-    const { toggleWish } = useStoreActions();
-    const wished = useWishlist().includes(listedId(game.id));
-    // Down from the buttons goes to the screenshots, or else to the description's Show more: without
-    // either named, focus took the nearest card of "More like this" past the description.
-    const nextDown = game.shots.length > 0 ? "game:shots" : game.about.some((text) => text.trim()) ? "game:about" : void 0;
-    return /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, style: { position: "relative", overflow: "hidden", borderBottomWidth: 1, borderColor: "#45e82b33" }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { height: 352, flexShrink: 0, position: "relative", overflow: "hidden", borderBottomWidth: 1, borderColor: "#45e82b33" }, children: [
       /* @__PURE__ */ (0, jsx)(Backdrop, { game }, game.id),
       /* @__PURE__ */ (0, jsx)(View, { style: rtl ? { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "left", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } : { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "right", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffffd9", offset: 0.45 }, { color: "#ffffff40", offset: 1 }] } } }),
       /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundGradient: { type: "linear", to: "top", stops: [{ color: "#000000", offset: 0 }, { color: "transparent", offset: 0.4 }, { color: "#ffffff66", offset: 1 }] } } }),
-      /* @__PURE__ */ (0, jsxs)(View, { style: { paddingHorizontal: 48, paddingTop: 36, paddingBottom: 72 }, children: [
-        /* @__PURE__ */ (0, jsx)(BackLink, { onPress: onBack }),
-        /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 60, flexDirection: "row", alignItems: "flex-end", gap: 60 }, children: [
-          /* @__PURE__ */ (0, jsx)(View, { style: { width: 288, height: 384, overflow: "hidden", borderRadius: 12, backgroundColor: "#0c1014" }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: COVER }) }),
-          /* @__PURE__ */ (0, jsxs)(motion.View, { variants: column, initial: "hidden", animate: "show", style: { flex: 1 }, children: [
-            /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginBottom: 24 }, children: /* @__PURE__ */ (0, jsx)(GameLogo, { game, width: LOGO.width, height: LOGO.height }) }),
-            /* @__PURE__ */ (0, jsx)(Meta, { game }),
-            /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 42, flexDirection: "row", alignItems: "flex-start", gap: 15 }, children: [
-              /* @__PURE__ */ (0, jsx)(DownloadButton, { onRequestDialog, game, start: download, onDownloaded, nextDown }, game.id),
-              /* @__PURE__ */ (0, jsx)(
-                Button2,
-                {
-                  variant: "outline",
-                  size: "lg",
-                  label: t2(wished ? "game.favorite" : "game.addToFavorites"),
-                  onPress: () => toggleWish(game.id),
-                  nextFocusDown: nextDown,
-                  autoFocus: !canDownload(game),
-                  focusKey: `favorite:${game.id}`,
-                  children: /* @__PURE__ */ (0, jsx)(WishHeart, { active: wished })
-                }
-              )
-            ] })
-          ] })
+      // The back link sits above the art, on the band's start side (left in LTR, right in RTL).
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 24, left: rtl ? void 0 : 48, right: rtl ? 48 : void 0 }, children: /* @__PURE__ */ (0, jsx)(BackLink, { onPress: onBack }) }),
+      /* @__PURE__ */ (0, jsxs)(View, { style: { position: "absolute", top: 88, left: rtl ? void 0 : 0, right: rtl ? 0 : void 0, paddingHorizontal: 48, flexDirection: "row", alignItems: "flex-end", gap: 32 }, children: [
+        /* @__PURE__ */ (0, jsx)(View, { style: { width: 180, height: 240, overflow: "hidden", borderRadius: 12, backgroundColor: "#0c1014", borderWidth: 1, borderColor: "#ffffff24" }, children: /* @__PURE__ */ (0, jsx)(Cover, { game, style: { width: 180, height: 240, borderRadius: 12 } }) }),
+        /* @__PURE__ */ (0, jsxs)(motion.View, { variants: column, initial: "hidden", animate: "show", style: { flex: 1 }, children: [
+          /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 40, fontWeight: 700, color: "#f2f6f4", lineHeight: 44, numberOfLines: 1, ellipsizeMode: "tail" }, children: game.title }) }),
+          /* @__PURE__ */ (0, jsx)(Meta, { game })
         ] })
       ] })
     ] });
