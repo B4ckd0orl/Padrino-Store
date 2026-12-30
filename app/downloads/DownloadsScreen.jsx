@@ -4,6 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { DownloadRow, linksOf, primaryKey } from './DownloadRow.jsx';
+import { JobDetail } from './JobDetail.jsx';
 import { SummaryPanel } from './SummaryPanel.jsx';
 import { PasswordDialog } from './PasswordDialog.jsx';
 import { URLDialog } from './URLDialog.jsx';
@@ -90,6 +91,9 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     // A failed download whose link expired in the queue gets its new one pasted here: the dialog
     // opens on the reserve's next link when the player pasted several at once.
     const [replacing, setReplacing] = (0, useState)(null);
+    // The job the detail panel shows. Focusing any button of a row selects it, so the panel always
+    // holds the row the D-pad is on and the key its Right points at is mounted.
+    const [detailId, setDetailId] = (0, useState)(null);
     // A download that fails on its archive password while this page is open asks for it at once; one that
     // was already failed when the page opened keeps its "Enter password" button instead.
     const seen = (0, useRef)(null);
@@ -141,6 +145,9 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
       },
       focusRow: (job2) => {
         focused.current = job2;
+      },
+      showDetail: (job2) => {
+        setDetailId(job2.id);
       }
     }));
     const back2 = () => {
@@ -164,6 +171,9 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     const groups = { all: [...active2, ...stopped, ...done], active: active2, stopped, completed: done };
     const filtered = groups[filter];
     const first = filtered[0];
+    // The panel follows the row that last gained focus, and falls back to the first row after the
+    // filter changes; with nothing under the filter there is no panel and the list takes the width.
+    const panel = filtered.find((job2) => job2.id === detailId) ?? filtered[0] ?? null;
     // The rows in the order they are drawn: Up and Down go from a row to the one above or below it in
     // this list, and Down from the filter bar's segments goes to the first of them. Up from the first
     // row goes to the bar's right-hand segment, not to the summary panel above, which the D-pad found
@@ -193,34 +203,44 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
         /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),
         /* @__PURE__ */ (0, jsx)(SummaryPanel, { error: error2, onFocus: () => {
           focused.current = null;
-        } }),
-        jobs.length > 0 ? /* @__PURE__ */ (0, jsx)(motion.View, { variants: headerAnim, style: { flexDirection: "row", paddingHorizontal: GUTTER, paddingBottom: 14 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 4, padding: 4, borderRadius: RADIUS_PILL, backgroundColor: colors.surface, borderWidth: 1, borderColor: HAIRLINE }, children: FILTERS.map(
-          ([key, labelKey, count]) => /* @__PURE__ */ (0, jsx)(Segment, { label: t2(labelKey), count, current: filter === key, focusKey: `downloads-filter:${key}`, nextFocusDown: firstRowKey, onPress: () => setFilter(key) }, key)
-        ) }) }) : null
+        } })
       ] }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, paddingHorizontal: GUTTER }, children: jobs.length > 0 ? /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: filtered.length ? /* @__PURE__ */ (0, jsx)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 14, paddingBottom: 60 }, children: filtered.map(
-        (job2) => /* @__PURE__ */ (0, jsx)(
-          motion.View,
-          {
-            variants: rowAnim,
-            style: { position: "relative" },
-            children: /* @__PURE__ */ (0, jsx)(
-              DownloadRow,
+      jobs.length > 0 ? /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, flexDirection: "row", gap: 22, paddingHorizontal: GUTTER }, children: [
+        // Left of the split: the filter bar over the rows. The bar has left the animated header
+        // above, so it carries its own initial/animate now instead of inheriting the summary's.
+        /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, jsx)(motion.View, { variants: headerAnim, initial: "hidden", animate: "shown", style: { flexDirection: "row", paddingBottom: 14 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { flexDirection: "row", gap: 4, padding: 4, borderRadius: RADIUS_PILL, backgroundColor: colors.surface, borderWidth: 1, borderColor: HAIRLINE }, children: FILTERS.map(
+            ([key, labelKey, count]) => /* @__PURE__ */ (0, jsx)(Segment, { label: t2(labelKey), count, current: filter === key, focusKey: `downloads-filter:${key}`, nextFocusDown: firstRowKey, onPress: () => setFilter(key) }, key)
+          ) }) }),
+          /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: filtered.length ? /* @__PURE__ */ (0, jsx)(motion.View, { variants: listAnim, initial: "hidden", animate: "shown", style: { gap: 14, paddingBottom: 60 }, children: filtered.map(
+            (job2) => /* @__PURE__ */ (0, jsx)(
+              motion.View,
               {
-                job: job2,
-                game: getGame(job2.gameId) ?? { title: job2.title, art: {} },
-                autoFocus: job2 === first,
-                up: links.get(job2.id).up,
-                down: links.get(job2.id).down,
-                run: handlers.run,
-                onOpenGame: handlers.openGame,
-                onFocusRow: handlers.focusRow
-              }
+                variants: rowAnim,
+                style: { position: "relative" },
+                children: /* @__PURE__ */ (0, jsx)(
+                  DownloadRow,
+                  {
+                    job: job2,
+                    game: getGame(job2.gameId) ?? { title: job2.title, art: {} },
+                    autoFocus: job2 === first,
+                    up: links.get(job2.id).up,
+                    down: links.get(job2.id).down,
+                    run: handlers.run,
+                    onOpenGame: handlers.openGame,
+                    onFocusRow: handlers.focusRow,
+                    onFocusDetail: handlers.showDetail
+                  }
+                )
+              },
+              job2.id
             )
-          },
-          job2.id
-        )
-      ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#5f6d68" }, children: t2("downloads.empty") }) }) }) : /* @__PURE__ */ (0, jsx)(Empty, { error: error2, onBrowse }) }),
+          ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#5f6d68" }, children: t2("downloads.empty") }) }) })
+        ] }),
+        // Right of the split: the detail panel for the job the list points at. With no job under
+        // the current filter there is no panel and the list simply takes the whole width.
+        panel ? /* @__PURE__ */ (0, jsx)(JobDetail, { job: panel, game: getGame(panel.gameId) ?? { title: panel.title, art: {} }, run: handlers.run, onOpenGame: handlers.openGame, onFocus: () => handlers.showDetail(panel) }) : null
+      ] }) : /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1, paddingHorizontal: GUTTER }, children: /* @__PURE__ */ (0, jsx)(Empty, { error: error2, onBrowse }) }),
       /* @__PURE__ */ (0, jsx)(ButtonHints, { hints: jobs.length > 0 ? LIST_HINTS : EMPTY_HINTS }),
       asking ? /* @__PURE__ */ (0, jsx)(PasswordDialog, { title: t2("downloads.passwordTitle", { title: asking.title }), detail: t2("downloads.passwordDetail"), submit: (value) => downloadQueue().retryWithPassword(asking.id, value), onClose: () => {
         const key = primaryKey(asking.id);

@@ -24,6 +24,11 @@ import { Text, View } from '@ps5-react/core';
   var PRIMARY = { width: 210 };
   var ARM_MS = 3e3;
   var primaryKey = (id) => `downloads:${id}`;
+  // The detail panel's keys, named beside the row's so the two halves of the split can point at
+  // each other: a row's buttons reach Right for the panel's primary, the panel reaches Left back.
+  var detailPrimary = (id) => `downloads-detail-primary:${id}`;
+  var detailPage = (id) => `downloads-detail-page:${id}`;
+  var detailCancel = (id) => `downloads-detail-cancel:${id}`;
   var FILE_KIND = /\.(exfat|ffpfsc|ffpfs|ffpkg|fpkg|pkg|rar|7z|zip)$/i;
   function shownFormat(job2, release) {
     const format = job2.artifact?.format || release.format;
@@ -56,7 +61,9 @@ import { Text, View } from '@ps5-react/core';
   // the jobs themselves are new objects on every progress update.
   var linksOf = (job2) => ({ info: keyFor(job2.id, infoShown(job2) ? "info" : "primary"), primary: primaryKey(job2.id), replace: keyFor(job2.id, replaceShown(job2) ? "replace" : "primary"), delete: keyFor(job2.id, "delete") });
   var sameLinks = (a, b) => a === b || Boolean(a && b) && a.info === b.info && a.primary === b.primary && a.replace === b.replace && a.delete === b.delete;
-  function DeleteButton({ id, action, run, onBlur, vertical }) {
+  // `focusKey` and `onFocus` let the detail panel reuse this button under its own key and keep
+  // the panel pointed at the job it belongs to; the row's own key stays the default.
+  function DeleteButton({ id, action, run, onBlur, vertical, onFocus, focusKey }) {
     const [armed, setArmed] = (0, useState)(false);
     (0, useEffect)(() => {
       if (!armed) return void 0;
@@ -69,8 +76,9 @@ import { Text, View } from '@ps5-react/core';
         variant: armed ? "primary" : "secondary",
         size: "icon",
         icon: armed ? "delete" : "x",
-        focusKey: `downloads-cancel:${id}`,
+        focusKey: focusKey ?? `downloads-cancel:${id}`,
         ...vertical,
+        onFocus,
         onBlur: () => {
           setArmed(false);
           onBlur?.();
@@ -100,7 +108,7 @@ import { Text, View } from '@ps5-react/core';
       }
     );
   }
-  function DownloadRowView({ job: job2, game, autoFocus, up, down, run, onOpenGame, onFocusRow }) {
+  function DownloadRowView({ job: job2, game, autoFocus, up, down, run, onOpenGame, onFocusRow, onFocusDetail }) {
     const t2 = useT();
     const { state, release } = job2;
     const shown = shownState(job2);
@@ -112,9 +120,15 @@ import { Text, View } from '@ps5-react/core';
     const infoPage = infoShown(job2) ? () => openGame() : null;
     // Up and Down go from a button to the same button of the row above or below, instead of letting
     // the D-pad pick whatever is nearest: the summary panel sits right of the list and won, so Up from
-    // the first row's X landed on the storage block (2026-10-25).
-    const vertical = (kind) => ({ nextFocusUp: up?.[kind], nextFocusDown: down?.[kind] });
-    const onFocus = () => onFocusRow(job2);
+    // the first row's X landed on the storage block (2026-10-25). Right goes to the detail panel's
+    // primary for this job, which every button of the row can reach.
+    const vertical = (kind) => ({ nextFocusUp: up?.[kind], nextFocusDown: down?.[kind], nextFocusRight: detailPrimary(job2.id) });
+    // Focusing any button of the row also brings its job up in the detail panel, so the key Right
+    // points at is always mounted by the time it is pressed.
+    const onFocus = () => {
+      onFocusRow(job2);
+      onFocusDetail(job2);
+    };
     // This line shares 285 px with the host and the path, so it stays the bare code: whatever the
     // bytes already revealed, else the format the link itself names.
     const meta = [formatLabel(shownFormat(job2, release)), `${release.provider} ${release.version || ""}`.trim(), job2.root].join(" \xB7 ");
@@ -181,6 +195,7 @@ import { Text, View } from '@ps5-react/core';
                   label: t2("downloads.action.replaceLink"),
                   focusKey: `downloads-replace:${job2.id}`,
                   ...vertical("replace"),
+                  onFocus: () => onFocusDetail(job2),
                   onPress: () => run(job2, "replaceLink")
                 }
               ) : null,
@@ -190,6 +205,7 @@ import { Text, View } from '@ps5-react/core';
                   id: job2.id,
                   action: clearAction(state),
                   run: (name) => run(job2, name),
+                  onFocus: () => onFocusDetail(job2),
                   vertical: vertical("delete")
                 }
               )
@@ -205,4 +221,4 @@ import { Text, View } from '@ps5-react/core';
     (a, b) => shapeOf(a.job) === shapeOf(b.job) && a.autoFocus === b.autoFocus && sameLinks(a.up, b.up) && sameLinks(a.down, b.down)
   );
 
-export { DownloadRow, linksOf, primaryKey };
+export { DeleteButton, DownloadRow, detailCancel, detailPage, detailPrimary, infoShown, linksOf, primaryKey, primary, shownFormat };
