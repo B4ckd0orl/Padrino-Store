@@ -16,6 +16,7 @@ import { archivePassword } from './archive-password.js';
 import { currentConnections } from './connections.js';
 import { debug } from './debug-log.js';
 import { BrowserRequired, archiveRefusal, cancellation, createSourceResolver, sourceKind, webURL } from './download-sources.js';
+import { SourceCooldown, policyFor } from './retry-policy.js';
 import { LINK_PREFIX, captureAnchor, linkForLog, otherSourceLink, validateCapturedLink } from './browser-links.js';
 import { builtInBrowser } from './browser-engine.js';
 import { readJSON } from './read-json.js';
@@ -140,8 +141,9 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       delete job2.phase;
       delete job2.removingFrom;
       const interrupted = BUSY.includes(job2.state);
-      // A wait for a busy host starts over when the app opens again (its own clock is not kept):
-      // the job is queued as any other is, and busyRetries carries how many waits it already had.
+      // A wait for a busy host, or for a source with a policy of its own, starts over when the app
+      // opens again (its own clock is not kept): the job is queued as any other is, and busyRetries
+      // and cooldownWaits carry how many waits they already had.
       delete job2.retryAt;
       return {
         ...job2,
@@ -579,7 +581,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         job2.total = next.sizeBytes || null;
         // Everything the old source resolved or captured belongs to it: the options, the browser
         // route, the part layout (executeSet rebuilds it from the new release) and the retry arms.
-        for (const key of ["options", "browserUrl", "directURL", "parts", "partIndex", "currentSource", "downloadDestination", "inspected", "adopted", "capturedLink", "reresolved", "busyRetries", "retryAt", "stalls"]) delete job2[key];
+        for (const key of ["options", "browserUrl", "directURL", "parts", "partIndex", "currentSource", "downloadDestination", "inspected", "adopted", "capturedLink", "reresolved", "busyRetries", "cooldownWaits", "retryAt", "stalls"]) delete job2[key];
         job2.error = "";
         job2.state = "queued";
         return true;
@@ -943,6 +945,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           await executeSet(job2, signal);
           // Its source answered: however many waits it had for busy hosts, they are over.
           delete job2.busyRetries;
+          delete job2.cooldownWaits;
           delete job2.retryAt;
           return;
         }
@@ -1056,6 +1059,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         delete job2.reresolved;
         // Its source answered: however many waits it had for busy hosts, they are over.
         delete job2.busyRetries;
+        delete job2.cooldownWaits;
         delete job2.retryAt;
         notifications.show(t("downloads.notice.complete"), job2.title);
         if (job2.state === "installer-required" && canInstall()) await install(job2);
@@ -1083,15 +1087,20 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (expired) console.log("[download-queue] the captured link expired while queued; asking for the check again");
         const browser = !refused && (expired || error2 instanceof BrowserRequired || /browser verification required/i.test(cause(error2.message)));
         const retried = job2.state !== "pausing" && !job2.cancelling && browser && active2.transferring && reresolve(job2);
+        // A source with a policy of its own (retry-policy.js) waits on its own clock: the seconds it
+        // asked for, counted per job, so a source that keeps refusing fails past the policy's
+        // maxWaits instead of waiting for ever.
+        const cooling = !refused && !browser && !retried && error2 instanceof SourceCooldown && job2.state !== "pausing" && !job2.cancelling;
+        const cooldown = cooling && cooldownWait(job2, error2);
         // A busy host (429/5xx) still has the file: the wait arms itself and the queue asks again,
         // 3 minutes later and then 10 (BUSY_RETRY_DELAYS). Past those, it fails as any source does.
-        const busy = !refused && !browser && !retried && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
+        const busy = !refused && !browser && !retried && !cooling && job2.state !== "pausing" && !job2.cancelling && BUSY_ANSWER.test(cause(error2.message)) && (job2.busyRetries || 0) < busyRetryDelays.length;
         if (busy) busyWait(job2, error2);
         // A source that fails stays failed: the player picks another. The one exception the player
         // approved (2026-12-28) is a source certainly gone — HTTP 404/410, or Archive.org's own
         // refusal — where the job moves to its next equivalent source by itself (failOver); the
         // automatic switch was otherwise removed on 2026-10-16 at the player's request.
-        if (!retried && !busy && job2.state !== "pausing") {
+        if (!retried && !busy && !cooldown && job2.state !== "pausing") {
           const gone = Boolean(refused) || /\bHTTP (?:404|410)\b/.test(cause(error2.message));
           const switched = !browser && !job2.cancelling && gone && failOver(job2, error2);
           if (switched) {
@@ -1744,6 +1753,34 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         job2.error = `Queue save failed: ${failure.message}`;
         emit2();
       }
+    }
+    // A source with a policy of its own (retry-policy.js): the wait is the seconds it asked for,
+    // read from its own answer, and the policy's maxWaits is how many of them may come in a row
+    // before the source fails as any other does and the player picks another. A wait that has
+    // brought real progress (the policy's progressBytes) starts the count over.
+    function cooldownWait(job2, error2) {
+      const policy = policyFor(error2.kind);
+      if (!policy) return false;
+      if ((job2.written || 0) >= policy.progressBytes) delete job2.cooldownWaits;
+      const attempt = (job2.cooldownWaits || 0) + 1;
+      if (attempt > policy.maxWaits) return false;
+      job2.cooldownWaits = attempt;
+      const delay = Math.max(1, Number(error2.seconds) || 0) * 1e3;
+      job2.retryAt = Date.now() + delay;
+      // Back to the queue's waiting line, as a busy host's wait does (busyWait above): the row keeps
+      // its Pause, and pump() skips it until the clock runs out (ready()).
+      job2.state = "queued";
+      const span = delay >= 60000 ? `${Math.round(delay / 60000)} minutes` : `${Math.max(1, Math.round(delay / 1000))} ${delay < 2000 ? "second" : "seconds"}`;
+      job2.error = `${cause(error2.message).replace(/[.\s]+$/, "")}. Asking again in ${span}.`;
+      debug(`[download-queue] ${job2.id}: ${error2.kind} asked to be left alone for ${span} (wait ${attempt} of ${policy.maxWaits})`);
+      armRetry(job2);
+      try {
+        change();
+      } catch (failure) {
+        job2.error = `Queue save failed: ${failure.message}`;
+        emit2();
+      }
+      return true;
     }
     // Queued, or waiting out a busy host with its own wait already over.
     function ready(job2) {
@@ -2514,6 +2551,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         forgetRetry(job2);
         delete job2.retryAt;
         delete job2.busyRetries;
+        delete job2.cooldownWaits;
         job2.state = "queued";
         job2.error = "";
         change();
@@ -2543,6 +2581,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         forgetRetry(job2);
         delete job2.retryAt;
         delete job2.busyRetries;
+        delete job2.cooldownWaits;
         if (job2.parts?.[job2.partIndex] && !job2.parts[job2.partIndex].completed) {
           job2.parts[job2.partIndex].written = 0;
           delete job2.parts[job2.partIndex].options;

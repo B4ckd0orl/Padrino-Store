@@ -40,6 +40,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - El botón de volver ya no nombra la biblioteca cuando regresa a una ficha que ya no está en el catálogo.
 - Volver atrás ya no puede pisar otro cambio que ocurra en el mismo momento.
 - La fila de géneros ya no pinta una franja blanca sobre sus tarjetas en el borde derecho.
+- Si un proveedor responde «servidor ocupado» (429), la descarga espera el tiempo que él mismo pide y reintenta sola; si sigue negándose, falla para que elijas otra fuente.
 
 ## Archivo
 

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 
 import { BrowserRequired, RESOLVED_KINDS, createSourceResolver, sourceKind } from './download-sources.js';
+import { SourceCooldown } from './retry-policy.js';
 import { pausedFilter, pausedSource } from './paused-hosts.js';
 import { turnBusy } from './net-turn.js';
 
@@ -110,6 +111,36 @@ test('Rootz with no id in its address opens the browser check', async () => {
 test('Rootz behind a DDoS-Guard challenge (403) falls back to the browser check', async () => {
   const http = mockHttp([{ match: /^https:\/\/www\.rootz\.so\/api\/files\/proxy-download\//, status: 403 }]);
   await assert.rejects(createSourceResolver({ http }).resolve(release, {}), (error) => error instanceof BrowserRequired);
+});
+
+// The rate limit is on this connection (one download start every two minutes), so a browser check
+// would meet the same answer: the source cools down on the queue's clock instead, for the fallback
+// its policy names, and the queue asks again by itself when it runs out.
+test('a Rootz rate limit that never lifts cools the source down instead of opening the browser', async () => {
+  const http = {
+    async request(url) {
+      if (url.startsWith('https://www.rootz.so/api/files/proxy-download/'))
+        return { status: 429, ok: false, url, headers: {} };
+      return { status: 404, ok: false, url, headers: {} };
+    },
+  };
+  await assert.rejects(createSourceResolver({ http }).resolve(release, {}), (error) =>
+    error instanceof SourceCooldown && error.kind === 'rootz' && error.seconds === 125 && /HTTP 429/.test(error.message));
+});
+
+// FileKeeper's own answer names the seconds left (Retry-After 600 past 2-3 GB): the wait is that
+// number with the margin, on the queue's clock rather than this resolver's holds.
+test('a FileKeeper rate limit cools the source down for the time it names', async () => {
+  const countdown = '<div id="download-countdown" data-countdown="5" data-code="abcdefghijkl" data-rand="" data-referer="" data-dl-token="t" data-method="" data-has-password="false" data-has-captcha="false"></div>';
+  const http = {
+    async request(url, options = {}) {
+      if ((options.method || 'GET') === 'POST')
+        return { status: 429, ok: false, url, headers: { 'retry-after': '600' }, text: async () => 'Too many requests' };
+      return { status: 200, ok: true, url, headers: { 'content-type': 'text/html' }, text: async () => countdown };
+    },
+  };
+  await assert.rejects(createSourceResolver({ http, wait: async () => {} }).resolve({ url: 'https://filekeeper.net/abcdefghijkl' }, {}), (error) =>
+    error instanceof SourceCooldown && error.kind === 'filekeeper' && error.seconds === 605);
 });
 
 // sharer.sh hands its file out through a grant: one POST to its own API with the page's origin
@@ -263,7 +294,7 @@ test('Datanodes answers the second post with JSON carrying the file address', as
   assert.deepEqual(http.heads, [DN_FILE]);
 });
 
-test('a Datanodes rate limit that never lifts opens the browser, like FileKeeper and Rootz', async () => {
+test('a Datanodes rate limit that never lifts opens the browser: it has no policy of its own', async () => {
   const http = datanodesHttp();
   const inner = http.request;
   http.request = async (url, options = {}) => {

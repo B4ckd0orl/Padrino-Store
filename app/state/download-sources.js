@@ -6,6 +6,7 @@
 // MODIFIED: PAGE_HOSTS, with filecrypt.cc, whose address is the host's own check page (2026-12-29).
 
 import { debug } from "./debug-log.js";
+import { cooldownFor, kindForHost } from "./retry-policy.js";
 
 
   function webURL(value) {
@@ -139,6 +140,11 @@ import { debug } from "./debug-log.js";
       webURL(url);
       const ask = () => http.request(url, { maxBytes: 1024 * 1024, ...options });
       let response = await ask();
+      // A source with a policy of its own decides first (retry-policy.js): its block is on this
+      // client, so the wait belongs on the queue's clock, where the job stays in line and asks again
+      // by itself, instead of this resolver holding it open for as long as the host asked.
+      const cooling = cooldownFor(kindForHost(webURL(url).host), response.status, response.headers);
+      if (cooling) throw cooling;
       // The pause, asked again each time (see BUSY_WAITS_MS above). The host's own Retry-After wins
       // over the clock: a gateway that says "60" is not asked again at 5 s.
       for (let attempt = 0; busyAnswer(response.status) && attempt < busyWaits.length; attempt += 1) {
@@ -283,6 +289,11 @@ import { debug } from "./debug-log.js";
         if (signal?.aborted) throw new Error("Cancelled.");
         next = await ask();
       }
+      // Still rate-limited: the block is on this connection (one download start every two minutes),
+      // so the source cools down on the queue's clock (retry-policy.js) instead of the browser being
+      // opened for a check that would meet the same answer here.
+      const cooling = next.status === 429 && cooldownFor("rootz", next.status, next.headers);
+      if (cooling) throw cooling;
       if (next.status === 404 || next.status === 410) throw new Error(`Source unavailable: HTTP ${next.status}. Choose another source.`);
       if ([401, 403, 429].includes(next.status)) throw new BrowserRequired(url);
       const location2 = next.headers?.location;
