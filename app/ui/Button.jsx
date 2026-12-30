@@ -32,7 +32,9 @@ import { Text, motion, useIsFocused } from '@ps5-react/core';
     const color = ink(variant, focused);
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       icon && /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: size === "icon" ? 20 : 16, color, fill: iconFill ? color : "none" }),
-      label && /* @__PURE__ */ (0, jsx)(Text, { style: [TEXT[variant], TEXT_SIZE[size], focused && variant === "ghost" && { color: "#f2f6f4" }], children: label })
+      // MODIFIED (R1): one line that shrinks inside the button — a long locale wraps otherwise,
+      // and a third line pushes out of the fixed-height row (the detail panel's actions).
+      label && /* @__PURE__ */ (0, jsx)(Text, { style: [TEXT[variant], TEXT_SIZE[size], { numberOfLines: 1, ellipsizeMode: "tail", flexShrink: 1 }, focused && variant === "ghost" && { color: "#f2f6f4" }], children: label })
     ] });
   }
   // `halo: false` gives a primary button the plain ring the page's other buttons have.

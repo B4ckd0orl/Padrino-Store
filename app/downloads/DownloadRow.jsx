@@ -9,7 +9,7 @@ import { STALE_PARTIAL, cause, explainError } from './errors.js';
 import { WAITING, clearAction, shownState, stateLabel } from './labels.js';
 import { shapeOf } from './useQueue.js';
 import { formatLabel, inferFormat, isStoreCdn } from '../game/sources.js';
-import { useT } from '../i18n/index.js';
+import { focusEnd, useLocale, useT } from '../i18n/index.js';
 import { getGame } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
 import { Button2 } from '../ui/Button.jsx';
@@ -25,7 +25,8 @@ import { Text, View } from '@ps5-react/core';
   var ARM_MS = 3e3;
   var primaryKey = (id) => `downloads:${id}`;
   // The detail panel's keys, named beside the row's so the two halves of the split can point at
-  // each other: a row's buttons reach Right for the panel's primary, the panel reaches Left back.
+  // each other: a row's buttons reach across for the panel's primary, the panel reaches back.
+  // Which way "across" is mirrors with the layout (focusEnd/focusStart in i18n/index.js).
   var detailPrimary = (id) => `downloads-detail-primary:${id}`;
   var detailPage = (id) => `downloads-detail-page:${id}`;
   var detailCancel = (id) => `downloads-detail-cancel:${id}`;
@@ -110,6 +111,7 @@ import { Text, View } from '@ps5-react/core';
   }
   function DownloadRowView({ job: job2, game, autoFocus, up, down, run, onOpenGame, onFocusRow, onFocusDetail }) {
     const t2 = useT();
+    const { rtl } = useLocale();
     const { state, release } = job2;
     const shown = shownState(job2);
     const complete = COMPLETE.includes(state);
@@ -120,10 +122,11 @@ import { Text, View } from '@ps5-react/core';
     const infoPage = infoShown(job2) ? () => openGame() : null;
     // Up and Down go from a button to the same button of the row above or below, instead of letting
     // the D-pad pick whatever is nearest: the summary panel sits right of the list and won, so Up from
-    // the first row's X landed on the storage block (2026-10-25). Right goes to the detail panel's
-    // primary for this job, which every button of the row can reach.
-    const vertical = (kind) => ({ nextFocusUp: up?.[kind], nextFocusDown: down?.[kind], nextFocusRight: detailPrimary(job2.id) });
-    // Focusing any button of the row also brings its job up in the detail panel, so the key Right
+    // the first row's X landed on the storage block (2026-10-25). Across goes to the detail panel's
+    // primary for this job — Right in left-to-right, mirrored in the three right-to-left languages —
+    // which every button of the row can reach.
+    const vertical = (kind) => ({ nextFocusUp: up?.[kind], nextFocusDown: down?.[kind], ...focusEnd(rtl, detailPrimary(job2.id)) });
+    // Focusing any button of the row also brings its job up in the detail panel, so the key across
     // points at is always mounted by the time it is pressed.
     const onFocus = () => {
       onFocusRow(job2);

@@ -12,7 +12,7 @@ import { fractionOf, useProgress } from './useQueue.js';
 import { useThroughput } from './useThroughput.js';
 import { formatLabel } from '../game/sources.js';
 import { formatNumber2 } from '../i18n/core.js';
-import { useT } from '../i18n/index.js';
+import { focusStart, useLocale, useT } from '../i18n/index.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
 import { formatBytes } from '../state/size.js';
 import { Button2 } from '../ui/Button.jsx';
@@ -50,6 +50,7 @@ import { Text, View } from '@ps5-react/core';
   }
   function JobDetail({ job, game, run, onOpenGame, onFocus }) {
     const t2 = useT();
+    const { rtl } = useLocale();
     const { id, state, release } = job;
     const shown = shownState(job);
     const complete = COMPLETE.includes(state);
@@ -124,11 +125,12 @@ import { Text, View } from '@ps5-react/core';
           /* @__PURE__ */ (0, jsx)(Text, { style: CHART_TEXT, children: t2("downloads.stats.write").toLocaleUpperCase() })
         ] })
       ] }),
-      // Left from any of these lands back on the row's primary; Down walks the column.
+      // Back toward the list (Left in left-to-right, mirrored in right-to-left) lands on the row's
+      // primary; Down walks the column.
       /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 10 }, children: [
-        /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "md", icon: main.icon, label: t2(main.label), style: { flex: 1 }, focusKey: top, nextFocusDown: page ?? cancel, nextFocusLeft: left, onFocus, onPress: main.onPress }),
-        page ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "secondary", size: "md", icon: "external", label: t2("downloads.action.gamePage"), style: { flex: 1 }, focusKey: page, nextFocusUp: top, nextFocusDown: cancel, nextFocusLeft: left, onFocus, onPress: () => onOpenGame(job) }) : null,
-        /* @__PURE__ */ (0, jsx)(DeleteButton, { id, action: clearAction(state), run: (name) => run(job, name), focusKey: cancel, onFocus, vertical: { nextFocusUp: page ?? top, nextFocusLeft: left } })
+        /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "md", icon: main.icon, label: t2(main.label), style: { flex: 1 }, focusKey: top, nextFocusDown: page ?? cancel, ...focusStart(rtl, left), onFocus, onPress: main.onPress }),
+        page ? /* @__PURE__ */ (0, jsx)(Button2, { variant: "secondary", size: "md", icon: "external", label: t2("downloads.action.gamePage"), style: { flex: 1 }, focusKey: page, nextFocusUp: top, nextFocusDown: cancel, ...focusStart(rtl, left), onFocus, onPress: () => onOpenGame(job) }) : null,
+        /* @__PURE__ */ (0, jsx)(DeleteButton, { id, action: clearAction(state), run: (name) => run(job, name), focusKey: cancel, onFocus, vertical: { nextFocusUp: page ?? top, ...focusStart(rtl, left) } })
       ] })
     ] });
   }
