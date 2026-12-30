@@ -39,6 +39,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - El aviso de ShadowMount ya no aparece al abrir una ficha que todavía no tiene ninguna descarga empezada.
 - El botón de volver ya no nombra la biblioteca cuando regresa a una ficha que ya no está en el catálogo.
 - Volver atrás ya no puede pisar otro cambio que ocurra en el mismo momento.
+- La fila de géneros ya no pinta una franja blanca sobre sus tarjetas en el borde derecho.
 
 ## Archivo
 

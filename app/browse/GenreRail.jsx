@@ -44,8 +44,9 @@ import { FocusScope, ScrollView, View } from '@ps5-react/core';
               onReach: row.reached
             }
           ) }, genre)
-        ) }) }),
-        /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, bottom: 0, right: 0, width: 96, backgroundGradient: { type: "linear", to: "right", stops: [{ color: "transparent", offset: 0 }, { color: "#ffffff", offset: 1 }] } } })
+        // No edge fade over the cards: the mockup's rail has none, and neither does any other
+        // rail here. The row simply runs off the screen edge, as every other row does.
+        ) }) })
       ] })
     ] });
   }
