@@ -18,6 +18,7 @@ import { formatBytes } from '../state/size.js';
 import { Button2 } from '../ui/Button.jsx';
 import { Cover } from '../ui/Cover.jsx';
 import { colors } from '../ui/colors.js';
+import { HAIRLINE } from '../ui/tokens.js';
 import { ProgressBar } from '../ui/ProgressBar.jsx';
 import { Text, View } from '@ps5-react/core';
 
@@ -43,7 +44,7 @@ import { Text, View } from '@ps5-react/core';
   }
   // One cell of the 2x2: a mono caption over the value, the download's own speed in green.
   function Cell({ label, value, accent }) {
-    return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, backgroundColor: "#0a0e11", borderWidth: 1, borderColor: "#ffffff12", borderRadius: 10, paddingHorizontal: 15, paddingVertical: 8, gap: 3 }, children: [
+    return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: HAIRLINE, borderRadius: 10, paddingHorizontal: 15, paddingVertical: 8, gap: 3 }, children: [
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: MONO, fontSize: 16, lineHeight: 18, letterSpacing: 1.5, color: colors.subtle, numberOfLines: 1 }, children: label.toLocaleUpperCase() }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: MONO, fontSize: 20, lineHeight: 24, color: accent ? colors.accentBright : colors.fg, numberOfLines: 1, ellipsizeMode: "tail" }, children: value })
     ] });
@@ -108,7 +109,7 @@ import { Text, View } from '@ps5-react/core';
         ] })
       ] }),
       // Network over disk: the two series share one box so they read against the same scale.
-      /* @__PURE__ */ (0, jsxs)(View, { style: { backgroundColor: "#0a0e11", borderWidth: 1, borderColor: "#ffffff12", borderRadius: 10, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 14 }, children: [
+      /* @__PURE__ */ (0, jsxs)(View, { style: { backgroundColor: colors.surface, borderWidth: 1, borderColor: HAIRLINE, borderRadius: 10, paddingTop: 10, paddingBottom: 8, paddingHorizontal: 14 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: CHART_TEXT, children: t2("downloads.stats.download").toLocaleUpperCase() }),
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 8 }, children: [

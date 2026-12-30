@@ -21,6 +21,8 @@ import { useFreeSpace } from './useFreeSpace.js';
 import { useShadowMount } from './useShadowMount.js';
 import { formatPercent2 } from '../i18n/core.js';
 import { useT } from '../i18n/index.js';
+import { colors } from '../ui/colors.js';
+import { HAIRLINE } from '../ui/tokens.js';
 import { editionsOf, listedId } from '../state/catalog.js';
 import { BUSY, COMPLETE } from '../state/download-queue.js';
 import { downloadRoot, setDownloadRoot, storageIndex } from '../state/download-root.js';
@@ -251,7 +253,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
         icon: "list",
         label: t2("download.otherSource.label"),
         detail: t2("download.otherSource.detail"),
-        onSelect: () => chooseSource(),
+        onSelect: () => chooseSource(moreFocus),
         next: true
       } : null
     ].filter(Boolean) : [];
@@ -297,8 +299,15 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
     (0, useEffect)(() => {
       if (canDownload(game) && disabled) focusLater(`favorite:${game.id}`);
     }, []);
+    // The queue already holds a finished job when the page opens, so status starts COMPLETE for
+    // an installed title: the toast and its sound belong to the completion that just happened,
+    // not to every visit of a download that finished long ago.
+    const wasComplete = (0, useRef)(COMPLETE.includes(status));
     (0, useEffect)(() => {
-      if (!COMPLETE.includes(status)) return;
+      const complete = COMPLETE.includes(status);
+      const finished = complete && !wasComplete.current;
+      wasComplete.current = complete;
+      if (!finished) return;
       setPulse(true);
       onDownloaded();
     }, [status]);
@@ -401,7 +410,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
             /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }], children: driveName(roots[storage]) }),
             room !== null ? /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }], children: t2("download.free", { size: formatBytes(room) }) }) : null
           ] }),
-          /* @__PURE__ */ (0, jsx)(View, { style: { height: 12, borderRadius: 7, backgroundColor: "#12171b", borderWidth: 1, borderColor: "#ffffff12", overflow: "hidden", flexDirection: "row" }, children: fill > 0 ? /* @__PURE__ */ (0, jsx)(
+          /* @__PURE__ */ (0, jsx)(View, { style: { height: 12, borderRadius: 7, backgroundColor: "#12171b", borderWidth: 1, borderColor: HAIRLINE, overflow: "hidden", flexDirection: "row" }, children: fill > 0 ? /* @__PURE__ */ (0, jsx)(
             View,
             {
               style: lacking ? { width: Math.round((RAIL_INNER - 2) * fill), backgroundColor: "#fbbf24" } : { width: Math.round((RAIL_INNER - 2) * fill), backgroundGradient: { type: "linear", to: "right", stops: [{ color: "#45e82b", offset: 0 }, { color: "#86ff6a", offset: 1 }] } }
@@ -445,7 +454,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
             {
               ...(focusable ? { focusKey: key, nextFocusDown: after(key), onPress: () => pick2(item.index) } : {}),
               style: (_state) => [
-                { position: "relative", backgroundColor: "#0a0e11", borderWidth: 1, borderColor: chosen ? "#45e82b" : "#ffffff14", borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, gap: 7 },
+                { position: "relative", backgroundColor: colors.surface, borderWidth: 1, borderColor: chosen ? colors.accent : HAIRLINE, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, gap: 7 },
                 _state.focused ? { backgroundColor: "#12171b" } : null
               ],
               children: [

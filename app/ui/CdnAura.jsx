@@ -4,6 +4,7 @@ import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect } from 'react';
 import { Animated, Easing, Path, Svg, View, motion, useAnimatedValue } from '@ps5-react/core';
 import { px } from './scale.js';
+import { HAIRLINE } from './tokens.js';
 
   var SHINE_MS = 6e3;
   var DANCE = [
@@ -27,7 +28,7 @@ import { px } from './scale.js';
     angle: 115,
     stops: [
       { color: "#ffffff00", offset: 0.32 },
-      { color: "#ffffff14", offset: 0.5 },
+      { color: HAIRLINE, offset: 0.5 },
       { color: "#ffffff00", offset: 0.68 }
     ]
   } };

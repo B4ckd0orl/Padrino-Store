@@ -4,7 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { SHOT, THUMB } from './art.js';
-import { useT } from '../i18n/index.js';
+import { useT, useLocale } from '../i18n/index.js';
 import { FocusFrame } from '../ui/FocusRing.jsx';
 import { HINT, useHints } from '../ui/Legend.jsx';
 import { FocusScope, Image, Text, View, motion } from '@ps5-react/core';
@@ -12,9 +12,10 @@ import { FocusScope, Image, Text, View, motion } from '@ps5-react/core';
   var HINTS6 = [{ button: "cross", label: "hints.view" }, HINT.back, HINT.favorite, HINT.sections];
   function MainShot({ shots, index }) {
     const t2 = useT();
+    const { rtl } = useLocale();
     return /* @__PURE__ */ (0, jsxs)(View, { style: [{ position: "relative", overflow: "hidden", borderRadius: 18, backgroundColor: "#12171b" }, SHOT], children: [
       /* @__PURE__ */ (0, jsx)(Image, { source: { uri: shots[index].url }, style: [{ borderRadius: 18 }, SHOT], resizeMode: "cover" }),
-      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", right: 24, bottom: 24, borderRadius: 14999, backgroundColor: "#06080ab3", paddingHorizontal: 15, paddingVertical: 6 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }) })
+      /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", ...(rtl ? { left: 24 } : { right: 24 }), bottom: 24, borderRadius: 14999, backgroundColor: "#06080ab3", paddingHorizontal: 15, paddingVertical: 6 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }) })
     ] });
   }
   function MediaGallery({ shots, nextDown, onOpen }) {

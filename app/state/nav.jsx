@@ -35,7 +35,9 @@ import { useFocus } from '@ps5-react/core';
       const focusLater = (target) => setRequest((last) => ({ target, n: (last?.n ?? 0) + 1 }));
       const push = (screen2, from) => {
         if (screen2.name === "game") recordVisit(screen2.id);
-        setStack((list) => [...list.slice(0, -1), { ...list[list.length - 1], from }, screen2]);
+        // A caller that names no origin keeps the one already stored: the toast's own navigation
+        // arrives without a key, and wiping it would cost the next Back its focus restoration.
+        setStack((list) => [...list.slice(0, -1), { ...list[list.length - 1], ...(from ? { from } : {}) }, screen2]);
       };
       return {
         focusLater,

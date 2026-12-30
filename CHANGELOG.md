@@ -29,6 +29,12 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - La biblioteca termina ya con el nombre de Padrino Store en los 28 idiomas.
 - Al abrir una ficha desde Archivos, Comprimir o Ajustes, el botón de volver ya no sale con texto sin traducir.
 - La pantalla de bienvenida usa ahora los mismos colores que el resto de la app.
+- Abrir la ficha de un juego ya descargado ya no reproduce el aviso ni el sonido de «descarga completa».
+- Volver atrás tras entrar a un juego desde el aviso de descarga ya no pierde el foco de la lista.
+- El contador de fotos y el margen del visor se colocan bien también en los idiomas de derecha a izquierda.
+- La ventana de consejos de descarga ya no busca un botón cuando no hay consejos que mostrar.
+- Al elegir «Otra fuente» desde Opciones, el foco vuelve al botón que abrió esa lista.
+- Las tarjetas de fuente, el panel de detalle y la barra superior usan ya los bordes y fondos compartidos de la app.
 
 ## Archivo
 

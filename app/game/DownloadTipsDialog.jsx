@@ -130,9 +130,6 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     const t2 = useT();
     const [open, setOpen] = (0, useState)(false);
     const { focusLater } = useNavActions();
-    (0, useEffect)(() => {
-      focusLater("tips:toggle");
-    }, []);
     const { name, detail: detail2, size } = describeSource(release);
     const notes = notesFor(release);
     const kind = accessKind(release);
@@ -162,6 +159,11 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     if (requiredFirmware(release) !== null) tipKeys.push("firmware");
     if (releases.some((item) => isDlc(item) || isPatchOnly(item))) tipKeys.push("fullGame");
     if (releases.length > 1) tipKeys.push("top", "retry");
+    // The toggle only exists when there is a tip to open: asking for a key that is never
+    // registered makes the focus request poll for its whole give-up window for nothing.
+    (0, useEffect)(() => {
+      if (tipKeys.length) focusLater("tips:toggle");
+    }, []);
     const proceed = () => {
       onClose();
       submit();

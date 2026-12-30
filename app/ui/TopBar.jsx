@@ -19,7 +19,7 @@ import { Text, View, motion } from '@ps5-react/core';
     const { locale } = useLocale();
     const immersive = useIsImmersive();
     const { on } = useSections();
-    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, right: 0, left: 0, height: TOPBAR_H, zIndex: 45, flexDirection: "row", alignItems: "center", gap: 24, paddingHorizontal: 44, backgroundColor: "#080a0cf2", borderBottomWidth: 1, borderBottomColor: "#ffffff12" }, immersive ? { display: "none" } : null], children: [
+    return /* @__PURE__ */ (0, jsx)(View, { style: [{ position: "absolute", top: 0, right: 0, left: 0, height: TOPBAR_H, zIndex: 45, flexDirection: "row", alignItems: "center", gap: 24, paddingHorizontal: 44, backgroundColor: "#080a0cf2", borderBottomWidth: 1, borderBottomColor: HAIRLINE }, immersive ? { display: "none" } : null], children: [
       // The mockup's topline: a green breath across the very top edge, decoration only.
       /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", top: 0, right: 0, left: 0, height: 2, backgroundGradient: { type: "linear", to: "right", stops: [{ color: "transparent", offset: 0 }, { color: "#45e82b99", offset: 0.5 }, { color: "transparent", offset: 1 }] } } }),
       // The brand: the sticker beside the store's own name (never translated).

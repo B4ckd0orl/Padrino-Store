@@ -4,7 +4,7 @@ import '../assets/Inter-Regular.ttf';
 import { jsx, jsxs } from 'react/jsx-runtime';
 import { useEffect, useRef, useState } from 'react';
 import { THUMB, VIEW } from './art.js';
-import { useT } from '../i18n/index.js';
+import { useT, useLocale } from '../i18n/index.js';
 import { useImmersive } from '../state/nav.jsx';
 import { ButtonHints } from '../ui/ButtonHints.jsx';
 import { FocusFrame } from '../ui/FocusRing.jsx';
@@ -14,6 +14,7 @@ import { FocusScope, Image, Text, View, useFocus } from '@ps5-react/core';
   var stripKey = (i) => `shot-view:${i}`;
   function ShotViewer({ shots, start, onClose }) {
     const t2 = useT();
+    const { rtl } = useLocale();
     const [index, setIndex] = (0, useState)(start);
     const { focus: focus2 } = useFocus();
     const step = (delta) => focus2(stripKey((index + delta + shots.length) % shots.length));
@@ -46,7 +47,7 @@ import { FocusScope, Image, Text, View, useFocus } from '@ps5-react/core';
       /* @__PURE__ */ (0, jsx)(View, { style: { position: "absolute", left: 0, right: 0, bottom: 0, height: 288, backgroundGradient: { type: "linear", to: "top", stops: [{ color: "#000000", offset: 0 }, { color: "#ffffff00", offset: 1 }] } } }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { position: "absolute", left: 0, right: 0, bottom: 0 }, children: [
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12 }, children: [
-          /* @__PURE__ */ (0, jsx)(Text, { style: { marginRight: 18, width: 96, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }),
+          /* @__PURE__ */ (0, jsx)(Text, { style: { ...(rtl ? { marginLeft: 18 } : { marginRight: 18 }), width: 96, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.shotPosition", { index: index + 1, total: shots.length }) }),
           shots.map(
             (shot, i) => /* @__PURE__ */ (0, jsxs)(
               View,
