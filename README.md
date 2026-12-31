@@ -253,11 +253,44 @@ y te repone el icono.
 En CI corre en `ubuntu-24.04` con clang 18. **Cada push a `main`** construye y publica
 una release automáticamente: el tag es `v1.<run_number>` (siempre creciente), y la release
 incluye `PadrinoStore.exfat`, `update.zip` (imagen) y `update-app.zip` (carpeta).
-**Cada push también pasa la suite de tests** (`test.yml`): sintaxis, tests de la app y del
-framework, sin compilar nada.
+**Cada push también pasa la suite de tests** (`test.yml`): los tests de la app y la validación
+del feed de actualización, sin compilar nada. La suite del framework queda afuera a propósito:
+necesita la toolchain nativa (ver «Suite de tests»).
 
 También podés disparar un build manual desde **Actions → Run workflow** eligiendo
 cualquier rama (útil para hotfix sin tocar `main`).
+
+</details>
+
+<details>
+<summary><b>Suite de tests</b></summary>
+
+<br>
+
+`npm run test:app` corre solo los tests de la app (`app/**/*.test.mjs`): estado, descargas,
+i18n, catálogo y reglas de UI (tamaños de letra, paleta, foco). No necesita toolchain, solo
+Node 22, y es lo único que corre en CI.
+
+`npm test` agrega la suite del framework: corre la de la app y después
+`cd ps5-react && npm test` (`python3 tools/cli.py test`), que compara el render del preview y
+lanza además los tests en JS del framework. Requiere `python3` y la toolchain nativa
+(clang, cmake, ninja, nasm).
+
+**En Windows `tools/cli.py` no corre**: importa `fcntl`, que solo existe en POSIX. Dos caminos:
+
+- Los tests en JS del framework (tailwind, motion, foco, runtime) son `node --test` puros y
+  corren en Windows también:
+
+  ```sh
+  node --test "ps5-react/tools/tailwind/*.test.mjs" "ps5-react/runtime/js/**/*.test.mjs"
+  ```
+
+- La suite completa del framework (la comparación de render y los tests en Python) necesita
+  WSL, macOS o Linux, con `python3` y la toolchain de arriba.
+
+En CI, `test.yml` (cada push y cada PR) corre `npm run test:app` y valida el feed de
+actualización; la suite del framework queda afuera a propósito porque necesita la toolchain
+nativa, y `build.yml` compila el framework junto con la app en cada push.
 
 </details>
 
