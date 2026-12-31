@@ -2689,7 +2689,15 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           else void captureBrowserLink(job2, source2, session);
           return;
         }
-        if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Open this source on another device.");
+        if (!linking?.openURL(webURL(job2.browserUrl).url)) {
+          // The dialog has to show this: a refused open used to throw with the job carrying no
+          // capture state at all, so nothing told the player why nothing opened — the failed
+          // capture's dialog is what offers the file link by hand (downloads/BrowserCaptureDialog.jsx).
+          job2.captureState = "failed";
+          job2.captureError = "The browser could not open. Open this source on another device.";
+          change();
+          throw new Error(job2.captureError);
+        }
         job2.message = t("downloads.afterVerification");
         change();
       },

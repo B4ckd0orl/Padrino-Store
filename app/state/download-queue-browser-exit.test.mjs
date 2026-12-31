@@ -13,7 +13,7 @@ const {createDownloadQueue} = await import('./download-queue.js');
 const ROOT = '/data';
 const TITLE = 'CUSA12345';
 
-function harness() {
+function harness({capture = true} = {}) {
   const files = new Map();
   const dirs = new Set([ROOT, ROOT + '/downloads', ROOT + '/downloads/files']);
   const fs = {
@@ -80,7 +80,7 @@ function harness() {
     dataDir: ROOT, platform: 'desktop',
     notifications: {show() {}}, power: {keepAwake() {}},
     sources: {resolve: async entry => ({url: entry.url})},
-    linking, browserCapture,
+    linking, browserCapture: capture ? browserCapture : undefined,
   });
   return {queue, opened, armed, tasks, attempts: () => attempts, failOpen: () => { refuses = true; }};
 }
@@ -175,4 +175,17 @@ test('stopping a capture says which path stopped it', async () => {
     queue.cancelBrowserCapture(second.id);
     assert.ok(said.some(line => line.includes('capture stopped: the dialog or the page closed it')), said.join('\n'));
   });
+});
+
+test('a browser that refuses to open leaves the dialog in failed, not silent', async () => {
+  // A host with no capture API opens the console's browser itself (state/download-queue.js
+  // openBrowser): its refusal used to throw with the job carrying no state at all, so the player
+  // saw nothing happen.
+  const {queue, opened, failOpen} = harness({capture: false});
+  const job = await waitingForLink(queue, queue.enqueue(game, release, ROOT));
+  failOpen();
+  assert.throws(() => queue.openBrowser(job.id), /The browser could not open/);
+  assert.equal(opened.length, 1, 'the open was attempted');
+  assert.equal(job.captureState, 'failed', 'the dialog shows the failure');
+  assert.match(job.captureError, /browser could not open/);
 });
