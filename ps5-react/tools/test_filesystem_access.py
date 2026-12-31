@@ -32,7 +32,11 @@ def main():
     (headers / "platform/ps5/system.hpp").write_text(
         '#pragma once\nnamespace hui::sys { template<class... T> void log(const char*, T...) {} }\n')
     root_test = build / "test-filesystem-roots"
+    # filesystem_access.cpp is compiled into this test as-is, and since the console's WebKit work
+    # it pulls web_browser.hpp, which lives in native/shared - the same include root the PS5 build
+    # passes (build_ps5.py's `includes`). Without it the host compile cannot find the header.
     run(["clang++", "-std=c++20", "-Wall", "-Wextra", "-Werror", "-I", headers,
+         "-I", ROOT / "native/shared",
          "-I", client / "examples/sandbox-elevation", ROOT / "tools/test_filesystem_roots.cpp", "-o", root_test])
     run([root_test])
     # The enabler request: a process the console has not freed must never be told it was, and
