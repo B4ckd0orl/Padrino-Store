@@ -2352,7 +2352,12 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           session.task = browserCapture.capture({ prefix: LINK_PREFIX, suffix: `/${anchor}`, timeoutSeconds: seconds, rejected, resume });
           if (!resume) {
             await armedCapture(session.task);
-            if (!current()) return;
+            if (!current()) {
+              // Nobody ever said why the browser stayed closed: the session ended while the first
+              // pass settled (stopCapture names who ended it), so this exit says it too.
+              debug(`[browser-capture] the capture went stale before the browser opened (${job2.id} is ${job2.state})`);
+              return;
+            }
             debug("[browser-capture] capture armed; opening browser");
             if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           }
@@ -2413,7 +2418,13 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         });
         debug(`[browser-capture] handoff finished; state: ${job2.state}`);
       } catch (error2) {
-        if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) return;
+        if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) {
+          // The session ended while this failure was in flight, so the report below would name a
+          // capture that is already gone: dropped silently, the failure said nothing at all (a log
+          // with no "failed:" line and a capture that stopped on its own).
+          debug(`[browser-capture] ${job2.id}: dropping a failure from a capture that is no longer current: ${error2.message}`);
+          return;
+        }
         console.log("[browser-capture] failed:", error2.message);
         session.cancel.cancel();
         session.task?.cancel();
