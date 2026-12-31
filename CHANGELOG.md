@@ -49,3 +49,6 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 
 El historial de versiones anteriores vive en las releases de GitHub
 (https://github.com/B4ckd0orl/Padrino-Store/releases).
+
+La release v1.85 llegó a publicarse y se retiró después: hoy no queda tag
+ni release con ese número (por eso el salto de v1.84 a v1.86).
