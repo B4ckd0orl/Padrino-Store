@@ -6,8 +6,11 @@ import { formatBytes } from '../state/size.js';
 import { MARGIN2, stillNeeded } from '../state/space.js';
 import { DownloadFormats } from '@ps5-react/core';
 
+  // A size no PS5 game has (the catalog once carried a host pack's 20 TB as a game's): unknown,
+  // never "this drive does not fit" — the check must not refuse what it cannot know (AUD-04).
+  var PLAUSIBLE_BYTES = 2 * 1024 ** 4;
   function spaceNeeded(release, root2) {
-    if (!release?.sizeBytes) return 0;
+    if (!release?.sizeBytes || release.sizeBytes > PLAUSIBLE_BYTES) return 0;
     let artifact2;
     try {
       artifact2 = release.parts ? void 0 : DownloadFormats.artifact(release, root2);

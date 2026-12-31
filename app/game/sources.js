@@ -144,7 +144,8 @@ import { formatBytes } from '../state/size.js';
     return {
       name: release.provider.replace(/^www\./, ""),
       detail: speed ? [detail2, t(speed)].filter(Boolean).join(" \xB7 ") : detail2,
-      size: release.sizeBytes ? formatBytes(release.sizeBytes) : null,
+      // Over 2 TB is not a game's size (a host pack's bytes): shown as unknown, not as 20 TB (AUD-04).
+      size: release.sizeBytes && release.sizeBytes <= 2 * 1024 ** 4 ? formatBytes(release.sizeBytes) : null,
       group: release.unavailableReason ? "unavailable" : reach,
       reason: release.unavailableReason ?? null,
       status: release.unavailableReason ? null : compatibility(release),
