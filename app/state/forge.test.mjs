@@ -474,6 +474,40 @@ test('watch hands over each poll and stops on demand', async () => {
   assert.deepEqual(seen, [0]);
 });
 
+test('watch stretches its wait while the engine refuses and resets on an answer', async () => {
+  // Every refused poll used to land at the same rate whatever happened: the store's own
+  // subscription kept hammering a console with no engine for a whole session, and each attempt
+  // was a connection the native layer retried on its own -- the 8095 burst that took a fifth of
+  // a real log. The wait has to grow with the silence and come back on the first answer.
+  const waits = [];
+  let engineUp = false;
+  const {forge} = world({
+    handler: () => engineUp ? ok({instance: 'forge', jobs: []}) : refused(503, 'unreachable'),
+    wait: ms => { waits.push(ms); return Promise.resolve(); },
+  });
+  const seen = [];
+  let stop;
+  const quiet = new Promise(resolve => {
+    stop = forge.watch((list, error) => {
+      seen.push(error ? 'down' : 'up');
+      if (seen.length === 4) resolve();
+    }, {intervalMs: 10, maxIntervalMs: 640});
+  });
+  await within(quiet);
+  stop();
+  assert.deepEqual(seen, ['down', 'down', 'down', 'down']);
+  // ×4 per failure, capped: 10 -> 40 -> 160 -> 640 (the ceiling wins from here on).
+  assert.deepEqual(waits, [40, 160, 640, 640]);
+  // The first answer is what brings the full rate back for the polls that follow it.
+  engineUp = true;
+  const back = new Promise(resolve => {
+    stop = forge.watch(list => { if (list) resolve(); }, {intervalMs: 10, maxIntervalMs: 640});
+  });
+  await within(back);
+  stop();
+  assert.deepEqual(waits, [40, 160, 640, 640, 10], 'an answering engine polls at the base interval');
+});
+
 test('subscribe runs one loop for every listener and stops with the last', async () => {
   const {forge} = world({
     handler: () => ok({instance: 'forge', jobs: []}),

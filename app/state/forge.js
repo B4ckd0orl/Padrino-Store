@@ -459,11 +459,16 @@ import { releaseAwake, requestAwake } from './keep-awake.js';
     }
 
     /**
-     * Polls the engine every intervalMs (2-3 s) and hands the normalized list -- or the failure --
-     * to listener. The returned function stops the loop; nothing accumulates between ticks.
+     * Polls the engine and hands the normalized list -- or the failure -- to listener. The first
+     * poll runs immediately; while the engine does not answer the wait stretches (×4 per failure,
+     * capped) because every failed poll is a refused connection the native layer retries on its
+     * own -- the 8095 burst that filled a whole log while nothing was being compressed -- and the
+     * first answer brings the interval back, so a running pack still shows at full rate. The
+     * returned function stops the loop; nothing accumulates between ticks.
      */
-    function watch(listener, { intervalMs = 2500 } = {}) {
+    function watch(listener, { intervalMs = 2500, maxIntervalMs = 6e4 } = {}) {
       let stopped = false;
+      let pause = intervalMs;
       (async () => {
         while (!stopped) {
           let list = null;
@@ -480,7 +485,8 @@ import { releaseAwake, requestAwake } from './keep-awake.js';
           } catch (error) {
             console.log(`[forge] watch listener: ${error.message}`);
           }
-          if (!stopped) await wait(intervalMs);
+          pause = failure ? Math.min(pause * 4, maxIntervalMs) : intervalMs;
+          if (!stopped) await wait(pause);
         }
       })().catch(() => {});
       return () => {
