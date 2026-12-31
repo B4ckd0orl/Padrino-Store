@@ -172,16 +172,16 @@ test('every language carries the play-time strings', () => {
   assert.equal(t('game.facts.hours', {n: 0.5}), '0.5 h');
 });
 
-// The queue-finished notice and the auto power-off setting row (state/download-queue.js,
-// ui/SettingsScreen.jsx) name themselves in every language: no console left running overnight
-// gets an English-only power-off row or notification.
-test('every language carries the queue-finished strings', () => {
+// The auto power-off setting row (ui/SettingsScreen.jsx) names itself in every language: no
+// console left running overnight gets an English-only power-off row. (The queue-finished notice
+// this test once guarded with it, downloads.notice.queueDone, went unused and was removed.)
+test('every language carries the auto power-off strings', () => {
   const dir = new URL('./locales/', import.meta.url);
   const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
   assert.ok(locales.length >= 28, `${locales.length} idiomas`);
   for (const file of locales) {
     const catalog = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
-    for (const key of ['downloads.notice.queueDone', 'settings.autoPowerOff', 'settings.autoPowerOffDetail']) {
+    for (const key of ['settings.autoPowerOff', 'settings.autoPowerOffDetail']) {
       assert.equal(typeof catalog[key], 'string', `${file} falta ${key}`);
       assert.ok(catalog[key].length > 0, `${file} ${key} vacía`);
       assert.doesNotThrow(() => compile(catalog[key]), `${file} ${key}`);
@@ -189,7 +189,7 @@ test('every language carries the queue-finished strings', () => {
   }
   configure(read, en);
   setLocale('en');
-  assert.equal(t('downloads.notice.queueDone'), 'Downloads finished');
+  assert.equal(t('settings.autoPowerOff'), 'Turn off when finished');
   assert.equal(t('settings.autoPowerOff'), 'Turn off when finished');
   assert.equal(t('settings.autoPowerOffDetail'), 'The console turns itself off 30 seconds after the download queue has finished.');
 });
