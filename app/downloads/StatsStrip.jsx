@@ -19,7 +19,7 @@ import { Text, View } from '@ps5-react/core';
       first ? null : rtl ? { borderRightWidth: 1, borderColor: "#45e82b33" } : { borderLeftWidth: 1, borderColor: "#45e82b33" }
     ], children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 2 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#5f6d68", letterSpacing: 1, lineHeight: 24 }, children: label }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: "#f2f6f4", letterSpacing: 1, lineHeight: 24 }, children: label }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { width: 210, fontFamily: "Inter-Regular", fontSize: 24, fontWeight: 600, color: "#f2f6f4", lineHeight: 32 }, children: value })
       ] }),
       chart

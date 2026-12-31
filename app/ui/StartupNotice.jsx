@@ -18,18 +18,18 @@ import { Button2 } from './Button.jsx';
 import { FocusScope, Image, Text, View } from '@ps5-react/core';
 
 var LOGO = { fontFamily: "JetBrainsMono-Regular", fontSize: 54, lineHeight: 66, color: "#45e82b", textAlign: "center", writingDirection: "ltr" };
-var TAG = { fontFamily: "Inter-Regular", fontSize: 24, lineHeight: 34, color: "#98a4a0", textAlign: "center", width: 1400 };
+var TAG = { fontFamily: "Inter-Regular", fontSize: 24, lineHeight: 34, color: "#f2f6f4", textAlign: "center", width: 1400 };
 var ROW = { flexDirection: "row", gap: 32 };
 var CARD = { width: 640, borderWidth: 1, borderColor: "#1a2126", borderRadius: 18, backgroundColor: "#12171b", paddingVertical: 24, paddingHorizontal: 36, flexDirection: "row", alignItems: "center", gap: 24 };
 var ICON = { width: 84, height: 84, borderRadius: 16, alignItems: "center", justifyContent: "center" };
 var ICON_TEXT = { fontFamily: "JetBrainsMono-Regular", fontSize: 34, lineHeight: 44, color: "#06080a" };
 var BODY = { flex: 1, gap: 6 };
 var NAME = { fontFamily: "JetBrainsMono-Regular", fontSize: 27, lineHeight: 36, color: "#f2f6f4" };
-var DESC = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#98a4a0" };
+var DESC = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#f2f6f4" };
 var LINK = { fontFamily: "JetBrainsMono-Regular", fontSize: 21, lineHeight: 30, color: "#45e82b", writingDirection: "ltr" };
 var LINK_TG = { fontFamily: "JetBrainsMono-Regular", fontSize: 21, lineHeight: 30, color: "#00d2ef", writingDirection: "ltr" };
 var ART = { width: 440, height: 440, borderRadius: 20 };
-var CLOSING = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#98a4a0", textAlign: "center", width: 1400 };
+var CLOSING = { fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#f2f6f4", textAlign: "center", width: 1400 };
 function StartupNotice({ onDone }) {
   const t = useT();
   return /* @__PURE__ */ (0, jsx)(

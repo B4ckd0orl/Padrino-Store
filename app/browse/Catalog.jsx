@@ -89,7 +89,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
             // A child of the focusable row, so useIsFocused reads this row's focus and not the
             // page's: the title brightens while the row sits under the cursor.
             (0, jsx)(ListRowTitle, { game }),
-            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
+            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 24 }, children: statsOf(game, regionOf(game)).join(" \xB7 ") })
           ] }),
           // The console already holds it (state/installed.js, as the cards' badge): at the row's far
           // edge, so rows with and without it keep their text aligned.
@@ -195,7 +195,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
       /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#04120a" : "#f2f6f4d9", lineHeight: 30 }, focused && !current ? { color: "#f2f6f4" } : null], children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#04120a99" : "#98a4a0", lineHeight: 30 }, children: String(count) })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#04120a99" : "#f2f6f4", lineHeight: 30 }, children: String(count) })
     ] });
   }
   function KindChip({ id, label, count, current, onPress }) {
@@ -256,7 +256,7 @@ import { FocusScope, Image, Text, View, VirtualList, useControllerEvents, useIsF
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 4, height: 26, borderRadius: 14999, backgroundColor: "#45e82b" } }),
         /* @__PURE__ */ (0, jsxs)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: [
           fitBytes(title, SPAN_MAX),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#5f6d68" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#f2f6f4" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { zIndex: 10, marginTop: 24, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 }, children: [

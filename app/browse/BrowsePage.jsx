@@ -29,7 +29,7 @@ import { FocusScope, ScrollView, Text, View } from '@ps5-react/core';
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { marginHorizontal: -48, marginTop: 120, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: "#45e82b33", paddingHorizontal: 48, paddingVertical: 48 }, children: [
       /* @__PURE__ */ (0, jsx)(Logo, { color: colors.muted }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", lineHeight: 30 }, children: t2("browse.footer") })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("browse.footer") })
     ] });
   }
   var MIGRATE_GUIDE = "github.com/B4ckd0orl/Padrino-Store";
@@ -39,7 +39,7 @@ import { FocusScope, ScrollView, Text, View } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 18, borderRadius: 18, borderWidth: 1, borderColor: "#45e82b33", backgroundColor: "#0c1014", paddingHorizontal: 30, paddingVertical: 18 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "alert", size: 18, color: colors.muted }),
       /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 3 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("browse.folderInstall") }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("browse.folderInstall") }),
         /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: MIGRATE_GUIDE })
       ] })
     ] });

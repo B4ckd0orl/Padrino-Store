@@ -155,7 +155,7 @@ import { Text, View } from '@ps5-react/core';
                 /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 42, letterSpacing: -0.68 }, children: job2.title }),
                 /* @__PURE__ */ (0, jsxs)(View, { style: { width: 285, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 9 }, children: [
                   cdn ? /* @__PURE__ */ (0, jsx)(CdnSpark, { size: 13 }) : null,
-                  /* @__PURE__ */ (0, jsx)(Text, { style: cdn ? { maxWidth: 285, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { width: 285, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: meta })
+                  /* @__PURE__ */ (0, jsx)(Text, { style: cdn ? { maxWidth: 285, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { width: 285, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: meta })
                 ] })
               ] }),
               /* @__PURE__ */ (0, jsx)(
@@ -172,7 +172,7 @@ import { Text, View } from '@ps5-react/core';
                   detail: shown === "finishing" ? t2("downloads.writingToDisk") : null
                 }
               ),
-              note ? /* @__PURE__ */ (0, jsx)(Text, { style: problem ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: mismatch ? "#fbbf24" : "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: note }) : null
+              note ? /* @__PURE__ */ (0, jsx)(Text, { style: problem ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: mismatch ? "#fbbf24" : "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: note }) : null
             ] }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 12 }, children: [
               infoPage ? /* @__PURE__ */ (0, jsx)(InfoButton, { id: job2.id, onPress: infoPage, onFocus, vertical: vertical("info") }) : null,

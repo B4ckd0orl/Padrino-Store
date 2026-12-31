@@ -30,10 +30,10 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
     const lines = changelogLines(body);
     if (!lines.length) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { width: "100%", gap: 10 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, color: "#5f6d68", letterSpacing: 2 }, children: title.toLocaleUpperCase() }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 16, color: "#f2f6f4", letterSpacing: 2 }, children: title.toLocaleUpperCase() }),
       /* @__PURE__ */ (0, jsx)(ScrollView, { style: { maxHeight: 460 }, children: /* @__PURE__ */ (0, jsx)(View, { style: { gap: 8, paddingRight: 8 }, children: lines.map((line) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "flex-start", gap: 12 }, children: [
         /* @__PURE__ */ (0, jsx)(View, { style: { width: 6, height: 6, borderRadius: 3, marginTop: 10, backgroundColor: "#45e82b" } }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0", lineHeight: 30 }, children: line })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", lineHeight: 30 }, children: line })
       ] }, line)) }) })
     ] });
   }
@@ -85,20 +85,20 @@ import { BackHandler, FocusScope, Image, ScrollView, Text, View } from '@ps5-rea
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 36 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 20, color: "#5f6d68", letterSpacing: 3 }, children: label }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 20, color: "#f2f6f4", letterSpacing: 3 }, children: label }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 54, fontWeight: 600, color: "#f2f6f4", letterSpacing: -1.35 }, children: `v${update.version}` }),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 23, color: "#98a4a0" }, children: `v${VERSION}  \u2192  v${update.version}` })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "JetBrainsMono-Regular", fontSize: 23, color: "#f2f6f4" }, children: `v${VERSION}  \u2192  v${update.version}` })
           ] }),
           state ? null : /* @__PURE__ */ (0, jsxs)(View, { style: { width: 700, gap: 18 }, children: [
             error2 ? error2.map((text) => /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#fbbf24", lineHeight: 32 }, children: text }, text)) : null,
             !error2 && installed ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 8 }, children: [
-              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#98a4a0", lineHeight: 32 }, children: t2("update.reopenInstalled", { version: update.version }) }),
+              /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#f2f6f4", lineHeight: 32 }, children: t2("update.reopenInstalled", { version: update.version }) }),
               update.stuck ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#fbbf24", lineHeight: 32 }, children: t2("update.restartConsole") }) : null
             ] }) : null,
             !error2 && !installed ? /* @__PURE__ */ (0, jsx)(Changelog, { body: update.notes, title: t2("update.changelog") }) : null,
-            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#98a4a0", lineHeight: 32 }, children: t2("update.detail") }) : null,
+            !error2 && !installed && !update.notes ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 22, color: "#f2f6f4", lineHeight: 32 }, children: t2("update.detail") }) : null,
             // What the two buttons below differ in, spelled out before the choice (i18n, all languages).
-            !error2 && !installed && folder ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", lineHeight: 30 }, children: t2("update.modeNote") }) : null
+            !error2 && !installed && folder ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", lineHeight: 30 }, children: t2("update.modeNote") }) : null
           ] }),
           status ? /* @__PURE__ */ (0, jsx)(View, { focusable: true, children: /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS2, children: status }) }) : installed ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 18 }, children: [
             /* @__PURE__ */ (0, jsx)(Button2, { variant: "primary", size: "lg", label: t2("update.quit"), autoFocus: true, onPress: () => BackHandler.exitApp({ relaunch: false }) }),

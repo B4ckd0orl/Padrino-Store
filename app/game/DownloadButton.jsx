@@ -365,15 +365,15 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
           }
         ),
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between" }, children: [
-          WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", lineHeight: 30 }, children: state }),
-          detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", lineHeight: 30 }, children: detail2 }) : null
+          WAITING.includes(shown) ? /* @__PURE__ */ (0, jsx)(ShimmerText, { textStyle: STATUS, children: state }) : /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: state }),
+          detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: detail2 }) : null
         ] }),
         // How the picked source is had, in the group's own colour (direct/page/browser only).
         access ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 9 }, children: [
           /* @__PURE__ */ (0, jsx)(View, { style: { width: 7, height: 7, borderRadius: 4, backgroundColor: access.color } }),
           /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: access.color, numberOfLines: 1, ellipsizeMode: "tail", flex: 1 }], children: t2(access.text) })
         ] }) : null,
-        problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
+        problem ? /* @__PURE__ */ (0, jsx)(ProblemNote, { title: problem.title, action: problem.action }) : notice ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 30 }, children: notice.slice(0, 160) }) : null,
         /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", gap: 10, alignItems: "stretch" }, children: [
           /* @__PURE__ */ (0, jsx)(
             Button2,
@@ -409,8 +409,8 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
         // segment on it (the mockup's "412 / 931 GB" needs a total the console does not report).
         !job2 && release ? /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 8 }, children: [
           /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", justifyContent: "space-between", gap: 12 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }], children: driveName(roots[storage]) }),
-            room !== null ? /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }], children: t2("download.free", { size: formatBytes(room) }) }) : null
+            /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }], children: driveName(roots[storage]) }),
+            room !== null ? /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }], children: t2("download.free", { size: formatBytes(room) }) }) : null
           ] }),
           /* @__PURE__ */ (0, jsx)(View, { style: { height: 12, borderRadius: 7, backgroundColor: "#12171b", borderWidth: 1, borderColor: HAIRLINE, overflow: "hidden", flexDirection: "row" }, children: fill > 0 ? /* @__PURE__ */ (0, jsx)(
             View,
@@ -468,7 +468,7 @@ import { DownloadFormats, Platform, Text, View, motion } from '@ps5-react/core';
                 ] }),
                 /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 9 }, children: [
                   /* @__PURE__ */ (0, jsx)(View, { style: { width: 7, height: 7, borderRadius: 4, backgroundColor: DOT[item.group] } }),
-                  /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#98a4a0", flex: 1, numberOfLines: 1, ellipsizeMode: "tail" }], children: info.detail })
+                  /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#f2f6f4", flex: 1, numberOfLines: 1, ellipsizeMode: "tail" }], children: info.detail })
                 ] }),
                 info.size ? /* @__PURE__ */ (0, jsx)(Text, { style: [MONO, { color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }], children: info.size }) : null
               ]

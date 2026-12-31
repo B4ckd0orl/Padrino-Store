@@ -36,13 +36,13 @@ import { Text, View, motion } from '@ps5-react/core';
           /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, gap: 6 }, children: [
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 9 }, children: [
               /* @__PURE__ */ (0, jsx)(Icon, { name: icon, size: 16, color: failed ? colors.fg : colors.muted }),
-              /* @__PURE__ */ (0, jsx)(Text, { style: failed ? { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 600, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: status })
+              /* @__PURE__ */ (0, jsx)(Text, { style: failed ? { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 600, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: status })
             ] }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: title }),
             action ? /* @__PURE__ */ (0, jsxs)(View, { style: { marginTop: 3, flexDirection: "row", alignItems: "center", gap: 9 }, children: [
               /* @__PURE__ */ (0, jsx)(ButtonGlyph, { button: action.button }),
               /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4d9", lineHeight: 30 }, children: action.label })
-            ] }) : detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: detail2 }) : null
+            ] }) : detail2 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: detail2 }) : null
           ] }),
           duration ? /* @__PURE__ */ (0, jsx)(
             motion.View,

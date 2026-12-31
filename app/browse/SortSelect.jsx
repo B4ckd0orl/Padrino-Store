@@ -18,7 +18,7 @@ import { Text, View, motion, useIsFocused } from '@ps5-react/core';
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
-      /* @__PURE__ */ (0, jsxs)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, focused ? { color: "#f2f6f4d9" } : null], children: [
+      /* @__PURE__ */ (0, jsxs)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, focused ? { color: "#f2f6f4d9" } : null], children: [
         fitBytes(t2("sort.label"), SPAN_MAX),
         /* @__PURE__ */ (0, jsx)(Text, { style: { color: "#f2f6f4" }, children: fitBytes(`  ${sortLabel(sort)}`, SPAN_MAX) })
       ] }),

@@ -81,7 +81,7 @@ import { FocusScope, ScrollView, Text, View, useIsFocused } from '@ps5-react/cor
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", gap: 18, paddingBottom: 144 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "searchX", size: 32, color: colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { width: 900, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", textAlign: "center", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 42 }, children: t2("search.noMatch", { query }) }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#98a4a0", lineHeight: 36 }, children: t2("search.tryGenre") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#f2f6f4", lineHeight: 36 }, children: t2("search.tryGenre") }),
       /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 24, width: 900, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 18 }, children: GENRES.map(
         (genre) => /* @__PURE__ */ (0, jsx)(
           Pill2,

@@ -33,14 +33,14 @@ import { FileSystem, Text, View, useIsFocused } from '@ps5-react/core';
     return /* @__PURE__ */ (0, jsxs)(View, { style: { alignItems: "center", justifyContent: "center", paddingVertical: 72, gap: 6, paddingHorizontal: 18 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "archive", size: 32, color: colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 18, fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f2f6f4", textAlign: "center", lineHeight: 36 }, children: t2("backup.none") }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { width: 620, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", lineHeight: 30 }, children: t2("backup.noneDetail") })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { width: 620, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", lineHeight: 30 }, children: t2("backup.noneDetail") })
     ] });
   }
   function Status({ status }) {
     if (!status) return null;
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 12 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: status.kind === "error" ? "alert" : "circleCheck", size: 20, color: status.kind === "error" ? colors.warn : colors.ok }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#98a4a0", lineHeight: 26 }, children: status.text })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4", lineHeight: 26 }, children: status.text })
     ] });
   }
   function BackupList({ onImport, onBack }) {

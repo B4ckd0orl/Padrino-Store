@@ -12,7 +12,7 @@ import { Icon } from '../ui/Icon.jsx';
 import { colors } from '../ui/colors.js';
 import { Text, View } from '@ps5-react/core';
 
-  var INK = { dark: { color: "#04120a" }, light: { color: "#f2f6f4" }, disabled: { color: "#98a4a0" } };
+  var INK = { dark: { color: "#04120a" }, light: { color: "#f2f6f4" }, disabled: { color: "#f2f6f4" } };
   function statusLine(status, progress, sizeGb) {
     if (status === "unavailable") return [t("download.status.unavailable"), null];
     if (status === "coming-soon") return [t("download.status.comingSoon"), null];

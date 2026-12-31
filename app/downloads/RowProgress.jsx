@@ -28,10 +28,10 @@ import { Text, View } from '@ps5-react/core';
           moving ? /* @__PURE__ */ (0, jsx)(View, { style: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent } }) : null,
           /* @__PURE__ */ (0, jsxs)(Text, { style: { flex: 1, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, children: [
             fitBytes(label, SPAN_MAX),
-            /* @__PURE__ */ (0, jsx)(Text, { style: { color: "#98a4a0" }, children: left ? fitBytes(`  ${left}`, SPAN_MAX) : "" })
+            /* @__PURE__ */ (0, jsx)(Text, { style: { color: "#f2f6f4" }, children: left ? fitBytes(`  ${left}`, SPAN_MAX) : "" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { width: 315, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: size })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { width: 315, textAlign: "end", fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: size })
       ] })
     ] });
   }

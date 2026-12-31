@@ -22,7 +22,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
   var CARD_WIDTH = 196;
   var CARD_HEIGHT = 261 + DETAILED_CAPTION;
   var TITLE = { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 };
-  var NOTE = { fontFamily: "Inter-Regular", fontSize: 21, color: "#a3a3ab", lineHeight: 30 };
+  var NOTE = { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 };
   var SOURCE = "prosperostore.net";
   // The chips: the catalog's kinds, and the two categories people look for on their own —
   // emulators, and the ports (state/homebrew.js CATEGORIES).
@@ -46,7 +46,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
       /* @__PURE__ */ (0, jsx)(Text, { focused, style: [{ fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#06080a" : "#f2f6f4d9", lineHeight: 30 }, focused && !current ? { color: "#f2f6f4" } : null], children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#06080a99" : "#8a8a94", lineHeight: 30 }, children: String(count) })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: current ? "#06080a99" : "#f2f6f4", lineHeight: 30 }, children: String(count) })
     ] });
   }
   function Chip({ id, label, count, current, onPress }) {
@@ -116,7 +116,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, useIsFocused } from '@
       /* @__PURE__ */ (0, jsxs)(View, { scrollAnchor: true, children: [
         /* @__PURE__ */ (0, jsxs)(Text, { style: TITLE, children: [
           fitBytes(t2("nav.homebrew"), SPAN_MAX),
-          apps.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#8a8a94" }, children: fitBytes(`  ${t2("homebrew.count", { count: apps.length })}`, SPAN_MAX) }) : null
+          apps.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#f2f6f4" }, children: fitBytes(`  ${t2("homebrew.count", { count: apps.length })}`, SPAN_MAX) }) : null
         ] }),
         /* @__PURE__ */ (0, jsx)(Text, { style: [NOTE, { marginTop: 12, width: 1400, textAlign: rtl ? "right" : "left" }], children: t2("homebrew.about", { source: SOURCE }) }),
         apps.length ? /* @__PURE__ */ (0, jsx)(FocusScope, { row: true, children: /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 36, flexDirection: "row", flexWrap: "wrap", gap: 12 }, children: chips.map(

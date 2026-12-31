@@ -15,8 +15,8 @@ import { Text, View, motion } from '@ps5-react/core';
   function Swatch({ color, label, size }) {
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10 }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: [{ height: 10, width: 10, borderRadius: 5 }, { backgroundColor: color }] }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, color: "#98a4a0" }, children: label }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, color: "#5f6d68" }, children: size })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4" }, children: label }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4" }, children: size })
     ] });
   }
   function StorageBar({ usage, sums, focus: focus2, width }) {

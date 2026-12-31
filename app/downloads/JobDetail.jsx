@@ -36,7 +36,7 @@ import { Text, View } from '@ps5-react/core';
   var latest = (samples) => samples[samples.length - 1] ?? 0;
   // The state as a pill: a job on the move glows, a failed one warns, everything else sits quiet.
   function Chip({ state, shown }) {
-    const box = BUSY.includes(state) ? { background: "#45e82b1f", border: "#45e82b73", ink: "#86ff6a", dot: colors.accent } : state === "failed" ? { background: "#fbbf241f", border: "#fbbf2473", ink: "#fbbf24", dot: colors.warn } : { background: "#ffffff0d", border: "#ffffff1f", ink: "#98a4a0", dot: "#5f6d68" };
+    const box = BUSY.includes(state) ? { background: "#45e82b1f", border: "#45e82b73", ink: "#86ff6a", dot: colors.accent } : state === "failed" ? { background: "#fbbf241f", border: "#fbbf2473", ink: "#fbbf24", dot: colors.warn } : { background: "#ffffff0d", border: "#ffffff1f", ink: "#f2f6f4", dot: "#5f6d68" };
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 8, height: 30, paddingHorizontal: 13, borderRadius: 8, backgroundColor: box.background, borderWidth: 1, borderColor: box.border }, children: [
       /* @__PURE__ */ (0, jsx)(View, { style: { width: 7, height: 7, borderRadius: 4, backgroundColor: box.dot } }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: MONO, fontSize: 16, lineHeight: 20, letterSpacing: 1.5, color: box.ink, numberOfLines: 1 }, children: (hasStateLabel(shown) ? stateLabel(shown) : shown).toLocaleUpperCase() })

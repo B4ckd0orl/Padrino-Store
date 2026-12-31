@@ -54,8 +54,8 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(View, { focusKey, autoFocus, onPress, nextFocusDown, style: (_state) => [{ height: SEGMENT_H, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, borderRadius: RADIUS_PILL }, current ? { backgroundColor: colors.accent } : focused ? { backgroundColor: colors.surface2 } : null], children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "md" }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: current ? "#04120a" : focused ? "#f2f6f4" : "#98a4a0", lineHeight: 26 }, children: label }),
-      count > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: current ? "#04120ab3" : "#5f6d68", lineHeight: 26 }, children: formatNumber2(count) }) : null
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, fontWeight: 600, color: current ? "#04120a" : focused ? "#f2f6f4" : "#f2f6f4", lineHeight: 26 }, children: label }),
+      count > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 19, color: current ? "#04120ab3" : "#f2f6f4", lineHeight: 26 }, children: formatNumber2(count) }) : null
     ] });
   }
   // An action's own failure, said as the rows say it (downloads/errors.js): ShadowMount's HTTP
@@ -72,7 +72,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 144 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 32, color: colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", lineHeight: 42 }, children: t2(error2 ? "downloads.unavailable" : "downloads.empty") }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 720, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#98a4a0", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 36 }, children: error2 || t2("downloads.emptyDetail") }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 720, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#f2f6f4", numberOfLines: 3, ellipsizeMode: "tail", lineHeight: 36 }, children: error2 || t2("downloads.emptyDetail") }),
       /* @__PURE__ */ (0, jsx)(View, { style: { marginTop: 36 }, children: /* @__PURE__ */ (0, jsx)(Button2, { variant: "outline", label: t2("downloads.browseGames"), focusKey: EMPTY_KEY, autoFocus: true, onPress: onBrowse }) })
     ] });
   }
@@ -196,7 +196,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
               /* @__PURE__ */ (0, jsx)(Icon, { name: "download", size: 22, color: colors.accent }),
               /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f2f6f4", lineHeight: 48, letterSpacing: -1 }, children: fitBytes(t2("downloads.title"), SPAN_MAX) })
             ] }),
-            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
+            jobs.length ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", lineHeight: 28 }, children: fitBytes(summary(jobs), SPAN_MAX) }) : null
           ] }),
           /* @__PURE__ */ (0, jsx)(Text, { style: { width: 420, fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: shadowFailure(failure) })
         ] }),
@@ -235,7 +235,7 @@ import { FocusScope, ScrollView, Text, View, motion, useIsFocused, transitions }
               },
               job2.id
             )
-          ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#5f6d68" }, children: t2("downloads.empty") }) }) })
+          ) }) : /* @__PURE__ */ (0, jsx)(View, { style: { paddingTop: 96, alignItems: "center" }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 24, color: "#f2f6f4" }, children: t2("downloads.empty") }) }) })
         ] }),
         // Right of the split: the detail panel for the job the list points at. With no job under
         // the current filter there is no panel and the list simply takes the whole width.

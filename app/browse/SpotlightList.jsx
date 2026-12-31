@@ -30,7 +30,7 @@ import { Text, View, motion, useIsFocused } from '@ps5-react/core';
   function Title2({ title, active: active2 }) {
     const focused = useIsFocused();
     const { rtl } = useLocale();
-    return /* @__PURE__ */ (0, jsx)(Text, { selected: active2 || focused, style: [{ width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, active2 || focused ? { color: "#f2f6f4" } : null], children: latin(rtl, title) });
+    return /* @__PURE__ */ (0, jsx)(Text, { selected: active2 || focused, style: [{ width: 264, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, active2 || focused ? { color: "#f2f6f4" } : null], children: latin(rtl, title) });
   }
   var Item = (0, memo)(function Item2({ game, index, active: active2, progress, select, hold }) {
     const { rtl } = useLocale();

@@ -21,7 +21,7 @@ import { Text, motion, useIsFocused } from '@ps5-react/core';
     primary: { fontFamily: "Inter-Regular", color: "#04120a" },
     secondary: { fontFamily: "Inter-Regular", color: "#f2f6f4" },
     outline: { fontFamily: "Inter-Regular", color: "#f2f6f4" },
-    ghost: { fontFamily: "Inter-Regular", color: "#98a4a0" }
+    ghost: { fontFamily: "Inter-Regular", color: "#f2f6f4" }
   };
   var TEXT_SIZE = { sm: { fontSize: 21, lineHeight: 30 }, md: { fontSize: 21, lineHeight: 30 }, lg: { fontSize: 23 }, icon: { fontSize: 21, lineHeight: 30 } };
   var press2 = { scale: 0.95 };

@@ -82,7 +82,7 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useControllerEvents, us
     return /* @__PURE__ */ (0, jsxs)(View, { style: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 96 }, children: [
       /* @__PURE__ */ (0, jsx)(Icon, { name: "folder", size: 32, color: colors.subtle }),
       /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 24, fontFamily: "Inter-Regular", fontSize: 27, fontWeight: 600, color: "#f2f6f4", lineHeight: 42 }, children: t2("files.empty") }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 660, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("files.emptyDetail") })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginTop: 6, width: 660, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 24, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 36 }, children: t2("files.emptyDetail") })
     ] });
   }
   // ShadowMount's answer, said as the downloads screen says it (downloads/errors.js): its HTTP 404
@@ -194,11 +194,11 @@ import { FileSystem, FocusScope, ScrollView, Text, View, useControllerEvents, us
             /* @__PURE__ */ (0, jsx)(Icon, { name: "folder", size: 22, color: colors.accent }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 36, fontWeight: 600, color: "#f2f6f4", lineHeight: 48, letterSpacing: -1 }, children: t2("files.title") })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68", lineHeight: 28 }, children: t2("files.summary", { count: sums.all.count, size: formatBytes(sums.all.size) }) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", lineHeight: 28 }, children: t2("files.summary", { count: sums.all.count, size: formatBytes(sums.all.size) }) })
         ] }),
         /* @__PURE__ */ (0, jsxs)(View, { style: { alignItems: "flex-end", gap: 10 }, children: [
           /* @__PURE__ */ (0, jsx)(ShadowMountStatus, { up: shadowMount }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: notice })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 28 }, children: notice })
         ] })
       ] }),
       /* @__PURE__ */ (0, jsx)(View, { style: { height: 1, marginHorizontal: GUTTER, backgroundColor: HAIRLINE } }),

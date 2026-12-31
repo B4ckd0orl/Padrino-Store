@@ -29,7 +29,7 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View, useIsFocused } fro
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
 facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [value] }) : /* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#04120a" } : { fontFamily: "Inter-Regular", fontSize: 23, fontWeight: 600, color: "#f2f6f4" }, children: label }),
-    /* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#04120ab3", lineHeight: 30 } : count === 0 ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d6899", lineHeight: 30 } : focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", lineHeight: 30 }, children: t2("catalog.gameCount", { count }) })
+    /* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#04120ab3", lineHeight: 30 } : count === 0 ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("catalog.gameCount", { count }) })
     ] });
   }
   var reachable2 = ({ count, active: active2 }) => count > 0 || active2;
@@ -42,8 +42,8 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
     const empty = count === 0 && !active2;
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
-/* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 600, color: "#04120a", lineHeight: 30 } : empty ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d6899", lineHeight: 30 } : focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4d9", lineHeight: 30 }, children: label }),
-    /* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 20, color: "#04120a99" } : { fontFamily: "Inter-Regular", fontSize: 20, color: "#5f6d68" }, children: formatNumber2(count) })
+/* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 600, color: "#04120a", lineHeight: 30 } : empty ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4d9", lineHeight: 30 }, children: label }),
+    /* @__PURE__ */ (0, jsx)(Text, { style: active2 ? { fontFamily: "Inter-Regular", fontSize: 20, color: "#04120a99" } : { fontFamily: "Inter-Regular", fontSize: 20, color: "#f2f6f4" }, children: formatNumber2(count) })
     ] });
   }
   function Pill({ label, count, active: active2, onPress, focusKey, autoFocus, onFocus, value, focusable }) {
@@ -59,7 +59,7 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(View, { onPress, style: (_state3) => [{ height: 60, flexDirection: "row", alignItems: "center", borderRadius: 14999, backgroundColor: "#0c1014", paddingHorizontal: 24 }, _state3.focused ? { backgroundColor: "#1a2126" } : null], children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("filters.more", { count }) })
+      /* @__PURE__ */ (0, jsx)(Text, { style: focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("filters.more", { count }) })
     ] });
   }
   function ClearFacet({ onPress }) {
@@ -67,7 +67,7 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(View, { onPress, style: { borderRadius: 6, paddingHorizontal: 6 }, children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, {}),
-      /* @__PURE__ */ (0, jsx)(Text, { style: focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("filters.clearFacet") })
+      /* @__PURE__ */ (0, jsx)(Text, { style: focused ? { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 } : { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("filters.clearFacet") })
     ] });
   }
   function Facet({ facet, store, counts, autoFocus, cursor, register, onOption }) {
@@ -95,7 +95,7 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
     });
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18, borderBottomWidth: 1, borderColor: "#45e82b33", paddingVertical: 30 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { height: 36, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#98a4a0", letterSpacing: 1.6 }, children: facetTitle(facet.key).toUpperCase() }),
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f2f6f4", letterSpacing: 1.6 }, children: facetTitle(facet.key).toUpperCase() }),
         picked.length > 0 && /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 18 }, children: [
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("filters.selected", { count: picked.length }) }),
           /* @__PURE__ */ (0, jsx)(ClearFacet, { onPress: () => {
@@ -144,7 +144,7 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsx)(View, { focusKey, onFocus, onPress, style: (_state2) => [{ height: 60, width: 60, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#0c1014" }, _state2.focused ? { backgroundColor: "#1a2126" } : null], children: [
       /* @__PURE__ */ (0, jsx)(FocusRing, { round: "full" }),
-      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 26, color: focused ? "#f2f6f4" : "#98a4a0", lineHeight: 30 }, children: "\u00D7" })
+      /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 26, color: focused ? "#f2f6f4" : "#f2f6f4", lineHeight: 30 }, children: "\u00D7" })
     ] });
   }
   // L1/R1 walk the drawer's own sections and L2/R2 the options of the one under the cursor (Panel):
@@ -242,13 +242,13 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
           /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: t2("filters.title") }),
           count > 0 && /* @__PURE__ */ (0, jsx)(View, { style: { height: 36, minWidth: 36, alignItems: "center", justifyContent: "center", borderRadius: 14999, backgroundColor: "#45e82b", paddingHorizontal: 12 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#04120a" }, children: String(count) }) }),
           /* @__PURE__ */ (0, jsx)(View, { style: { flex: 1 } }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("catalog.gameCount", { count: total }) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("catalog.gameCount", { count: total }) })
         ] }),
         /* @__PURE__ */ (0, jsxs)(ScrollView, { style: { marginHorizontal: -24, flex: 1, paddingHorizontal: 24 }, children: [
           // The saved sets, and the way to keep the one on screen: hidden while there is neither
           // something saved nor something to save.
           (saved.length > 0 || count > 0) && /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 18, borderBottomWidth: 1, borderColor: "#45e82b33", paddingVertical: 30 }, children: [
-            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#98a4a0", letterSpacing: 1.6 }, children: t2("filters.saved").toUpperCase() }),
+            /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f2f6f4", letterSpacing: 1.6 }, children: t2("filters.saved").toUpperCase() }),
             /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 12, alignItems: "center" }, children: [
               saved.map((entry, index) => /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 10 }, children: [
                 /* @__PURE__ */ (0, jsx)(Pill, { label: savedLabel(entry, t2), count: savedCounts[index], active: sameFilters(entry, filters), focusable: true, onFocus: () => onSection(`filters:saved:${index}`), onPress: () => store.setFilters(applySaved(entry)), focusKey: `filters:saved:${index}` }),
@@ -260,7 +260,7 @@ facet === "platform" ? /* @__PURE__ */ (0, jsx)(PlatformBadge, { platforms: [val
           // What the hide-installed toggle takes out of the list right now: a section like the
           // facets', holding the one press that hides (or brings back) the console's own games.
           (0, jsxs)(View, { style: { gap: 18, borderBottomWidth: 1, borderColor: "#45e82b33", paddingVertical: 30 }, children: [
-            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#98a4a0", letterSpacing: 1.6 }, children: t2("filters.installed").toUpperCase() }),
+            (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f2f6f4", letterSpacing: 1.6 }, children: t2("filters.installed").toUpperCase() }),
             (0, jsx)(View, { style: { flexDirection: "row", flexWrap: "wrap", gap: 12 }, children: [
               (0, jsx)(Pill, { label: t2("filters.hideInstalled"), count: hideable, active: filters.hideInstalled, onFocus: () => onSection("filters:hideInstalled"), onPress: () => store.setFilters({ ...filters, hideInstalled: !filters.hideInstalled }), focusKey: "filters:hideInstalled" })
             ] })

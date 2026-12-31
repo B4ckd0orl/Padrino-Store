@@ -74,7 +74,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
         ] }) : /* @__PURE__ */ (0, jsx)(
           Text,
           {
-            style: [installing?.error ? { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" } : focused ? { fontFamily: "Inter-Regular", fontSize: 18, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail" } : { fontFamily: "Inter-Regular", fontSize: 18, color: "#5f6d68", numberOfLines: 1, ellipsizeMode: "tail" }],
+            style: [installing?.error ? { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" } : focused ? { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" } : { fontFamily: "Inter-Regular", fontSize: 18, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }],
             children: installing?.error ? installReason(t2, installing.error) : installing?.done ? t2("files.installDone") : file.game ? `${file.name} \xB7 ${detail(t2, file, shadowMount)}` : detail(t2, file, shadowMount)
           }
         )

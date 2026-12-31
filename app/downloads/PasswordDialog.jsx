@@ -95,7 +95,7 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
       return true;
     }, onAction, children: jsx(View, { style: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#06080af2" }, children: jsxs(motion.View, { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: dialogEnter, style: { alignItems: "center", gap: 18 }, children: [
       jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 36, lineHeight: 48, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }, children: title }),
-      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 30, color: "#98a4a0", numberOfLines: 2, ellipsizeMode: "tail" }, children: error2 || detail }),
+      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 22, lineHeight: 30, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail" }, children: error2 || detail }),
       jsxs(View, { style: { width: 760, height: 84, flexDirection: "row", alignItems: "center", paddingHorizontal: 24, borderRadius: 9, borderWidth: 3, borderColor: "#45e82b", backgroundColor: "#12171b" }, children: [
         jsx(Text, { style: text, children: before }),
         jsx(View, { style: { width: 3, height: 44, backgroundColor: "#45e82b" } }),
@@ -110,7 +110,7 @@ import { FocusScope, Text, View, motion, useIsFocused } from '@ps5-react/core';
           jsx(Key, { label: t2("passwordDialog.apply"), width: 300, small: true, accent: true, focusKey: keyKey(4, 3), onPress: apply })
         ] })
       ] }),
-      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#98a4a0" }, children: t2("passwordDialog.controls") })
+      jsx(Text, { style: { width: ROW_W, textAlign: "center", fontFamily: "Inter-Regular", fontSize: 21, lineHeight: 30, color: "#f2f6f4" }, children: t2("passwordDialog.controls") })
     ] }) }) });
   }
 

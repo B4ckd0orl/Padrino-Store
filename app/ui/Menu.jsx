@@ -36,7 +36,7 @@ import { AnimatePresence, FocusScope, ScrollView, Text, View, motion, useIsFocus
   function ItemContent({ label, checked }) {
     const focused = useIsFocused();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-      /* @__PURE__ */ (0, jsx)(Text, { focused, selected: checked, style: [{ flex: 1, fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, checked ? { color: "#f2f6f4" } : null, focused ? { color: "#f2f6f4" } : null], children: label }),
+      /* @__PURE__ */ (0, jsx)(Text, { focused, selected: checked, style: [{ flex: 1, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail", lineHeight: 30 }, checked ? { color: "#f2f6f4" } : null, focused ? { color: "#f2f6f4" } : null], children: label }),
       checked && /* @__PURE__ */ (0, jsx)(Icon, { name: "check", color: colors.fg })
     ] });
   }

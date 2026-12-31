@@ -44,6 +44,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - Volver atrás ya no puede pisar otro cambio que ocurra en el mismo momento.
 - La fila de géneros ya no pinta una franja blanca sobre sus tarjetas en el borde derecho.
 - Si un proveedor responde «servidor ocupado» (429), la descarga espera el tiempo que él mismo pide y reintenta sola; si sigue negándose, falla para que elijas otra fuente.
+- Los textos secundarios de toda la app se aclararon para que se lean mejor sobre el fondo oscuro.
 
 ## Archivo
 

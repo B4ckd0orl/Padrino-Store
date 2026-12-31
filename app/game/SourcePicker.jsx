@@ -62,8 +62,8 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
     const { title, icon, note } = SECTION[group];
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
       /* @__PURE__ */ (0, jsxs)(View, { style: { marginBottom: 6, gap: 3, paddingHorizontal: 18 }, children: [
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#5f6d68" }, children: `${t2(title)} \xB7 ${items.length}` }),
-        note ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 660, fontFamily: "Inter-Regular", fontSize: 21, color: "#5f6d68", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: t2(note) }) : null
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f2f6f4" }, children: `${t2(title)} \xB7 ${items.length}` }),
+        note ? /* @__PURE__ */ (0, jsx)(Text, { style: { width: 660, fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", numberOfLines: 2, ellipsizeMode: "tail", lineHeight: 30 }, children: t2(note) }) : null
       ] }),
       items.map(({ release, index }, row) => {
         const { name, detail: detail2, size, status, zstd, exfat } = describeSource(release);
@@ -121,7 +121,7 @@ import { Text, View, useIsFocused } from '@ps5-react/core';
   function Versions({ editions, current, onEdition }) {
     const t2 = useT();
     return /* @__PURE__ */ (0, jsxs)(View, { style: { gap: 6 }, children: [
-      /* @__PURE__ */ (0, jsx)(Text, { style: { marginBottom: 6, paddingHorizontal: 18, fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#5f6d68" }, children: `${t2("sources.section.versions")} \xB7 ${editions.length}` }),
+      /* @__PURE__ */ (0, jsx)(Text, { style: { marginBottom: 6, paddingHorizontal: 18, fontFamily: "Inter-Regular", fontSize: 20, fontWeight: 600, color: "#f2f6f4" }, children: `${t2("sources.section.versions")} \xB7 ${editions.length}` }),
       editions.map(
         (edition2, index) => /* @__PURE__ */ (0, jsx)(View, { onPress: () => onEdition(edition2), style: (_state2) => [{ position: "relative", flexDirection: "row", alignItems: "center", gap: 24, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 18 }, _state2.focused ? { backgroundColor: "#12171b" } : null], children: /* @__PURE__ */ (0, jsx)(
           VersionFace,

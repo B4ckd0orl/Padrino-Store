@@ -26,7 +26,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, motion } from '@ps5-re
       /* @__PURE__ */ (0, jsx)(Icon, { name: "search", size: 20, color: colors.subtle }),
       query ? /* @__PURE__ */ (0, jsx)(Text, { style: [rtl ? { marginRight: 18, fontFamily: "Inter-Regular", fontSize: 27, color: "#f2f6f4", lineHeight: 36 } : { marginLeft: 18, fontFamily: "Inter-Regular", fontSize: 27, color: "#f2f6f4", lineHeight: 36 }, { writingDirection: "ltr" }], children: query }) : null,
       /* @__PURE__ */ (0, jsx)(motion.View, { style: [{ width: 2, height: 30, backgroundColor: "#45e82b" }, query ? rtl ? { marginRight: 3 } : { marginLeft: 3 } : rtl ? { marginRight: 18 } : { marginLeft: 18 }], initial: { opacity: 1 }, animate: { opacity: 0 }, transition: blink }),
-      query ? null : /* @__PURE__ */ (0, jsx)(Text, { style: rtl ? { marginRight: 6, fontFamily: "Inter-Regular", fontSize: 27, color: "#5f6d68", lineHeight: 36 } : { marginLeft: 6, fontFamily: "Inter-Regular", fontSize: 27, color: "#5f6d68", lineHeight: 36 }, children: t2("search.placeholder") })
+      query ? null : /* @__PURE__ */ (0, jsx)(Text, { style: rtl ? { marginRight: 6, fontFamily: "Inter-Regular", fontSize: 27, color: "#f2f6f4", lineHeight: 36 } : { marginLeft: 6, fontFamily: "Inter-Regular", fontSize: 27, color: "#f2f6f4", lineHeight: 36 }, children: t2("search.placeholder") })
     ] });
   }
   function useSettled(query) {
@@ -47,7 +47,7 @@ import { FocusScope, ScrollView, Text, View, VirtualList, motion } from '@ps5-re
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
       /* @__PURE__ */ (0, jsxs)(Text, { style: { marginBottom: 6, paddingHorizontal: 12, fontFamily: "Inter-Regular", fontSize: 30, fontWeight: 600, color: "#f2f6f4", lineHeight: 42, letterSpacing: -0.75 }, children: [
         fitBytes(t2("search.resultsFor", { query: query.trim() }), SPAN_MAX),
-        /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#5f6d68" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
+        /* @__PURE__ */ (0, jsx)(Text, { style: { fontWeight: 400, color: "#f2f6f4" }, children: fitBytes(`  ${t2("catalog.gameCount", { count: results.length })}`, SPAN_MAX) })
       ] }),
       /* @__PURE__ */ (0, jsx)(ScrollView, { style: { flex: 1 }, children: /* @__PURE__ */ (0, jsx)(
         VirtualList,

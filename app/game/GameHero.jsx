@@ -37,9 +37,9 @@ import { Image, Text, View, motion } from '@ps5-react/core';
     const t2 = useT();
     const { rtl } = useLocale();
     return /* @__PURE__ */ (0, jsxs)(Fragment, { children: [
-      /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginTop: 12 }, children: /* @__PURE__ */ (0, jsxs)(Text, { style: { width: 960, fontFamily: "Inter-Regular", fontSize: 23, color: "#98a4a0", numberOfLines: 1, ellipsizeMode: "tail" }, children: [
+      /* @__PURE__ */ (0, jsx)(motion.View, { variants: rise, style: { marginTop: 12 }, children: /* @__PURE__ */ (0, jsxs)(Text, { style: { width: 960, fontFamily: "Inter-Regular", fontSize: 23, color: "#f2f6f4", numberOfLines: 1, ellipsizeMode: "tail" }, children: [
         latin(rtl, fitBytes(game.developer, SPAN_MAX - 3)),
-        game.developer && game.genres.length > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { color: "#5f6d68" }, children: "  \xB7  " }) : null,
+        game.developer && game.genres.length > 0 ? /* @__PURE__ */ (0, jsx)(Text, { style: { color: "#f2f6f4" }, children: "  \xB7  " }) : null,
         fitBytes(game.genres.map(genreLabel).join(", "), SPAN_MAX)
       ] }) }),
       /* @__PURE__ */ (0, jsxs)(motion.View, { variants: rise, style: { marginTop: 24, flexDirection: "row", alignItems: "center", gap: 36 }, children: [
@@ -49,13 +49,13 @@ import { Image, Text, View, motion } from '@ps5-react/core';
             /* @__PURE__ */ (0, jsx)(Icon, { name: "star", size: 20, color: "#fbbf24", fill: "#fbbf24" }),
             /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: "#f2f6f4", lineHeight: 30 }, children: game.stars.toFixed(2) })
           ] }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("browse.reviews", { count: formatCount(game.ratingCount) }) })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("browse.reviews", { count: formatCount(game.ratingCount) }) })
         ] }) : null,
         game.metacritic ? /* @__PURE__ */ (0, jsxs)(View, { style: { flexDirection: "row", alignItems: "center", gap: 12 }, children: [
           /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: "#ffffff1a", paddingHorizontal: 9 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, fontWeight: 700, color: "#f2f6f4", lineHeight: 30 }, children: String(game.metacritic) }) }),
-          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("game.metacritic") })
+          /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.metacritic") })
         ] }) : null,
-        game.year ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#98a4a0", lineHeight: 30 }, children: t2("game.released", { year: String(game.year) }) }) : null,
+        game.year ? /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 21, color: "#f2f6f4", lineHeight: 30 }, children: t2("game.released", { year: String(game.year) }) }) : null,
         // The community ZSTD catalog's mark on the game's own page, as on its card.
         game.zstd ? /* @__PURE__ */ (0, jsx)(View, { style: { borderRadius: 3, backgroundColor: colors.accent, paddingHorizontal: 9, paddingVertical: 2 }, children: /* @__PURE__ */ (0, jsx)(Text, { style: { fontFamily: "Inter-Regular", fontSize: 18, fontWeight: 600, color: colors.accentFg, lineHeight: 24 }, children: "ZSTD" }) }) : null,
         // A game the store has no file for yet, said on the page itself.
