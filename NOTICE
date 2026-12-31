@@ -1,0 +1,14 @@
+Padrino Store — aviso de licencias
+
+Este repositorio (app/, tools/, packaging/ y la documentación de la raíz) se
+distribuye bajo la GNU General Public License, versión 3 o posterior: véase el
+fichero LICENSE.
+
+El framework PS5 React incluido en ps5-react/ es GPL-3.0-or-later con el término
+de preservación de atribución autorizado por la sección 7(b) de GPLv3: véase
+ps5-react/LICENSE, ps5-react/NOTICE y ps5-react/LICENSE-ATTRIBUTION.
+
+Las dependencias de terceros conservan sus propias licencias y avisos: véase
+ps5-react/docs/DEPENDENCIES.md y ps5-react/licenses/. El paquete construido
+incluye los avisos de todas las piezas embebidas en su carpeta notices/
+(ps5-react/tools/build_ps5.py los copia allí al empaquetar).
