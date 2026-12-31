@@ -182,11 +182,17 @@ def file_id(url):
     return url.split("#")[0].rstrip("/")
 
 
-def known_files(releases):
+def known_files(releases, kept_feeds):
+    """The files the catalog already lists, as file ids: a link of one of them is left out.
+
+    Our own records are rebuilt from the cache, so they must not block their own links; the ones a
+    feed missing from the cache keeps are written as they are, so they do block. Without that, a
+    cached feed added a second row for a file a kept feed already lists (same url, same id).
+    """
     seen = set()
     for records in releases.values():
         for record in records:
-            if ours(record):
+            if ours(record) and record.get("source") not in kept_feeds:
                 continue
             for item in [record] + [s for part in record.get("parts") or [] for s in part.get("sources") or [part]]:
                 for field in ("url", "browserUrl"):
@@ -257,7 +263,11 @@ def build_plan(args):
         by_title.setdefault((game["platform"], title_key(game["title"])), []).append(game_id)
         by_edition.setdefault((game["platform"], edition_key(game["title"])), []).append(game_id)
     releases = read_releases()
-    seen = known_files(releases)
+    # A feed whose cache is missing keeps its records, so their files are known files too: they are
+    # written as they are, and a cached feed must not add a second row for a file one of them lists.
+    cached = {slug for slug in FEEDS if os.path.exists(os.path.join(args.cache, f"{slug}.json"))}
+    kept_feeds = {PREFIX + slug for slug in FEEDS if slug not in cached}
+    seen = known_files(releases, kept_feeds)
     passwords = {}
     for rows in releases.values():
         for row in rows:
@@ -332,8 +342,8 @@ def build_plan(args):
                 if previous:
                     row["archivePassword"] = next(iter(previous))
                 records.setdefault(target, []).append(row)
-    # Feeds missing from the cache keep their records: nothing was read to replace them.
-    kept_feeds = {PREFIX + slug for slug in FEEDS if slug not in feeds}
+    # Feeds missing from the cache keep their records: nothing was read to replace them. Their
+    # kept_feeds set was computed before the links were read, to know which files are known.
     before = sum(1 for rows in releases.values() for r in rows if ours(r) and r["source"] not in kept_feeds)
     after = sum(len(rows) for rows in records.values())
     return {"games": games, "lines": lines, "releases": releases, "records": records, "new": new_games,
