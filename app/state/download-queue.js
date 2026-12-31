@@ -317,7 +317,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           job2.proxy.done = true;
           unwatch(id);
           job2.message = t("downloads.proxyDone");
-          console.log(`[download-queue] ${id}: the console has fetched every byte (${entry.requests} requests); it installs the rest by itself`);
+          debug(`[download-queue] ${id}: the console has fetched every byte (${entry.requests} requests); it installs the rest by itself`);
           settled = true;
           continue;
         }
@@ -428,7 +428,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           continue;
         }
         job2.state = job2.artifact.nextAction === "shadowmount" ? "downloaded" : "installer-required";
-        console.log(`[download-queue] ${job2.id}: a finished file awaiting its type is now ${job2.downloadDestination}`);
+        debug(`[download-queue] ${job2.id}: a finished file awaiting its type is now ${job2.downloadDestination}`);
         change();
       } catch (error2) {
         if (!job2.routing) job2.artifact = before;
@@ -449,7 +449,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         fs.rename(image, target);
         job2.published = [target];
         job2.artifact.destination = target;
-        console.log(`[download-queue] ${job2.id}: the image moved out of its extraction folder to ${target}`);
+        debug(`[download-queue] ${job2.id}: the image moved out of its extraction folder to ${target}`);
         change();
       } catch (error2) {
         console.log(`[download-queue] ${job2.id}: an extracted image stays where it is: ${error2.message}`);
@@ -515,7 +515,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // download 503-ing range after range never reached it (issue #77, Narci115's 4.7 MB log).
         if (bytes > best) {
           if (best >= 0 && job2.stalls) {
-            console.log(`[download-queue] ${job2.id}: receiving again after ${job2.stalls} restart(s)`);
+            debug(`[download-queue] ${job2.id}: receiving again after ${job2.stalls} restart(s)`);
             delete job2.stalls;
           }
           if (best >= 0 && job2.quickRelinkAt) {
@@ -848,7 +848,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       }
       // The player asked for it in Padrino Store, with pause, resume and the install at the end.
       if (job2.streamMode === "here") {
-        console.log(`[download-queue] ${job2.id}: downloading it in Padrino Store, as asked`);
+        debug(`[download-queue] ${job2.id}: downloading it in Padrino Store, as asked`);
         return false;
       }
       let link;
@@ -881,7 +881,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const url = shape.proxied ? served[shape.proxied] : shape.url;
         if (!url) continue;
         // The app's own link names no secret: it goes to app.log whole.
-        if (attempt) console.log(`[download-queue] ${job2.id}: offered it again ${shape.name} to the console: ${shape.proxied ? url : linkForLog(url)}`);
+        if (attempt) debug(`[download-queue] ${job2.id}: offered it again ${shape.name} to the console: ${shape.proxied ? url : linkForLog(url)}`);
         const answer = await handOver(job2, url, link);
         task = answer.task;
         accepted = answer.accepted;
@@ -906,7 +906,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         console.log(`[download-queue] ${job2.id}: downloading it here instead`);
         return false;
       }
-      console.log(`[download-queue] ${job2.id}: the console took it ${taken.name}`);
+      debug(`[download-queue] ${job2.id}: the console took it ${taken.name}`);
       job2.state = "installed";
       job2.streamed = true;
       job2.written = job2.total || 0;
@@ -1723,7 +1723,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         // retryAt. Sending the job away there would leave it queued for ever with nobody left to
         // pick it up, so the wait simply arms itself again for what is left of it.
         if ((job2.retryAt || 0) > Date.now()) return armRetry(job2);
-        console.log(`[download-queue] ${job2.id}: its wait for the busy host is over; asking again`);
+        debug(`[download-queue] ${job2.id}: its wait for the busy host is over; asking again`);
         try {
           change();
         } catch (failure) {
@@ -1876,7 +1876,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
     };
     async function forgetCancelled(job2) {
       const started = Date.now();
-      console.log(`[download-queue] ${job2.id} cancelled; deleting its files`);
+      debug(`[download-queue] ${job2.id} cancelled; deleting its files`);
       try {
         await forget(job2);
         debug(`[download-queue] ${job2.id} files deleted in ${Math.round((Date.now() - started) / 1e3)} s`);
@@ -2207,7 +2207,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           if (!current()) return;
           job2.captureState = "capturing";
           change();
-          console.log("[browser-capture] capture armed; opening browser");
+          debug("[browser-capture] capture armed; opening browser");
           if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           const page = await session.task.done;
           if (!current()) return;
@@ -2217,7 +2217,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           requirePart(linkPageMetadata(source2).part, metadata.filename);
           console.log("[browser-capture] Vikingfile names", metadata.filename, "- capturing that file");
         } else {
-          console.log("[browser-capture] reading public file metadata");
+          debug("[browser-capture] reading public file metadata");
           metadata = await describeVikingCapture(http, source2, session.cancel.signal);
           if (!current()) return;
           if (await lastVolumeIsFull(job2, metadata, session.cancel.signal)) {
@@ -2258,7 +2258,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           if (!resume) {
             await armedCapture(session.task);
             if (!current()) return;
-            console.log("[browser-capture] capture armed; opening browser");
+            debug("[browser-capture] capture armed; opening browser");
             if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           }
           job2.captureState = "capturing";
@@ -2281,7 +2281,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         source2.sizeBytes = validated.expectedBytes;
         if (!job2.parts) job2.total = validated.expectedBytes;
         notifications.show(t("downloads.notice.captured"), job2.title);
-        console.log("[browser-capture] file validated; handing off to queue");
+        debug("[browser-capture] file validated; handing off to queue");
         handingOff = true;
         continueJob(job2, validated.url, {
           url: validated.url,
@@ -2289,7 +2289,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           sha256: source2.sha256 || void 0,
           rejectHtml: true
         });
-        console.log("[browser-capture] handoff finished; state:", job2.state);
+        debug(`[browser-capture] handoff finished; state: ${job2.state}`);
       } catch (error2) {
         if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) return;
         console.log("[browser-capture] failed:", error2.message);
@@ -2353,7 +2353,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           if (!resume) {
             await armedCapture(session.task);
             if (!current()) return;
-            console.log("[browser-capture] capture armed; opening browser");
+            debug("[browser-capture] capture armed; opening browser");
             if (!linking?.openURL(webURL(job2.browserUrl).url)) throw new Error("The browser could not open. Retry or enter the final file link.");
           }
           job2.captureState = "capturing";
@@ -2403,7 +2403,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         source2.sizeBytes = validated.expectedBytes;
         if (!job2.parts) job2.total = validated.expectedBytes;
         notifications.show(t("downloads.notice.captured"), job2.title);
-        console.log("[browser-capture] file validated; handing off to queue");
+        debug("[browser-capture] file validated; handing off to queue");
         handingOff = true;
         continueJob(job2, validated.url, {
           url: validated.url,
@@ -2411,7 +2411,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           sha256: source2.sha256 || void 0,
           rejectHtml: true
         });
-        console.log("[browser-capture] handoff finished; state:", job2.state);
+        debug(`[browser-capture] handoff finished; state: ${job2.state}`);
       } catch (error2) {
         if (!current() && !(handingOff && jobs.includes(job2) && job2.state === "queued" && active2?.job !== job2)) return;
         console.log("[browser-capture] failed:", error2.message);
@@ -2512,7 +2512,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           jobs.pop();
           throw error2;
         }
-        if (active2) console.log(`[download-queue] ${id} queued behind ${active2.job.id} (${active2.job.state})`);
+        if (active2) debug(`[download-queue] ${id} queued behind ${active2.job.id} (${active2.job.state})`);
         pump();
         return id;
       },
