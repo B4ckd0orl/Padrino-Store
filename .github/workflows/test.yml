@@ -1,6 +1,6 @@
 name: test
 
-# The app's own test suite on every push and pull request: 400 tests over the state, the
+# The app's own test suite on every push and pull request: tests over the state, the
 # downloads, the i18n locales and the UI rules (font sizes, palette). It runs before build.yml
 # publishes anything, so a broken change is caught while it is still a push, not after a release.
 # The framework suite (ps5-react) is left out on purpose: it needs the native toolchain and is
@@ -38,3 +38,8 @@ jobs:
 
       - name: Run the app test suite
         run: npm run test:app
+
+      # The mirror build.yml pushes for the in-app updater: a feed without a sha256 digest per
+      # asset is one no console can ever verify, so it is caught here instead of on the console.
+      - name: Validate the update feed mirror
+        run: node tools/validate-update.mjs update-feed.json --feed
