@@ -22,6 +22,9 @@ const TITLE_ID = /^[A-Z]{4}\d{5}$/;
 const APP_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const SHA256 = /^[0-9a-f]{64}$/i;
 const ARTIFACT = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//i;
+// BlackBox (PPSA11453, the storefront by D3ATHLY) is left out on purpose: the app does not list it
+// either (app/state/homebrew.js), so a copy of it here would never be read.
+const HIDDEN = new Set(['PPSA11453']);
 
 const check = process.argv.includes('--check');
 
@@ -47,6 +50,7 @@ const apps = [];
 const details = {};
 const seen = new Set();
 for (const item of list) {
+  if (HIDDEN.has(item?.id)) continue;
   if (item?.status !== 'available' || !APP_ID.test(item.id ?? '') || !TITLE_ID.test(item.titleid ?? '') || seen.has(item.id)) continue;
   seen.add(item.id);
   apps.push(item);

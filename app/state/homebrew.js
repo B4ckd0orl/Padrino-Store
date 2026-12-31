@@ -137,9 +137,14 @@ import { FileSystem, Http } from '@ps5-react/core';
   var status = "idle";
   var listeners = /* @__PURE__ */ new Set();
   var notify = () => listeners.forEach((listener) => listener());
+  // BlackBox (PPSA11453, the storefront by D3ATHLY) is not listed in this store. Every list reaches
+  // the section through adopt -- the store's answer, the copy kept on the device and the build's
+  // own -- so filtering the id here drops it wherever it would come from.
+  var HIDDEN = new Set(["PPSA11453"]);
   function adopt(index) {
     const seen = /* @__PURE__ */ new Set();
-    const list = (Array.isArray(index?.apps) ? index.apps : []).map(toEntry).filter((entry2) => entry2 && !seen.has(entry2.id) && seen.add(entry2.id));
+    const items = (Array.isArray(index?.apps) ? index.apps : []).filter((item) => !HIDDEN.has(item?.id));
+    const list = items.map(toEntry).filter((entry2) => entry2 && !seen.has(entry2.id) && seen.add(entry2.id));
     apps = list.sort(byRelease);
     byId = new Map(apps.map((entry2) => [entry2.id, entry2]));
     for (const id of details.keys()) if (!byId.has(id)) details.delete(id);
