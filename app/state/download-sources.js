@@ -7,6 +7,7 @@
 
 import { debug } from "./debug-log.js";
 import { cooldownFor, kindForHost } from "./retry-policy.js";
+import { createFreeHostResolver } from "./free-host-download.js";
 
 
   function webURL(value) {
@@ -129,13 +130,13 @@ import { cooldownFor, kindForHost } from "./retry-policy.js";
   // on to what the status means for that source (the browser check, or the dead link).
   var BUSY_WAITS_MS = [5e3, 15e3, 3e4];
   var busyAnswer = (status) => status === 408 || status === 425 || status === 429 || status >= 500;
-  var FILEKEEPER_COUNTDOWN_MS = 5e3;
   // Rootz answers a burst of asks with 429 (a set's parts resolve one after another), so one waits
   // and asks once more before its check goes to the browser.
   var ROOTZ_RETRY_MS = 3e3;
   // `busyWaits` is injectable like the queue's own waits, so a test passes milliseconds instead of
-  // seconds; the console always gets the [5, 15, 30] above.
-  function createSourceResolver({ http, busyWaits = BUSY_WAITS_MS }) {
+  // seconds; the console always gets the [5, 15, 30] above. `wait` is the pause a free host's own
+  // countdown asks for, injectable for the same reason.
+  function createSourceResolver({ http, busyWaits = BUSY_WAITS_MS, wait = pause }) {
     async function request(url, options = {}) {
       webURL(url);
       const ask = () => http.request(url, { maxBytes: 1024 * 1024, ...options });
@@ -159,6 +160,10 @@ import { cooldownFor, kindForHost } from "./retry-policy.js";
       if (!response.ok && !(response.status >= 300 && response.status < 400)) throw new Error(`Provider HTTP ${response.status}.`);
       return response;
     }
+    // A free host whose page carries its own form (free-host-download.js): read and posted here the
+    // way the page's own button posts it, with the browser as the way past anything only a person
+    // can do. No script of the page runs and no cookie of the browser's is sent.
+    const freeHost = createFreeHostResolver({ request, wait, label: "FileKeeper", webURL, absolute, attribute, decode, htmlResponse, BrowserRequired });
     async function direct(url, signal, headers) {
       webURL(url);
       const response = await request(url, { method: "HEAD", signal, headers });
@@ -249,31 +254,8 @@ import { cooldownFor, kindForHost } from "./retry-policy.js";
     // posts op=download2 with the file's code, and the answer redirects to the file on Datanodes'
     // dlproxy.uk gateway. The page itself keeps the file in a cookie the engine never hands to the
     // app, so the app posts the same form to the file's own address, /<code>, which needs none,
-    // after waiting the countdown out.
-    async function fileKeeper(url, signal) {
-      const code = /^\/([a-z0-9]{12})(?:[/?]|$)/i.exec(webURL(url).path)?.[1];
-      if (!code) throw new BrowserRequired(url);
-      console.log("[sources] filekeeper", code, "- waiting its countdown, then posting its form");
-      await pause(FILEKEEPER_COUNTDOWN_MS, signal);
-      if (signal?.aborted) throw new Error("Cancelled.");
-      const next = await request(url, {
-        signal,
-        method: "POST",
-        followRedirects: false,
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Referer: url },
-        body: `op=download2&id=${code}&rand=&referer=&method_free=&down_direct=1`
-      });
-      const location2 = next.headers?.location;
-      console.log("[sources] filekeeper answered HTTP", next.status, location2 ? `with ${webURL(absolute(location2, url)).host}` : "without a file");
-      if (!location2) throw new Error("Source unavailable: FileKeeper gave no file. Choose another source.");
-      // The catalog's FileKeeper sizes are rounded (1 GiB for a 1.6 GB file), and the engine holds a
-      // download to its expected size exactly: the file's own length, from the same HEAD, replaces it.
-      const file = absolute(location2, url);
-      const head = await request(file, { method: "HEAD", signal });
-      if (htmlResponse(head) || head.status >= 300) throw new BrowserRequired(url);
-      const bytes = Number(head.headers?.["content-length"]);
-      return { url: webURL(head.url || file).url, rejectHtml: true, ...Number.isSafeInteger(bytes) && bytes > 0 ? { expectedBytes: bytes } : {} };
-    }
+    // after waiting the countdown out. The form itself is read from the page rather than written by
+    // hand (free-host-download.js), so a nonce or a token the host has added since is posted too.
     // Rootz's page (/d/<id>) is only a script that sends the browser to /api/files/proxy-download/<id>,
     // which redirects to the file on its CDN (cdn-files.alcyone.so) with no check of any kind; the
     // address is asked for here instead. A missing file answers 404, a burst of asks 429 (asked once
@@ -452,7 +434,7 @@ import { cooldownFor, kindForHost } from "./retry-policy.js";
       // 2026-10-17): its file link is captured from the console's browser.
       if (kind === "browser" || kind === "buzzheavier") throw new BrowserRequired(url);
       if (kind === "datanodes") return dataNodes(url, signal);
-      if (kind === "filekeeper") return fileKeeper(url, signal);
+      if (kind === "filekeeper") return freeHost(url, signal);
       if (kind === "rootz") return rootz(url, signal);
       if (kind === "mocha") return mocha(url, signal);
       if (kind === "akirabox") return akirabox(url, signal);

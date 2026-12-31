@@ -15,6 +15,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 - Más de 3.000 enlaces de respaldo nuevos en los juegos que ya había.
 - El orden en que se ofrecen las fuentes de un juego sigue ahora cuáles respondieron en la revisión reciente.
 - Casi 2.000 enlaces que su host ya no conserva quedan marcados como no disponibles, para que se elija otra fuente.
+- La descarga desde los hosts gratuitos sigue ahora la cuenta atrás que indica el propio host y comprueba el enlace antes de usarlo.
 - La ficha de un juego avisa si su descarga ya trae todos sus DLC incluidos.
 - Si la carátula remota no llega, se usa la copia que ya trae la app (193 juegos la tienen).
 - Si un enlace muere durante la descarga, la cola pasa sola al mismo archivo en otro host.
