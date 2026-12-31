@@ -4,7 +4,19 @@ import test from 'node:test';
 
 // browser-links pulls the queue's own dependencies: the loader stubs them, as the state tests do.
 register(new URL('./download-queue-test-loader.mjs', import.meta.url), import.meta.url);
-const {matchingLink} = await import('./browser-links.js');
+const {eventLinks, matchingLink} = await import('./browser-links.js');
+
+// The bridge may deliver a page or download event without its link list (native/ps5/web_browser.cpp):
+// destructuring or spreading that undefined list threw inside the event callback, and a throw there
+// reached the frame callback that closed the app. An event with no usable list is no links — the
+// page is shown and nothing is offered, never a throw.
+test('an event without a link list carries none instead of throwing', () => {
+  assert.deepEqual(eventLinks({type: 'page'}), []);
+  assert.deepEqual(eventLinks({type: 'download', links: undefined}), []);
+  assert.deepEqual(eventLinks({type: 'page', links: 'not-an-array'}), []);
+  assert.deepEqual(eventLinks(null), []);
+  assert.deepEqual(eventLinks({type: 'page', links: ['https://host/file.pkg']}), ['https://host/file.pkg']);
+});
 
 // FileKeeper and Datanodes serve the file under the same 12-character route their page sits on.
 // The route alone is the page; the file under it is the file — while the page rule also claimed

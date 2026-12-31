@@ -11,7 +11,7 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ## Próxima release
 
 - ACTUALIZACIÓN OFICIAL — PADRINO STORE
-- Si una pantalla fallaba al dibujarse, la app se cerraba sin avisar: ahora esa pantalla se vuelve a dibujar sola y el fallo queda anotado en el log de la app.
+- Si algo fallaba en una pantalla —al dibujarla o al recibir una página—, la app se cerraba sin avisar: ahora la pantalla se vuelve a dibujar sola y el fallo queda anotado en el log de la app.
 
 ## Archivo
 

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FocusScope, Image, Path, Svg, Text, View, WebBrowser, useControllerEvents } from '@ps5-react/core';
 import { useT } from '../i18n/index.js';
 import { debug } from '../state/debug-log.js';
-import { captureAnchor, matchingLink } from '../state/browser-links.js';
+import { captureAnchor, eventLinks, matchingLink } from '../state/browser-links.js';
 import { createPopupLog, popupDecision } from '../state/browser-popups.js';
 import { webURL } from '../state/download-sources.js';
 import { downloadQueue } from '../state/downloads.js';
@@ -140,14 +140,16 @@ import { colors } from '../ui/colors.js';
           // The newest address is the page's own (native/ps5/web_browser.cpp): popups are judged
           // against it from now on, and the page itself is offered only when it is a file link —
           // an ordinary page is just where the player has arrived.
-          const [own, ...trail] = event.links;
+          // An event without its list is no links, never a throw (browser-links.js): the bridge
+          // is allowed to deliver a page or download event with none.
+          const [own, ...trail] = eventLinks(event);
           if (!own) return;
           current.current = own;
           setHost(hostOf(own));
           if (matchingLink(own, anchor)) offer([own, ...trail]);
           return;
         }
-        if (event.type === "download") return offer([event.url, ...event.links]);
+        if (event.type === "download") return offer([event.url, ...eventLinks(event)]);
         if (event.type === "popup") {
           const decision = popupDecision(event.url, { anchor, current: current.current });
           if (decision.action === "capture") return offer([decision.url]);

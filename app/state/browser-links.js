@@ -17,6 +17,14 @@ import { webURL } from './download-sources.js';
     const anchor = String(titleId || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     return anchor.length >= 4 && anchor.length <= 32 ? anchor : "";
   }
+  // The link list a browser event carries, or none. The bridge may deliver a page or download
+  // event without one (native/ps5/web_browser.cpp), and destructuring or spreading an undefined
+  // list threw inside the event callback — the kind of failure that reached the frame and closed
+  // the app before the boundary existed (ui/ErrorBoundary.jsx). A malformed list is treated as
+  // no links: the page is shown, nothing is offered.
+  function eventLinks(event) {
+    return Array.isArray(event?.links) ? event.links : [];
+  }
   function knownFileHost(host) {
     return FILE_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
   }
@@ -209,4 +217,4 @@ import { webURL } from './download-sources.js';
     return { url: link, expectedBytes: bytes, filename, unbound: !bound && !metadata.sizeBytes };
   }
 
-export { LINK_PREFIX, captureAnchor, linkForLog, matchingLink, otherSourceLink, validateCapturedLink };
+export { LINK_PREFIX, captureAnchor, eventLinks, linkForLog, matchingLink, otherSourceLink, validateCapturedLink };
