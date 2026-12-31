@@ -86,6 +86,7 @@ function harness() {
 }
 
 const release = {id: 'source-1', filename: 'game.pkg', url: 'https://filekeeper.net/file/abc', provider: 'filekeeper.net', format: 'pkg', sizeBytes: 4096, titleId: TITLE};
+const release2 = {id: 'source-2', filename: 'game2.pkg', url: 'https://filekeeper.net/file/def', provider: 'filekeeper.net', format: 'pkg', sizeBytes: 4096, titleId: TITLE};
 const game = {id: TITLE, title: 'Demo'};
 
 // A job stopped where a check can open: it failed once, and the queue is asked for the browser.
@@ -149,5 +150,29 @@ test('a failure from a capture that already ended is said instead of vanishing',
     assert.ok(said.some(line => line.includes('no longer current')), said.join('\n'));
     assert.ok(!said.some(line => line.includes('[browser-capture] failed:')), 'a dead session is not reported as a live one');
     assert.equal(job.captureState, undefined, 'the ended capture left no state behind');
+  });
+});
+
+test('stopping a capture says which path stopped it', async () => {
+  await watching(async said => {
+    const {queue, tasks} = harness();
+    const job = await waitingForLink(queue, queue.enqueue(game, release, ROOT));
+    queue.openBrowser(job.id);
+    tasks[0].pass();
+    await tick();
+    assert.equal(job.captureState, 'capturing');
+    // The queue taking the captured link is one caller of stopCapture...
+    await queue.continueWithLinks(job.id, ['https://filekeeper.net/file/abc']);
+    await tick();
+    assert.ok(said.some(line => line.includes('capture stopped: the link was taken')), said.join('\n'));
+    // ...and with no session left there is nothing to stop and nothing to say.
+    const stops = said.filter(line => line.includes('capture stopped')).length;
+    queue.cancelBrowserCapture(job.id);
+    assert.equal(said.filter(line => line.includes('capture stopped')).length, stops, 'a stop with no capture says nothing');
+    // The dialog or the page closing its capture is another caller, named as itself.
+    const second = await waitingForLink(queue, queue.enqueue(game, release2, ROOT));
+    queue.openBrowser(second.id);
+    queue.cancelBrowserCapture(second.id);
+    assert.ok(said.some(line => line.includes('capture stopped: the dialog or the page closed it')), said.join('\n'));
   });
 });

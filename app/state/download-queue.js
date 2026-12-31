@@ -2094,12 +2094,16 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       change();
       pump(running);
     }
-    function stopCapture(job2) {
+    // `why` names the path that stopped the capture: with a session alive, the stop says itself and
+    // who asked for it (state/debug-log.js debug, on with padrino.debug=1) — from the outside every
+    // stop used to look identical, so a log could not tell a taken link from a closed dialog.
+    function stopCapture(job2, why) {
       const session = captures.get(job2.id);
       if (session) {
         captures.delete(job2.id);
         session.cancel.cancel();
         session.task?.cancel();
+        debug(`[browser-capture] ${job2.id}'s capture stopped: ${why}`);
       }
       delete job2.captureState;
       delete job2.captureError;
@@ -2161,7 +2165,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       job2.directURL = verifiedOptions ? void 0 : url;
       // Captured from the browser: if it waits in the queue too long, its refusal means expired.
       job2.capturedLink = Boolean(verifiedOptions);
-      stopCapture(job2);
+      stopCapture(job2, "the link was taken");
       delete job2.reresolved;
       job2.message = "";
       job2.error = "";
@@ -2586,7 +2590,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         const adopted = job2.adopted;
         delete job2.adopted;
         const paths = !job2.parts?.[job2.partIndex]?.completed && (adopted || job2.options || job2.rootIdentity || job2.written || fs.exists(job2.artifact.destination + ".part") || fs.exists(job2.artifact.destination + ".resume")) ? partialFiles(job2) : [];
-        stopCapture(job2);
+        stopCapture(job2, "restart");
         if (paths.length) await removing(job2, () => removeAll(paths));
         delete job2.directURL;
         delete job2.reresolved;
@@ -2612,7 +2616,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       remove(id) {
         const job2 = find(id);
         if (!["paused", "failed", "awaiting-browser", ...COMPLETE].includes(job2.state) || active2?.job === job2) return;
-        stopCapture(job2);
+        stopCapture(job2, "remove");
         // A removed row stops serving its package: the console's download of it stops too.
         if (job2.proxy && !job2.proxy.done) {
           unwatch(job2.id);
@@ -2661,7 +2665,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
         if (!fallback && builtInBrowser()) {
           if (jobs.some((other) => other !== job2 && other.captureState === "page"))
             throw new Error("Another download's page is open. Close it first.");
-          stopCapture(job2);
+          stopCapture(job2, "the page took the check");
           job2.captureState = "page";
           delete job2.captureError;
           change();
@@ -2695,7 +2699,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
       },
       cancelBrowserCapture(id, { manual = false } = {}) {
         const job2 = find(id);
-        stopCapture(job2);
+        stopCapture(job2, manual ? "the player chose to type the file link" : "the dialog or the page closed it");
         if (manual) job2.captureState = "failed";
         change();
         pump();
@@ -2753,7 +2757,7 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           this.pause(id);
           return;
         }
-        stopCapture(job2);
+        stopCapture(job2, "the download was cancelled");
         forgetRetry(job2);
         delete job2.retryAt;
         await forget(job2);
