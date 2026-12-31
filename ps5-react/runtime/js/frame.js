@@ -4,6 +4,23 @@
 const callbacks = new Set();
 let batch = run => run();
 
+// A callback that throws must not end the console. __ps5ReactFrame is called from
+// ps5_react_frame (native/shared/host_api.cpp), which treats an exception as a dead loop and
+// asks the host to quit — the shutdown every v1.90 crash report ends in, with "frame callback
+// exception" and the message itself dropped by the host. Each callback therefore runs behind a
+// catch that writes the failure to the log sink instead of letting it ride out, and the batch
+// (React's unstable_batchedUpdates, which flushes queued render work when run() returns) is
+// wrapped too: a screen that throws with no boundary above it fails inside that flush.
+// A callback failing every frame would bury the line under 60 copies a second, so only the
+// first three occurrences of the same failure are printed.
+const failures = new Map();
+function report(where, error) {
+  const message = String((error && error.message) || error);
+  const count = (failures.get(message) || 0) + 1;
+  failures.set(message, count);
+  if (count <= 3) console.error(`[frame] ${where} callback failed (${count}/3): ${message}`);
+}
+
 // Hosts call this once per frame, after the pump and before the commit, with the time the frame
 // advances: on the PS5 a whole number of vblanks. Motion stepped here moves once per presented frame;
 // a timer drifts against the display and skips or doubles frames.
@@ -16,13 +33,29 @@ globalThis.__ps5ReactFrame = elapsedMs => {
   const flush = () => {
     const callbacksToRun = pending;
     pending = [];
-    batch(() => { for (const callback of callbacksToRun) callback(elapsedMs); });
+    try {
+      batch(() => {
+        for (const callback of callbacksToRun) {
+          try {
+            callback(elapsedMs);
+          } catch (error) {
+            report('frame', error);
+          }
+        }
+      });
+    } catch (error) {
+      report('frame', error);
+    }
   };
   for (const entry of callbacks) {
     if (entry.batched) pending.push(entry.callback);
     else {
       if (pending.length) flush();
-      entry.callback(elapsedMs);
+      try {
+        entry.callback(elapsedMs);
+      } catch (error) {
+        report('unbatched frame', error);
+      }
     }
   }
   flush();
