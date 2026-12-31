@@ -159,12 +159,17 @@ import { formatBytes } from '../state/size.js';
   var GROUP_RANK = { direct: 0, page: 1, browser: 2, unavailable: 3 };
   var HEALTH_RANK = { ok: 0, flaky: 2 };
   var isBackport = ({ label }) => /\bback\s*port\b/i.test(label || "");
-  // After the direct hosts, the browser hosts confirmed on the console (Vikingfile, DataNodes, FileKeeper),
-  // then MediaFire: its files are often removed (most of the PS4 ones taken from DLPSGAME in October 2026)
-  // and it answers a busy address with HTTP 429. Then the hosts still being tried (AkiraBox, a vault's
-  // other mirrors). Sharer.sh resolves its grant in the app, so it is recommended beside them.
-  var CONFIRMED = /^(?:vik[i1]ngfile|datanodes|filekeeper(?:\.net)?|sharer)$/i;
-  var hostRank = ({ provider }) => isStoreCdn(provider) ? 0 : provider.toLowerCase() === "archive.org" ? 1 : CONFIRMED.test(provider) ? 2 : provider.toLowerCase() === "mediafire" ? 3 : 4;
+  // The browser hosts in the order their links held up when every one of them was asked
+  // (2026-12-30): AkiraBox and Sharer.sh first (2), because AkiraBox's files were there when
+  // asked and Sharer.sh resolves its grant in the app; then DataNodes and FileKeeper (3), whose
+  // gateways serve the file but make the queue wait. Then the rest (4): MediaFire, whose files
+  // are often removed (most of the PS4 ones went with their source in October 2026) and which
+  // answers a busy address with HTTP 429, and the hosts still being tried, a vault's other
+  // mirrors among them. VikingFile comes last (5): its own API confirmed 1,149 of the 12,760
+  // files this store links to it gone, on that same day.
+  var FIRST_TIER = /^(?:akirabox|sharer)$/i;
+  var SECOND_TIER = /^(?:datanodes|filekeeper(?:\.net)?)$/i;
+  var hostRank = ({ provider }) => isStoreCdn(provider) ? 0 : provider.toLowerCase() === "archive.org" ? 1 : FIRST_TIER.test(provider) ? 2 : SECOND_TIER.test(provider) ? 3 : /^vik[i1]ngfile$/i.test(provider) ? 5 : 4;
   var ranked = (release, index) => ({ release, index, rank: [
     isDlc(release) ? 1 : 0,
     release.unavailableReason ? 1 : 0,

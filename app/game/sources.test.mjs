@@ -119,8 +119,8 @@ test('the batch takes the picked game source and one source per add-on', () => {
   const all = [g1, g2, dlcA1, dlcA2, dlcB];
   assert.deepEqual(batchReleases(all, 1), [1, 2, 4],
     'the picked base first, then each add-on collapsed to one row');
-  assert.deepEqual(batchReleases(all, 3), [1, 2, 4],
-    'an add-on picked as the selection falls back to the recommended game source');
+  assert.deepEqual(batchReleases(all, 3), [0, 2, 4],
+    'an add-on picked as the selection falls back to the recommended game source, which since the 2026-12-30 audit is the AkiraBox row, its host ranking first among the browser hosts');
 });
 
 test('the batch never queues a dead source', () => {
