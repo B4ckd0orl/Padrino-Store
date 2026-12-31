@@ -710,11 +710,15 @@ function pollImages() {
     }
     for (const listener of listeners) {
       listeners.delete(listener);
-      listener(result);
+      // The cleanup runs before the call: a listener that throws would otherwise skip it and
+      // leave the id in pendingImages with an empty set, which stops line 722 from ever
+      // stopping the polling — the frame guard logs the failure (frame.js) and the entry is
+      // already gone, so the next frame ends the polling like any delivered load.
       if (listeners.size === 0) {
         pendingImages.delete(id);
         arrivedImages.delete(id);
       }
+      listener(result);
       if (performance.now() - start >= IMAGE_DELIVERY_BUDGET_MS) break;
     }
     if (performance.now() - start >= IMAGE_DELIVERY_BUDGET_MS) break;

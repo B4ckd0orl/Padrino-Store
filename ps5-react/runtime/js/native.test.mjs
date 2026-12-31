@@ -192,6 +192,40 @@ test('finished image loads arriving together are delivered across frames under a
   }
 });
 
+test('an image listener that throws is dropped and the polling still stops', () => {
+  let polls = 0;
+  let finished = [];
+  globalThis.__ps5ReactNative = {image: {
+    load: () => ({id: 4, state: 'loading', name: '', width: 0, height: 0, error: ''}),
+    release: () => {},
+    poll: () => { polls++; const out = finished; finished = []; return out; },
+  }};
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    const release = acquireImage('https://example.com/x.jpg', 20, 20, 0, false, result => {
+      if (result.state === 'ready') throw new Error('the image listener blew up');
+    });
+    globalThis.__ps5ReactFrame(16);
+    const started = polls;
+    finished = [{id: 4, state: 'ready', name: '@image:4', width: 20, height: 20, error: ''}];
+    assert.doesNotThrow(() => globalThis.__ps5ReactFrame(16), 'the frame guard keeps the failure');
+    globalThis.__ps5ReactFrame(16);
+    const settled = polls;
+    globalThis.__ps5ReactFrame(16);
+    // Before the cleanup ran after the call, the throwing listener left the id in pendingImages
+    // with an empty set: line 722 never saw an empty map and the polling ran for the rest of the
+    // session. The entry is now gone before the call, so the frame after the failure stops it.
+    assert.equal(polls, settled, 'the polling stopped for good after the failure');
+    assert.ok(settled > started, 'the arrival itself was polled');
+    release();
+    globalThis.__ps5ReactFrame(16); // the release's own poll runs and stops again
+  } finally {
+    console.error = originalError;
+    delete globalThis.__ps5ReactNative;
+  }
+});
+
 test('image listener commits are measured individually despite the frame batcher', () => {
   const originalNow = performance.now;
   let finished = [], clock = 0;
