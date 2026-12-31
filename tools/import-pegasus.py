@@ -243,7 +243,10 @@ def record_for(slug, game_id, package, name, url):
         "label": label_of(name, provider),
         "platform": "ps5" if title_id.startswith("PPSA") else "ps4",
         "record": "%s%s-%s-%s" % (PREFIX, slug, title_id, version or "0"),
-        **({"titleId": title_id} if title_id != game_id else {}),
+        # A package of the same title under another region's id (not in the catalog): its own id
+        # travels as foreignTitleId, never as titleId — titleId always means "this game's id"
+        # (AUD-03). The queue reads foreignTitleId for the files' real id (download-queue.js).
+        **({"foreignTitleId": title_id} if title_id != game_id else {}),
     }
 
 

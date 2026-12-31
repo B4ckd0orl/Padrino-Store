@@ -2487,9 +2487,10 @@ import { VIKING_PAGE_PREFIX, describeVikingCapture, linkPageMetadata, requirePar
           id,
           gameId: game.id,
           ...streamMode === "console" || streamMode === "here" ? { streamMode } : {},
-          // A source of another region or edition names its file's own title id: the capture looks
-          // for it, and the files carry it, so it is no "another game?" warning.
-          titleId: release.titleId || game.titleId || game.id,
+          // A source of another region or edition names its file's own title id as foreignTitleId
+          // (never as titleId: titleId is this game's id, set by release-cache from the file):
+          // the capture looks for it, and the files carry it, so it is no "another game?" warning.
+          titleId: release.foreignTitleId || release.titleId || game.titleId || game.id,
           title: game.title,
           release: { ...release },
           requestedId: release.id,

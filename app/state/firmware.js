@@ -35,6 +35,6 @@ import { DeviceInfo } from '@ps5-react/core';
   // PS4 fake PKGs install on the PS5's later firmware too; the 11.60 limit is for PS5 ones.
   // The title ID tells them apart; the filename starts with it too.
   var isPs5Title = (titleId) => /^PPSA/i.test(titleId || "");
-  var isPs5Package = (release) => isPackage(release) && isPs5Title(release.titleId || release.filename);
+  var isPs5Package = (release) => isPackage(release) && isPs5Title(release.foreignTitleId || release.titleId || release.filename);
 
 export { PKG_FIRMWARE_ERROR, consoleFirmware, fakePackagesInstall, isPackage, isPs5Package, isPs5Title };
