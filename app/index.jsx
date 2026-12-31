@@ -28,6 +28,7 @@ import { Sidebar, SIDEBAR_W } from './ui/Sidebar.jsx';
 import { SettingsScreen } from './ui/SettingsScreen.jsx';
 import { TopBar } from './ui/TopBar.jsx';
 import { Background } from './ui/Background.jsx';
+import { ErrorBoundary } from './ui/ErrorBoundary.jsx';
 import { TOPBAR_H } from './ui/tokens.js';
   import { Legend } from './ui/Legend.jsx';
   import { Bgm } from './ui/Bgm.jsx';
@@ -50,14 +51,21 @@ import { TOPBAR_H } from './ui/tokens.js';
     // (Favorites, Top rated) the store was left on.
     const showLibrary = useShowLibrary();
     const openCard = (game) => openGame(game.id, `card:${game.id}`);
+    // A screen that throws while it is drawn must leave the player a working app instead of a
+    // closed one: the boundary rebuilds the screen once and writes what failed to app.log, with
+    // no notice and no buttons (ui/ErrorBoundary.jsx). It mounts inside this component, so the
+    // key on the wrapper below remounts it with every screen and a caught failure never leaks
+    // into the next one.
+    let content;
     // A homebrew app's page reads its file from the catalog first, and says so when the app is gone.
-    if (screen2.name === "game" && isHomebrewId(screen2.id)) return /* @__PURE__ */ (0, jsx)(HomebrewGame, { game: getGame(screen2.id), download: screen2.download, onBack: pop, onOpenGame: openCard });
-    if (screen2.name === "game") return /* @__PURE__ */ (0, jsx)(GameScreen, { game: getGame(screen2.id), download: screen2.download, onBack: pop, onOpenGame: openCard });
-    if (screen2.name === "downloads") return /* @__PURE__ */ (0, jsx)(DownloadsScreen, { onBack: pop, onBrowse: () => showLibrary(NO_FILTERS, "newest", "spotlight:cta", "discover"), onOpenGame: openGame });
-    if (screen2.name === "files") return /* @__PURE__ */ (0, jsx)(FilesScreen, { onBack: pop });
-    if (screen2.name === "compress") return /* @__PURE__ */ (0, jsx)(ForgeScreen, { onBack: pop });
-    if (screen2.name === "settings") return /* @__PURE__ */ (0, jsx)(SettingsScreen, { onBack: pop });
-    return /* @__PURE__ */ (0, jsx)(SearchScreen, { onBack: pop, onOpenGame: openCard });
+    if (screen2.name === "game" && isHomebrewId(screen2.id)) content = /* @__PURE__ */ (0, jsx)(HomebrewGame, { game: getGame(screen2.id), download: screen2.download, onBack: pop, onOpenGame: openCard });
+    else if (screen2.name === "game") content = /* @__PURE__ */ (0, jsx)(GameScreen, { game: getGame(screen2.id), download: screen2.download, onBack: pop, onOpenGame: openCard });
+    else if (screen2.name === "downloads") content = /* @__PURE__ */ (0, jsx)(DownloadsScreen, { onBack: pop, onBrowse: () => showLibrary(NO_FILTERS, "newest", "spotlight:cta", "discover"), onOpenGame: openGame });
+    else if (screen2.name === "files") content = /* @__PURE__ */ (0, jsx)(FilesScreen, { onBack: pop });
+    else if (screen2.name === "compress") content = /* @__PURE__ */ (0, jsx)(ForgeScreen, { onBack: pop });
+    else if (screen2.name === "settings") content = /* @__PURE__ */ (0, jsx)(SettingsScreen, { onBack: pop });
+    else content = /* @__PURE__ */ (0, jsx)(SearchScreen, { onBack: pop, onOpenGame: openCard });
+    return /* @__PURE__ */ (0, jsx)(ErrorBoundary, { name: `screen:${screen2.name}`, children: content });
   }
   function BrowseLayer({ shown }) {
     const { rtl } = useLocale();
@@ -221,7 +229,11 @@ import { TOPBAR_H } from './ui/tokens.js';
       // The music lives above the Gate: it plays while the startup notice is up and never unmounts
       // on the way into the store (Bgm.jsx: unmounting closes the player).
       /* @__PURE__ */ (0, jsx)(Bgm, {}),
-      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, {}) }) }) })
+      // The store-wide boundary: whatever throws before the first screen — or under it, where no
+      // screen's own boundary stands — is logged and rebuilt instead of closing the app, and it
+      // guards every provider under it — StoreProvider, NavProvider and the Gate — together
+      // (ui/ErrorBoundary.jsx).
+      /* @__PURE__ */ (0, jsx)(LocaleProvider, { children: /* @__PURE__ */ (0, jsx)(ErrorBoundary, { name: "store", children: /* @__PURE__ */ (0, jsx)(StoreProvider, { children: /* @__PURE__ */ (0, jsx)(NavProvider, { children: /* @__PURE__ */ (0, jsx)(Gate, {}) }) }) }) })
     ] });
   }
   // Which build wrote this session of app.log: a draft rebuilt with the same version is otherwise
