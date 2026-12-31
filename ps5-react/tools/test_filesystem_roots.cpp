@@ -109,6 +109,14 @@ dirent* readdir(DIR* dir) {
 int closedir(DIR* dir) { delete reinterpret_cast<Listing*>(dir); return 0; }
 }
 
+// filesystem_access.cpp includes web_browser.hpp, which declares web_browser::open and
+// web_browser::close. The fixture macros below rewrite every open/close token, declarations
+// included, and a function declared as fixture::open inside namespace web_browser does not
+// compile. Including the header here - before the macros exist and with #pragma once, so the
+// include inside the .cpp becomes a no-op - keeps its declarations clean while the code under
+// test still runs against the fixture.
+#include "../native/shared/web_browser.hpp"
+
 #define open fixture::open
 #define close fixture::close
 #define write fixture::write
@@ -149,6 +157,10 @@ extern "C" int sceNetTerm() { return 0; }
 extern "C" int sceNetPoolCreate(const char*, int, int) { return 1; }
 extern "C" int sceNetPoolDestroy(int) { return 0; }
 void host_platform_prepare_filesystem_access() {}
+// filesystem_access.cpp loads the console's system modules here, before the title leaves its
+// sandbox. The engine behind them does not exist in this host test, and nothing under test
+// observes the call - the stub keeps the link, like the sceNet and elevation stubs above.
+void web_browser::prepare() {}
 // The homebrew enabler this asks lives on the console and speaks over the network. Here it is never
 // up, which is the case these tests are about: the roots fall back to the shipped helper. Counting
 // the calls is how the tests hold the order - the helper has to have had its turn first.
