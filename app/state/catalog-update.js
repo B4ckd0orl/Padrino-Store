@@ -59,6 +59,35 @@ import { FileSystem, Http } from '@ps5-react/core';
     }
     return true;
   }
+  // Wire format 2: an index naming part files, published only when the update does not fit the
+  // 4 MB one request reads (native network_api.cpp). The parts are fetched in turn and assembled
+  // into the same format-1 update that is kept on disk, so everything below this file (valid,
+  // loadUpdate, applyUpdate) sees what it always saw. An app that predates the index refuses it
+  // (valid() is format 1) and keeps its last good update: no crash, no partial apply.
+  var PART = /^catalog-update\.\d+\.json$/;
+  function validIndex(index) {
+    return isRecord(index) && index.format === 2 && isText(index.version, 20) && isText(index.generated, 40) &&
+      Array.isArray(index.parts) && index.parts.length >= 1 && index.parts.length <= 6 &&
+      index.parts.every((name) => isText(name, 64) && PART.test(name)) && new Set(index.parts).size === index.parts.length;
+  }
+  // The named parts, in order, as one format-1 update. Every part must carry the index's own
+  // version and stamp: a mirror serving a part from another publish would otherwise mix two
+  // updates into the file that is kept.
+  function assemble(index, bodies) {
+    const merged = { format: 1, version: index.version, base: isText(index.base, 100) ? index.base : "",
+      generated: index.generated, games: [], removed: [], releases: {}, pages: {} };
+    for (const body of bodies) {
+      const part = JSON.parse(body);
+      if (!isRecord(part) || part.format !== 1 || part.version !== index.version || part.generated !== index.generated ||
+          !Array.isArray(part.games) || !Array.isArray(part.removed) || !isRecord(part.releases) || !isRecord(part.pages))
+        throw new Error("a part is not this update's");
+      merged.games.push(...part.games);
+      merged.removed.push(...part.removed);
+      Object.assign(merged.releases, part.releases);
+      Object.assign(merged.pages, part.pages);
+    }
+    return merged;
+  }
   // The update kept by the last launch, for this version only.
   function loadUpdate() {
     // Wherever an earlier version kept it: a moved folder must not drop the update it already had.
@@ -90,6 +119,39 @@ import { FileSystem, Http } from '@ps5-react/core';
   // cancellation (state/net-turn.js) is forwarded to the same signal.
   const FETCH_TIMEOUT_MS = 15000;
 
+  // One part at a time, from the mirror that answered the index first and the others after it:
+  // a mirror that is down is the next one's business, as it is for the index itself. The whole
+  // sequence shares one deadline scaled by the number of parts, and the player's own
+  // cancellation stops it between requests.
+  async function fetchParts(index, answered, signal) {
+    const NAME = "catalog-update.json";
+    const bases = [answered, ...URLS.filter((url) => url !== answered)].map((url) => url.slice(0, url.length - NAME.length));
+    const request = bounded(FETCH_TIMEOUT_MS * index.parts.length, signal);
+    try {
+      const bodies = [];
+      for (const part of index.parts) {
+        let response = null;
+        for (const base of bases) {
+          if (request.cancelled()) return null;
+          try {
+            const answer = await Http.request(base + part, { headers: { Accept: "application/json", "User-Agent": "Padrino Store" }, maxBytes: MAX_BYTES, signal: request.signal });
+            // An answer without the file (404, 500, the native 599): the next mirror may have it.
+            if (answer.ok) { response = answer; break; }
+            response = answer;
+          } catch (error2) {
+            log(`${/^https?:\/\/([^/?#]+)/.exec(base + part)?.[1] || part} did not answer (${error2.message}); trying the next`);
+          }
+        }
+        if (!response) throw new Error(`no mirror answered for ${part}`);
+        if (!response.ok) throw new Error(`${part}: HTTP ${response.status}`);
+        bodies.push(await response.text());
+      }
+      return assemble(index, bodies);
+    } finally {
+      request.cancel();
+    }
+  }
+
   // Once a launch, after the start: the update for the next one. Unchanged (the same ETag) it is not
   // read again; one that fails a check is not kept, nor one for another version. Without anything
   // published the 404 leaves the catalog the build's own. The signal a resolution holds cancels it
@@ -103,11 +165,12 @@ import { FileSystem, Http } from '@ps5-react/core';
       // Every mirror in turn: one that cannot be reached is the next one's business, not the end of
       // the update. A mirror that answers carries the whole verdict (304, 404, the body).
       let response = null;
+      let answered = "";
       for (const url of URLS) {
         if (request.cancelled()) return;
         try {
           response = await Http.request(url, { headers: { Accept: "application/json", "User-Agent": "Padrino Store", ...etag ? { "If-None-Match": etag } : {} }, maxBytes: MAX_BYTES, signal: request.signal });
-          if (response.status !== 599) break;
+          if (response.status !== 599) { answered = url; break; }
           response = null;
         } catch (error2) {
           // No URL object here: the engine builds in far less of the web platform than a browser.
@@ -126,14 +189,22 @@ import { FileSystem, Http } from '@ps5-react/core';
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.text();
-      const update = JSON.parse(body);
+      const index = JSON.parse(body);
+      let update = index;
+      if (index && index.format === 2) {
+        if (!validIndex(index)) throw new Error("it failed its checks");
+        log(`the update arrives in ${index.parts.length} parts`);
+        update = await fetchParts(index, answered, signal);
+        if (!update || request.cancelled()) return;
+      }
       if (!valid(update)) throw new Error("it failed its checks");
       if (update.version !== VERSION) {
         log(`the published update is for ${update.version}, this is ${VERSION}: not kept`);
         return;
       }
       FileSystem.mkdir(DIR, { recursive: true });
-      FileSystem.writeFile(`${FILE}.tmp`, body);
+      // What is kept is always the assembled format-1 update: an index never reaches the disk.
+      FileSystem.writeFile(`${FILE}.tmp`, index && index.format === 2 ? JSON.stringify(update) : body);
       FileSystem.rename(`${FILE}.tmp`, FILE);
       if (response.headers.etag) FileSystem.writeFile(TAG, response.headers.etag);
       log(`kept the update of ${update.generated} (${update.games.length} entries) for the next launch`);
@@ -155,4 +226,4 @@ import { FileSystem, Http } from '@ps5-react/core';
     }
   }
 
-export { applyUpdate, fetchUpdate, loadUpdate, valid };
+export { applyUpdate, assemble, fetchUpdate, loadUpdate, valid, validIndex };

@@ -7,6 +7,10 @@
 //   validate-update.mjs <update.json> --pinpoint  print the entries that fail on their own:
 //                                                {"games":[indices],"removed":[ids],
 //                                                 "releases":[ids],"pages":[ids]}
+//   validate-update.mjs <index.json>             an index (format 2) with its part files beside
+//                                                it: the parts are assembled and checked as the
+//                                                console assembles them, so a part the console
+//                                                would refuse is caught here, not there.
 //   validate-update.mjs <feed.json> --feed        the release feed mirror (update-feed.json):
 //                                                {tag_name, body, assets:[{name,size,digest,
 //                                                browser_download_url}]} as build.yml writes it
@@ -16,11 +20,12 @@
 // A file of any other shape is reported as such (exit 1), never crashed on: this runs in CI
 // against whatever it is handed.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { register } from 'node:module';
 
 register(new URL('../app/state/download-queue-test-loader.mjs', import.meta.url), import.meta.url);
-const { valid } = await import('../app/state/catalog-update.js');
+const { assemble, valid, validIndex } = await import('../app/state/catalog-update.js');
 
 const [file, mode] = process.argv.slice(2);
 if (!file || (mode && mode !== '--pinpoint' && mode !== '--feed')) {
@@ -64,11 +69,38 @@ if (mode === '--feed') {
   process.exit(0);
 }
 
-if (!isUpdate(document)) {
+// Format 2 is the index naming part files that sit beside it (a delta too big for one 4 MB
+// request): the parts are assembled into the format-1 update the console keeps and checked as
+// one, exactly as state/catalog-update.js's fetchUpdate assembles them.
+let update = document;
+let partCount = 0;
+if (document !== null && typeof document === 'object' && !Array.isArray(document) && document.format === 2) {
+  if (!validIndex(document)) {
+    console.error('the index failed the checks of state/catalog-update.js');
+    process.exit(1);
+  }
+  const bodies = [];
+  for (const part of document.parts) {
+    const path = join(dirname(file), part);
+    if (!existsSync(path)) {
+      console.error(`missing part: ${path}`);
+      process.exit(1);
+    }
+    bodies.push(readFileSync(path, 'utf8'));
+  }
+  try {
+    update = assemble(document, bodies);
+  } catch (error) {
+    console.error(`the parts do not assemble: ${error.message}`);
+    process.exit(1);
+  }
+  partCount = document.parts.length;
+}
+
+if (!isUpdate(update)) {
   console.error('not a catalog update: expected {format, games, removed, releases, pages}');
   process.exit(1);
 }
-const update = document;
 
 if (mode !== '--pinpoint') {
   if (!valid(update)) {
@@ -76,7 +108,8 @@ if (mode !== '--pinpoint') {
     process.exit(1);
   }
   console.log(`valid: ${update.games.length} entries, ${update.removed.length} removed, ` +
-    `${Object.keys(update.releases).length} releases, ${Object.keys(update.pages).length} pages`);
+    `${Object.keys(update.releases).length} releases, ${Object.keys(update.pages).length} pages` +
+    (partCount ? ` in ${partCount} parts` : ''));
   process.exit(0);
 }
 

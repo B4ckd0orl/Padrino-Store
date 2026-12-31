@@ -97,3 +97,61 @@ test('a published update is fetched within the native limit, kept, and applied t
   applyUpdate(loadUpdate(), games, []);
   assert.deepEqual(games.map((game) => game.id), ['CUSA00001']);
 });
+
+// A delta over the native 4 MiB cap is published as an index (format 2) naming part files; the
+// app fetches them in turn and keeps the assembled format-1 update, never the index itself. An
+// index of a format this app does not know is refused whole and the last good update stays.
+test('a split update is assembled into the format-1 update that is kept', async () => {
+  const files = new Map();
+  Object.assign(FileSystem, {
+    exists: (path) => files.has(path),
+    readFile: (path) => files.get(path),
+    writeFile: (path, text) => { files.set(path, text); },
+    rename: (from, to) => { files.set(to, files.get(from)); files.delete(from); },
+    mkdir: () => {},
+  });
+  const one = (id) => JSON.stringify({...update(), games: [{block: 'games', line: line(id)}]});
+  const index = {
+    format: 2, version: VERSION, base: 'abc', generated: '2026-10-22T02:00:00Z',
+    parts: ['catalog-update.1.json', 'catalog-update.2.json'],
+  };
+  const bodies = {'catalog-update.json': JSON.stringify(index), 'catalog-update.1.json': one('CUSA00001'), 'catalog-update.2.json': one('CUSA00002')};
+  const asked = [];
+  Http.request = async (url, options) => {
+    if (!(options.maxBytes >= 1 && options.maxBytes <= NATIVE_MAX_BYTES)) throw new TypeError('network.request: invalid method/body/maxBytes');
+    const name = url.slice(url.lastIndexOf('/') + 1);
+    asked.push(name);
+    const body = bodies[name];
+    if (body === undefined) return {status: 404, ok: false, headers: {}, text: async () => ''};
+    return {status: 200, ok: true, headers: {}, text: async () => body};
+  };
+  const logs = [];
+  const log = console.log;
+  console.log = (line2) => logs.push(String(line2));
+  try {
+    await fetchUpdate();
+  } finally {
+    console.log = log;
+  }
+  assert.deepEqual(asked, ['catalog-update.json', 'catalog-update.1.json', 'catalog-update.2.json'], logs.join('\n'));
+  assert.match(logs.join('\n'), /arrives in 2 parts/);
+  const kept = loadUpdate();
+  assert.equal(kept.format, 1, 'what is kept is the assembled update, not the index');
+  assert.deepEqual(kept.games.map((entry) => entry.line.id), ['CUSA00001', 'CUSA00002']);
+
+  // A format this build does not know: refused whole, the last good update stays.
+  const good = kept;
+  Http.request = async (url, options) => {
+    if (!(options.maxBytes >= 1 && options.maxBytes <= NATIVE_MAX_BYTES)) throw new TypeError('network.request: invalid method/body/maxBytes');
+    if (options.headers['If-None-Match'] === '"v1"') return {status: 304, ok: false, headers: {}, text: async () => ''};
+    return {status: 200, ok: true, headers: {etag: '"v1"'}, text: async () => JSON.stringify({...index, format: 3})};
+  };
+  try {
+    await fetchUpdate();
+  } finally {
+    console.log = log;
+  }
+  assert.deepEqual(loadUpdate(), good, 'the kept update is untouched');
+  assert.equal([...files.keys()].some((key) => key.endsWith('catalog-update.etag')), false,
+    'an unknown format is never marked current');
+});
