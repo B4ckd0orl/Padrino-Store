@@ -36,6 +36,35 @@ test('a web page reports its events until it closes, and no later page is driven
   delete globalThis.__ps5ReactNative;
 });
 
+test('a page listener that throws is dropped, and the page keeps reporting to it', () => {
+  let events = [];
+  globalThis.__ps5ReactNative = {webBrowser: {
+    width: 1280, height: 720, status: () => ({state: 'ready', detail: ''}), poll: () => events.splice(0),
+    ...Object.fromEntries(['open', 'navigate', 'close', 'back', 'reload', 'move', 'press', 'scroll'].map(name => [name, () => {}])),
+  }};
+  const originalError = console.error;
+  const said = [];
+  console.error = message => said.push(String(message));
+  try {
+    const seen = [];
+    const page = WebBrowser.open('https://example.com/', event => {
+      seen.push(event.type);
+      if (event.type === 'crashed') throw new Error('the page listener blew up');
+    });
+    events = [{type: 'crashed'}, {type: 'loaded'}];
+    // The listener runs on the frame, where the host treats an exception as a dead loop: it has to
+    // be dropped here, not carried out of the poll (the frame guard would only say "unbatched").
+    assert.doesNotThrow(() => globalThis.__ps5ReactFrame(16), 'the frame keeps running');
+    assert.deepEqual(seen, ['crashed', 'loaded'], 'the next event still reached the listener');
+    assert.ok(said.some(line => line.includes('the page event was dropped')), said.join('\n'));
+    assert.ok(said.every(line => !line.includes('unbatched')), said.join('\n'));
+    page.close();
+  } finally {
+    console.error = originalError;
+    delete globalThis.__ps5ReactNative;
+  }
+});
+
 test('native network tasks deliver progress, release listeners and stop polling', async () => {
   let tick;
   let clears = 0;

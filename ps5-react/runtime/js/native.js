@@ -642,7 +642,13 @@ let stopWebPolling = null;
 function pollWebPage() {
   for (const event of host().webBrowser.poll()) {
     if (!webPage) return;
-    webPage(event);
+    try {
+      webPage(event);
+    } catch (error) {
+      // The listener runs on the frame, where the host treats an exception as a dead loop and asks
+      // to quit: one event it refuses is dropped and said, never fatal.
+      console.error(`[web-browser] the page event was dropped: ${String((error && error.message) || error)}`);
+    }
   }
 }
 
