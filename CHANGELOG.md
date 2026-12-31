@@ -9,12 +9,6 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ---
 
 ## Próxima release
-
-- ACTUALIZACIÓN DE CORRECCIÓN DE ERRORES — PADRINO STORE
-- Si algo fallaba en una pantalla —al dibujarla o al recibir una página—, la app se cerraba sin avisar: ahora la pantalla se vuelve a dibujar sola y el fallo queda anotado en el log de la app.
-- Al navegar por el navegador de una descarga, un fallo del mando, de la página o al cerrarla ya no cierra la app: el fallo se descarta y queda anotado en el log.
-- Si la consola no abría el navegador para una descarga, no pasaba nada visible: ahora el diálogo ofrece escribir el enlace del archivo a mano.
-
 ## Archivo
 
 El historial de versiones anteriores vive en las releases de GitHub
