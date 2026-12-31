@@ -114,7 +114,11 @@ import { colors } from '../ui/colors.js';
       debug(`[page-browser] ${reason}; the PS5's browser takes the check`);
       const page = open.current;
       open.current = null;
-      page?.close();
+      try {
+        page?.close();
+      } catch (error) {
+        debug(`[page-browser] the page would not close: ${error.message}`);
+      }
       try {
         downloadQueue().cancelBrowserCapture(job.id);
         downloadQueue().openBrowser(job.id, { fallback: true });
@@ -165,21 +169,35 @@ import { colors } from '../ui/colors.js';
         if (event.type === "crashed") return void fallback(event.error || "its process ended");
       };
       try {
-        open.current = WebBrowser.open(job.browserUrl, seen);
+        // The listener runs on the frame, where the host treats an exception as a dead loop: one
+        // event that refuses is dropped and said, never fatal (offer, navigate and the rest).
+        open.current = WebBrowser.open(job.browserUrl, (event) => {
+          try {
+            seen(event);
+          } catch (error) {
+            debug(`[page-browser] the page event failed: ${error.message}`);
+          }
+        });
       } catch (error) {
         fallback(error.message);
       }
       return () => {
         const page = open.current;
         open.current = null;
-        page?.close();
+        // Same frame, same rule as the fallback above: a page that refuses to close is said and
+        // skipped, never a reason for the host to quit.
+        try {
+          page?.close();
+        } catch (error) {
+          debug(`[page-browser] the page would not close: ${error.message}`);
+        }
       };
     }, []);
 
     // The controller drives the page: the left stick moves the pointer, cross clicks it, the right
     // stick and the d-pad scroll, L1 goes back and triangle reloads. Circle is left to the focus
     // scope below, which closes the page; a press over the header or a dialog is not a click in it.
-    useControllerEvents((event) => {
+    const drive = (event) => {
       const page = open.current;
       if (!page) return;
       if (event.type === "press") {
@@ -225,9 +243,27 @@ import { colors } from '../ui/colors.js';
         at.current.scroll -= step;
         page.scroll(at.current.x, at.current.y, 0, step);
       }
+    };
+    // A refusal from the page handle runs on the frame, and the host treats an exception there as a
+    // dead loop it has to quit: the page drives itself, so one call that fails is skipped, not
+    // fatal, and the reason is said (state/debug-log.js debug).
+    useControllerEvents((event) => {
+      try {
+        drive(event);
+      } catch (error) {
+        debug(`[page-browser] the controller event failed: ${error.message}`);
+      }
     }, { frames: true });
 
-    const close = () => downloadQueue().cancelBrowserCapture(job.id);
+    // The queue can be gone by the time the page closes (find() refuses a job no longer queued),
+    // and this runs on the frame: a refusal here is said and skipped, never fatal.
+    const close = () => {
+      try {
+        downloadQueue().cancelBrowserCapture(job.id);
+      } catch (error) {
+        debug(`[page-browser] the capture could not be cancelled: ${error.message}`);
+      }
+    };
     return (
       <FocusScope trap autoFocus onBack={() => {
         close();
