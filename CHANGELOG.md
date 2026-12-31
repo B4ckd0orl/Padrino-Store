@@ -9,6 +9,9 @@ El diálogo de actualización en la app lo parsea y muestra como lista.
 ---
 
 ## Próxima release
+
+- ACTUALIZACIÓN OFICIAL — PADRINO STORE
+
 ## Archivo
 
 El historial de versiones anteriores vive en las releases de GitHub
