@@ -634,6 +634,32 @@ bool ps5_react_exit_requested() {
   return exit_requested;
 }
 
+// The exception the last failing ps5_react_frame caught, flattened to one line (the log sinks
+// are line-based: er_runtime.c emit_line), or "" after a call that succeeded. The host used to
+// free this exception without printing it, which is why every v1.90 crash report ends with
+// "error=" carrying nothing — er_runtime's own last-error slot belongs to the pinned
+// embeddedReact runtime (er_runtime.c), so the hosts read this buffer instead.
+static char frame_error[512] = "";
+
+static void capture_frame_exception(JSContext* ctx) {
+  JSValue exc = JS_GetException(ctx);
+  JSValue stack = JS_GetPropertyStr(ctx, exc, "stack");
+  const char* msg = JS_ToCString(ctx, exc);
+  const char* st = JS_IsUndefined(stack) ? nullptr : JS_ToCString(ctx, stack);
+  std::snprintf(frame_error, sizeof frame_error, "%s%s%s", msg ? msg : "(unknown)", st ? " | " : "",
+                st ? st : "");
+  for (char* c = frame_error; *c; ++c)
+    if (*c == '\n' || *c == '\r') *c = ' ';
+  if (st) JS_FreeCString(ctx, st);
+  JS_FreeValue(ctx, stack);
+  if (msg) JS_FreeCString(ctx, msg);
+  JS_FreeValue(ctx, exc);
+}
+
+const char* ps5_react_frame_error() {
+  return frame_error;
+}
+
 void ps5_react_set_refresh_rate(int hz) {
   refresh_rate = hz;
 }
@@ -654,7 +680,11 @@ bool ps5_react_frame(JSContext* ctx, double elapsed_ms) {
     JSValue arg = JS_NewFloat64(ctx, elapsed_ms);
     JSValue result = JS_Call(ctx, fn, global, 1, &arg);
     ok = !JS_IsException(result);
-    if (!ok) JS_FreeValue(ctx, JS_GetException(ctx));
+    // The exception used to be freed here without a trace (the empty "error=" of every v1.90
+    // crash report): it is now flattened into the buffer the hosts print, and a later call that
+    // succeeds clears it so the text always belongs to the failure being reported.
+    if (ok) frame_error[0] = '\0';
+    else capture_frame_exception(ctx);
     JS_FreeValue(ctx, result);
     JS_FreeValue(ctx, arg);
   }

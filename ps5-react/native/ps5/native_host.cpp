@@ -684,7 +684,12 @@ bool run_proof() {
       async_log::write("[PS5-REACT] profile: %llu samples, saved=%d", static_cast<unsigned long long>(profiler.samples()), saved);
     }
   }
-  if (!ok && runtime) async_log::write("[PS5-REACT] error=%s", er_runtime_last_error());
+  // A frame exception lands here with its message: ps5_react_frame keeps what it caught
+  // (host_api.cpp), and er_runtime_last_error only carries errors the runtime itself saw.
+  if (!ok && runtime) {
+    const char* error = *er_runtime_last_error() ? er_runtime_last_error() : ps5_react_frame_error();
+    async_log::write("[PS5-REACT] error=%s", error);
+  }
   web_browser::stop();
   video_layers::stop();
   ps5_react_stop_images();

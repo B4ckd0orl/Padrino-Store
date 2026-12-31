@@ -187,6 +187,10 @@ int ps5_react_take_refresh_request();
 // er_runtime_pump() and before er_commit(): per-frame motion steps by the time the frame advances
 // on screen. False when it threw.
 bool ps5_react_frame(JSContext* ctx, double elapsed_ms);
+// The exception the last failing ps5_react_frame caught, on one line, or "" after a call that
+// succeeded: ps5_react_frame used to free it without printing, so the host's "error=" line came
+// out empty and a crash had no named cause.
+const char* ps5_react_frame_error();
 
 // Latest controller state, set by the host once per frame before er_runtime_pump().
 struct GamepadState {

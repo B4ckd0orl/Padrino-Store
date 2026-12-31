@@ -536,7 +536,7 @@ struct Host {
     previous_step_us = step_us;
     er_perf_phase_end(ER_PERF_PHASE_JS);
     if (!stepped) {
-      std::fprintf(stderr, "Frame callback failed\n");
+      std::fprintf(stderr, "Frame callback failed: %s\n", ps5_react_frame_error());
       return false;
     }
     er_set_raster_deferred(false);
